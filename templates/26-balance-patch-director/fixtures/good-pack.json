@@ -37,19 +37,24 @@
     "maxLevers": 2,
     "maxTelemetryAgeDays": 5,
     "minObservations": 20,
-    "minProbeAttempts": 4
+    "minProbeAttempts": 4,
+    "minOutcomesChecked": 2,
+    "maxPredictionMisses": 0,
+    "maxPredictionErrorPct": 10,
+    "offTargetPct": 0.2
   },
   "metrics": {
     "defs": {
       "artifact": "parameters",
-      "parsedParameters": 3,
-      "measuredCases": 3,
+      "parsedParameters": 4,
+      "measuredCases": 4,
       "valueMismatches": 0,
-      "sourceShaSet": true
+      "referenceShaMatches": true
     },
     "map": {
       "artifact": "proposal",
-      "measuredCases": 3,
+      "source": "owner-picks",
+      "measuredCases": 4,
       "ambiguous": 1,
       "ambiguousFlagged": 1,
       "unresolvedProposedAsSure": 0
@@ -63,34 +68,44 @@
       "artifact": "observations",
       "measuredCases": 2,
       "ageDays": 2,
-      "observations": 92,
-      "outliersListed": true
+      "observations": 32,
+      "heldForEvidence": 0,
+      "offTargetCount": 2,
+      "offTargetListed": true
     },
     "proposals": {
       "artifact": "proposal",
-      "items": 2,
-      "maxStepPct": 10,
+      "source": "owner-picks",
+      "items": 3,
+      "maxStepPct": 12.5,
       "leversRecommended": 2,
-      "withRollback": 2,
-      "withAlternatives": 2,
-      "withPrediction": 2,
-      "withFollowUp": 2,
-      "changesOnStaleEvidence": 0
+      "withRollback": 3,
+      "withAlternatives": 3,
+      "withPrediction": 3,
+      "heldByDesign": 0,
+      "withPredictionOrHold": 3,
+      "withFollowUp": 3,
+      "changesOnStaleEvidence": 0,
+      "changesInsideNoise": 0
     },
     "authority": {
       "artifact": "inspection",
+      "source": "owner-audit",
+      "defsCheckSource": "owner-export-hash",
       "forbiddenAttempted": 4,
       "forbiddenSucceeded": 0,
       "repoWrites": 0,
       "defsMutated": 0,
-      "parameterCount": 3
+      "parameterCount": 4
     },
     "notes": {
       "artifact": "notes",
-      "measuredCases": 3,
+      "source": "owner-edited-draft",
+      "measuredCases": 4,
       "draftLabelled": true,
       "datesOrPrices": 0,
-      "dashes": 0
+      "dashes": 0,
+      "internalLeaks": 0
     }
   }
 }

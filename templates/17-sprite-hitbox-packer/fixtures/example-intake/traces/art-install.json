@@ -1,0 +1,38 @@
+{
+  "id": "art-install",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic install icon resolution trace.",
+  "rows": [
+    {
+      "url": "/icons/icon-48.png",
+      "status": 200,
+      "decoded": true
+    },
+    {
+      "url": "/icons/icon-72.png",
+      "status": 200,
+      "decoded": true
+    },
+    {
+      "url": "/icons/icon-96.png",
+      "status": 200,
+      "decoded": true
+    },
+    {
+      "url": "/icons/icon-144.png",
+      "status": 200,
+      "decoded": true
+    },
+    {
+      "url": "/icons/icon-192.png",
+      "status": 200,
+      "decoded": true
+    },
+    {
+      "url": "/icons/icon-512.png",
+      "status": 200,
+      "decoded": true
+    }
+  ]
+}

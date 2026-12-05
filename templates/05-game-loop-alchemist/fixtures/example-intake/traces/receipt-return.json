@@ -1,0 +1,14 @@
+{
+  "id": "receipt-return",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic closed-window voluntary replay offer log matching fixtures/session-notes.md#return. Not from real players.",
+  "source": "fixtures/session-notes.md#return",
+  "cohort": "first session",
+  "window": "next optional board offered before the session closes",
+  "offers": [
+    { "caseId": "offer-board-p1", "offerRef": "offer-board-p1", "windowClosed": true, "returned": true },
+    { "caseId": "offer-board-p2", "offerRef": "offer-board-p2", "windowClosed": true, "returned": true },
+    { "caseId": "offer-board-p3", "offerRef": "offer-board-p3", "windowClosed": true, "returned": true }
+  ]
+}

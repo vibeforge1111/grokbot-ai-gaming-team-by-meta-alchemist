@@ -1,0 +1,6 @@
+{
+  "artifact": "art-menus",
+  "navigableWithSupportedInputs": true,
+  "errorsUnderstandable": true,
+  "measuredCases": 8
+}

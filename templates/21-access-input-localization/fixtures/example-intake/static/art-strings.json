@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "note": "Synthetic worked-example string inventory and hard-coded guard output. Replace with real build scan.",
+  "group": "strings",
+  "liveSha": "example-live-sha",
+  "entries": [
+    { "key": "ui.title.start", "context": "title-screen", "source": "locales/source.json", "hardcoded": false },
+    { "key": "ui.pause.resume", "context": "pause-menu", "source": "locales/source.json", "hardcoded": false },
+    { "key": "ui.error.save_failed", "context": "error-dialog", "source": "locales/source.json", "hardcoded": false },
+    { "key": "caption.gate_open", "context": "captions", "source": "locales/source.json", "hardcoded": false },
+    { "guardCheck": "disposable-control", "planted": "temporary-ui-literal", "rejected": true }
+  ]
+}

@@ -1,708 +1,473 @@
 ---
 name: audio-director-lens-engine
-description: "Use before the first grade: write the Sound Effects & Adaptive Music Director engine files to disk byte for byte, then run them."
+description: "Use before the first grade: write the Sound Effects and Adaptive Music Director engine files to disk byte for byte, then run them."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Sound Effects & Adaptive Music Director: lens engine
+# Sound Effects and Adaptive Music Director: lens engine
 
-Write these four files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
+Write these seven files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. The files come in three skills, so each paste stays under 64 KB: this one, `audio-director-lens-engine-part-2` and `audio-director-lens-engine-part-3`. Save all three. Each file starts with a heading that gives its path. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
 
 Run `node engine/lens.mjs --meta` for weights, metric fields and required populations. Record skipped captures as NOT_RUN.
 
-For a real pack set synthetic to false. Store artifact files under the pack directory with relative paths and bare hexadecimal SHA-256 digests. Include producerReceipt with schema game-evidence-v1, producer, profileId, packId, gitSha, liveSha, device, hook and gameplayArtifact (a capture or trace ID). Include artifactsSha256 for the artifact list, profileSha256 for the effective profile and observationsSha256 for the array [metrics, receipts, judgements, populations, openP0], using an empty object for absent collections and zero for an absent openP0. Hash compact UTF-8 JSON with object keys sorted recursively and array order preserved. The human verifies the producer and approves the profile before accepting a real grade.
+To build a real pack, put your files in an intake folder and run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. `node engine/build-pack.mjs --groups` lists the files this template reads. The producer writes the artifact files, their digests and the producer receipt, and it refuses a real pack whose evidence files are missing. If you write a pack by hand instead: set synthetic to false. Store artifact files under the pack directory with relative paths and bare hexadecimal SHA-256 digests. Include producerReceipt with schema game-evidence-v1, producer, profileId, packId, gitSha, liveSha, device, hook and gameplayArtifact (a capture or trace ID). Include artifactsSha256 for the artifact list, profileSha256 for the effective profile and observationsSha256 for the array [metrics, receipts, judgements, populations, openP0], using an empty object for absent collections and zero for an absent openP0. Hash compact UTF-8 JSON with object keys sorted recursively and array order preserved. The human verifies the producer and approves the profile before accepting a real grade.
 
-## engine/lens-kit.mjs
+## When to stop
 
-```js
-// lens-kit v1.3.1: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
-// Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
-
-export const KIT_VERSION = "1.3.1";
-const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
-
-// ---------- numeric and perceptual helpers (all pure) ----------
-const num = (a) => (Array.isArray(a) && a.every(Number.isFinite) ? a : []);
-const sorted = (a) => num(a).slice().sort((x, y) => x - y);
-export function pct(a, p) { const s = sorted(a); if (!s.length) return undefined; const i = Math.min(s.length - 1, Math.max(0, Math.ceil((p / 100) * s.length) - 1)); return s[i]; }
-export function slope(a) { const y = num(a), n = y.length; if (n < 2) return undefined; const mx = (n - 1) / 2, my = y.reduce((s, v) => s + v, 0) / n; let nu = 0, de = 0; y.forEach((v, i) => { nu += (i - mx) * (v - my); de += (i - mx) ** 2; }); return nu / de; }
-export function wilson(k, n, z = 1.96) { if (!(n > 0)) return undefined; const p = k / n, d = 1 + (z * z) / n, c = p + (z * z) / (2 * n), m = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n)); return [(c - m) / d, (c + m) / d]; }
-const hex = (h) => { const s = String(h).replace("#", ""); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255); };
-const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-export function relLum(h) { const [r, g, b] = hex(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
-export function contrast(a, b) { const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
-function toLab(rgbLin) { const [r, g, b] = rgbLin; let X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883; const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); [X, Y, Z] = [f(X), f(Y), f(Z)]; return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; }
-const dE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-// Machado et al. 2009 full-severity matrices, applied in linear RGB.
-const CVD = { protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]], tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]] };
-const mul = (m, v) => m.map((r) => Math.min(1, Math.max(0, r[0] * v[0] + r[1] * v[1] + r[2] * v[2])));
-export function cvdMinDeltaE(palette) { const P = (palette || []).map((h) => hex(h).map(lin)); if (P.length < 2) return undefined; let min = Infinity; for (const m of Object.values(CVD)) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) min = Math.min(min, dE(toLab(mul(m, P[i])), toLab(mul(m, P[j])))); return min; }
-export function deltaE(a, b) { return dE(toLab(hex(a).map(lin)), toLab(hex(b).map(lin))); }
-export function flashesPerSecondMax(lum, fps) { const L = num(lum); if (!L.length || !(fps > 0)) return undefined; const ev = []; for (let i = 1; i < L.length; i++) { const hi = Math.max(L[i], L[i - 1]), lo = Math.min(L[i], L[i - 1]); if (hi - lo >= 0.1 && lo < 0.8) ev.push(i); } let best = 0; for (let i = 0; i < ev.length; i++) { let j = i; while (j < ev.length && ev[j] - ev[i] < fps) j++; best = Math.max(best, Math.floor((j - i) / 2)); } return best; }
-export function knnOutliers(points, k = 4, mult = 2) { const P = points || []; if (P.length <= k) return undefined; const d = P.map((p, i) => { const ds = P.map((q, j) => (i === j ? Infinity : Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]))).sort((x, y) => x - y); return ds.slice(0, k).reduce((s, v) => s + v, 0) / k; }); const mu = d.reduce((s, v) => s + v, 0) / d.length, sd = Math.sqrt(d.reduce((s, v) => s + (v - mu) ** 2, 0) / d.length); return d.map((v, i) => (v > mu + mult * sd ? i : -1)).filter((i) => i >= 0); }
-export function multiAttackerMaxErr(examples, model = "simultaneous") {
-  if (!Array.isArray(examples) || !examples.length) return undefined;
-  let worst = 0;
-  for (const e of examples) {
-    if (!e || (e.model ?? "simultaneous") !== model || !Number.isFinite(e.hp) || e.hp <= 0 || !Number.isFinite(e.reportedTtkS) || e.reportedTtkS < 0) return undefined;
-    let predicted;
-    if (model === "simultaneous") {
-      if (!Number.isFinite(e.damage) || e.damage <= 0 || !Number.isSafeInteger(e.attackers) || e.attackers <= 0 || !Number.isFinite(e.intervalS) || e.intervalS <= 0) return undefined;
-      predicted = (Math.ceil(e.hp / (e.damage * e.attackers)) - 1) * e.intervalS;
-    } else if (model === "event-ledger" && Array.isArray(e.events)) {
-      let remaining = e.hp, previous = 0;
-      for (const event of e.events) {
-        if (!event || !Number.isFinite(event.timeS) || event.timeS < previous || !Number.isFinite(event.applied) || event.applied < 0) return undefined;
-        previous = event.timeS;
-        remaining -= event.applied;
-        if (remaining <= 0 && predicted === undefined) predicted = event.timeS;
-      }
-    }
-    if (!Number.isFinite(predicted)) return undefined;
-    worst = Math.max(worst, Math.abs(predicted - e.reportedTtkS));
-  }
-  return worst;
-}
-export function shingles(s, n = 3) { const t = String(s).toLowerCase().replace(/\d+/g, "#"); const out = new Set(); for (let i = 0; i + n <= t.length; i++) out.add(t.slice(i, i + n)); return out; }
-export function jaccard(a, b) { const A = shingles(a), B = shingles(b); let i = 0; for (const x of A) if (B.has(x)) i++; return i / (A.size + B.size - i || 1); }
-
-// ---------- case rows (used by rubrics with rowBinding or receiptPolicy) ----------
-const scalar = value => typeof value === "boolean" || Number.isFinite(value)
-  || (typeof value === "string" && value.trim().length > 0);
-const nonnegative = value => Number.isFinite(value) && value >= 0;
-function validRows(rows) {
-  return Array.isArray(rows) && rows.length > 0
-    && rows.every(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN")
-    && new Set(rows.map(row => row.caseId)).size === rows.length;
-}
-function boundRow(row, binding, profile) {
-  if (!row || !binding.fields.every(field => typeof row[field] === "string" && row[field].trim())) return false;
-  for (const [field, key] of Object.entries(binding.profile ?? {})) {
-    if (!scalar(profile[key]) || row[field] !== profile[key]) return false;
-  }
-  for (const [field, expected] of Object.entries(binding.values ?? {})) {
-    if (row[field] !== expected) return false;
-  }
-  return (binding.distinct ?? []).every(([a, b]) => row[a] !== row[b]);
-}
-function share(rows, predicate) {
-  if (!validRows(rows)) return undefined;
-  const results = rows.map(predicate);
-  if (results.includes(undefined)) return undefined;
-  return results.filter(result => result === true).length / rows.length;
-}
-function equalValue(a, b) {
-  if (scalar(a) && scalar(b) && typeof a === typeof b) return a === b;
-}
-// A witnessed failure remains blocking even if a separate outcome is unknown.
-function observedFailure(rows, key, value) {
-  if (!Array.isArray(rows) || !rows.length) return undefined;
-  if (rows.some(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN" && row[key] === value)) return true;
-  if (validRows(rows) && rows.every(row => equalValue(row[key], value) !== undefined)) return false;
-}
-
-export const FNS = {
-  equalShare: (rows, expected, actual) => share(rows, row => equalValue(row[expected], row[actual])),
-  valueShare: (rows, field, value) => share(rows, row => equalValue(row[field], value)),
-  elapsedShare: (rows, start, end, budget) => share(rows, row => {
-    if (nonnegative(budget) && nonnegative(row[start]) && nonnegative(row[end]) && row[end] >= row[start]) {
-      return row[end] - row[start] <= budget;
-    }
-  }),
-  withinShare: (rows, field, limits, roleField) => share(rows, row => {
-    const limit = roleField ? limits?.[row[roleField]] : limits;
-    if (nonnegative(row[field]) && nonnegative(limit)) return row[field] <= limit;
-  }),
-  observedFailure,
-  p50: (a) => pct(a, 50), p95: (a) => pct(a, 95), p99: (a) => pct(a, 99), max: (a) => (num(a).length ? Math.max(...num(a)) : undefined), min: (a) => (num(a).length ? Math.min(...num(a)) : undefined),
-  mean: (a) => (num(a).length ? num(a).reduce((s, v) => s + v, 0) / num(a).length : undefined), sum: (a) => num(a).reduce((s, v) => s + v, 0), len: (a) => (Array.isArray(a) ? a.length : a && typeof a === "object" ? Object.keys(a).length : undefined),
-  countTrue: (a) => (Array.isArray(a) ? a.filter(Boolean).length : undefined), countFalse: (a) => (Array.isArray(a) ? a.filter((x) => !x).length : undefined),
-  countEq: (a, v) => (Array.isArray(a) ? a.filter((x) => x === v).length : undefined), countGt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x > v).length : undefined), countLt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x < v).length : undefined),
-  absdiff: (a, b) => Math.abs(a - b), diff: (a, b) => a - b, ratio: (a, b) => (b ? a / b : undefined), slope, wilsonLow: (k, n) => wilson(k, n)?.[0], wilsonWidth: (k, n) => { const w = wilson(k, n); return w && w[1] - w[0]; },
-  contrastMin: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.min(...pairs.map(([f, b]) => contrast(f, b))) : undefined), cvdMinDeltaE, deltaEMax: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.max(...pairs.map(([a, b]) => deltaE(a, b))) : undefined),
-  flashesPerSecondMax, outlierCount: (pts, k, m) => knnOutliers(pts, k, m)?.length, injectedCaught: (pts, idx) => { const o = knnOutliers(pts); return o && (idx || []).every((i) => o.includes(i)); },
-  multiAttackerMaxErr, missing: (have, need) => (Array.isArray(have) && Array.isArray(need) ? need.filter((x) => !have.includes(x)).length : undefined),
-  extra: (have, allowed) => (Array.isArray(have) && Array.isArray(allowed) ? have.filter((x) => !allowed.includes(x)).length : undefined),
-  dupCount: (a) => (Array.isArray(a) ? a.length - new Set(a.map((x) => JSON.stringify(x))).size : undefined),
-  allEq: (a) => (Array.isArray(a) && a.length ? a.length >= 2 && a.every((x) => JSON.stringify(x) === JSON.stringify(a[0])) : undefined),
-  countWhere: (a, key) => (Array.isArray(a) ? a.filter((x) => x && x[key]).length : undefined), countWhereNot: (a, key) => (Array.isArray(a) ? a.filter((x) => !(x && x[key])).length : undefined),
-  maxOf: (a, key) => (Array.isArray(a) && a.length ? Math.max(...a.map((x) => Number(x?.[key]))) : undefined), minOf: (a, key) => (Array.isArray(a) && a.length ? Math.min(...a.map((x) => Number(x?.[key]))) : undefined),
-  countFieldsEq: (a, k1, k2) => (Array.isArray(a) ? a.filter((x) => x && x[k1] === x[k2]).length : undefined),
-  maxSimilarDistinct: (pairs) => (Array.isArray(pairs) ? pairs.filter((p) => !p.sameRoot && p.autoMerged).length : undefined),
-  coversTasks: (rows, devices, tasks) => devices.every(device =>
-    tasks.every(task => rows.some(row => row.device === device && row.task === task))),
-  creatorLogComplete: rows => {
-    if (!Array.isArray(rows) || rows.some(row => !row || !nonblank(row.observedOn) || !nonblank(row.sourceRef) || !nonblank(row.reason))) return undefined;
-    if (rows.some(row => row.sourceOpened !== true)) return undefined;
-    return rows.every(row => row.reviewed === true);
-  },
-  taggedLinks: (links, tag) => links.filter(link => {
-    try {
-      const url = new URL(link);
-      return ["http:", "https:"].includes(url.protocol) && url.searchParams.getAll(tag.replace(/=$/, "")).some(Boolean);
-    } catch { return false; }
-  }).length,
-  matchCount: (a, re) => (Array.isArray(a) ? a.filter((s) => new RegExp(re, "i").test(String(s))).length : undefined),
-};
-
-// ---------- pack access ----------
-export function getPath(o, p) { return String(p).split(".").reduce((a, k) => (a == null ? undefined : a[k]), o); }
-export function setPath(o, p, v) { const ks = String(p).split("."); let c = o; for (const k of ks.slice(0, -1)) { if (c[k] == null || typeof c[k] !== "object") c[k] = {}; c = c[k]; } if (v === "__DELETE__") delete c[ks.at(-1)]; else c[ks.at(-1)] = v; }
-export function validatePack(pack) {
-  if (!pack || typeof pack !== "object") return "evidence pack missing";
-  if (pack.status !== "VALID") return `evidence pack status is ${pack.status ?? "absent"}, not VALID`;
-  if (typeof pack.liveSha !== "string" || !pack.liveSha.trim()) return "no liveSha in the pack: no grade without live build identity";
-  if (typeof pack.gitSha !== "string" || !pack.gitSha.trim()) return "no gitSha in the pack";
-  if (typeof pack.packId !== "string" || !pack.packId.trim()) return "no packId in the pack";
-  if (!Array.isArray(pack.artifacts) || pack.artifacts.some(a => !a || typeof a.id !== "string" || !a.id.trim())) return "invalid artifacts list";
-  if (pack.openP0 != null && (!Number.isSafeInteger(pack.openP0) || pack.openP0 < 0)) return "invalid open P0 population";
-  if (new Set(pack.artifacts.map(a => a.id)).size !== pack.artifacts.length) return "duplicate artifact id";
-  return null;
-}
-const artifactIds = (pack) => new Set((pack.artifacts || []).map((a) => a.id));
-
-function observed(value) {
-  if (value == null || (typeof value === "number" && !Number.isFinite(value))) return false;
-  if (typeof value === "string") return value.trim().length > 0;
-  if (Array.isArray(value)) return value.length > 0 && value.every(observed);
-  if (typeof value === "object") return Object.keys(value).length > 0;
-  return true;
-}
-
-function resolveArg(tok, pack, profile, used) {
-  const t = tok.trim();
-  if (/^-?\d+(\.\d+)?(e-?\d+)?$/i.test(t)) return Number(t);
-  if (/^".*"$/.test(t) || /^'.*'$/.test(t)) return t.slice(1, -1);
-  if (/^\[.*\]$/.test(t)) return JSON.parse(t);
-  if (t === "true" || t === "false") return t === "true";
-  if (t.startsWith("P.")) { const v = getPath(profile, t.slice(2)); used.profile.push(t); return observed(v) ? v : undefined; }
-  used.groups.add(t.split(".")[0]); used.paths.push(t);
-  const value = getPath(pack.metrics || {}, t);
-  return observed(value) ? value : undefined;
-}
-function evalExpr(e, pack, profile, used) {
-  if (typeof e !== "string") return e;
-  const m = e.match(/^(\w+)\((.*)\)$/);
-  if (!m) return resolveArg(e, pack, profile, used);
-  const fn = FNS[m[1]]; if (!fn) throw new Error(`unknown lens function ${m[1]}`);
-  const parts = []; let depth = 0, cur = "";
-  for (const ch of m[2]) { if ((ch === "(" || ch === "[") && ++depth) cur += ch; else if ((ch === ")" || ch === "]") && depth--) cur += ch; else if (ch === "," && depth === 0) { parts.push(cur); cur = ""; } else cur += ch; }
-  parts.push(cur);
-  const args = parts.map((a) => (/^\s*\w+\(.*\)\s*$/.test(a) ? evalExpr(a.trim(), pack, profile, used) : resolveArg(a, pack, profile, used)));
-  if (args.some((a) => a === undefined)) return undefined;
-  try {
-    const value = fn(...args);
-    return observed(value) ? value : undefined;
-  } catch (error) {
-    if (!(error instanceof TypeError || error instanceof RangeError)) throw error;
-    return undefined;
-  }
-}
-const OPS = {
-  "<=": (a, b) => a <= b, "<": (a, b) => a < b, ">=": (a, b) => a >= b, ">": (a, b) => a > b, "==": (a, b) => JSON.stringify(a) === JSON.stringify(b), "!=": (a, b) => JSON.stringify(a) !== JSON.stringify(b),
-  in: (a, b) => Array.isArray(b) && b.includes(a), covers: (a, b) => Array.isArray(a) && Array.isArray(b) && b.every((x) => a.includes(x)),
-  all: (a) => Array.isArray(a) ? a.length > 0 && a.every(Boolean) : a && typeof a === "object" ? Object.values(a).length > 0 && Object.values(a).every(Boolean) : false,
-  none: (a) => Array.isArray(a) ? a.every((x) => !x) : a && typeof a === "object" ? Object.values(a).every((x) => !x) : false,
-  true: (a) => a === true, false: (a) => a === false, nonEmpty: (a) => (Array.isArray(a) ? a.length > 0 : typeof a === "string" ? a.length > 0 : a && typeof a === "object" ? Object.keys(a).length > 0 : false),
-};
-const UNARY = new Set(["all", "none", "true", "false", "nonEmpty"]);
-
-// Evaluates one computed spec (rubric line or growth check). Missing data gives U; never a defect.
-export function evalComputed(spec, pack, profile, sampleFields = {}, line, evidenceType, receiptPolicy, receiptFields = []) {
-  const used = { groups: new Set(), paths: [], profile: [] }, findings = [];
-  let level = 4, missing = spec.conds.length ? null : "no measured conditions";
-  if (spec.rowBinding) {
-    const binding = spec.rowBinding;
-    const rows = pack.metrics?.[binding.group]?.samples;
-    if (!validRows(rows) || !rows.every(row => boundRow(row, binding, profile))) {
-      missing = `metrics.${binding.group} needs the declared case provenance`;
-    }
-  }
-  for (const c of spec.conds) {
-    const [lhs, op, rhs, tier = "d"] = c;
-    const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
-    if (a === undefined || (!UNARY.has(op) && b === undefined)) { missing = missing || `${lhs}${UNARY.has(op) ? "" : ` or ${rhs}`} not in pack`; continue; }
-    if ((["<", "<=", ">", ">="].includes(op) && (!Number.isFinite(a) || !Number.isFinite(b))) ||
-        (["true", "false"].includes(op) && typeof a !== "boolean")) {
-      missing ||= `invalid measured type for ${lhs}`;
-      continue;
-    }
-    if (!OPS[op](a, b)) { findings.push(`${lhs} = ${JSON.stringify(a)} fails ${op}${UNARY.has(op) ? "" : ` ${rhs} (${JSON.stringify(b)})`}${c[4] ? `: ${c[4]}` : ""}`); level = Math.min(level, LEVEL_FOR_FAIL[tier] ?? 2); }
-  }
-  const ids = artifactIds(pack), ev = [];
-  for (const g of used.groups) {
-    const group = pack.metrics?.[g];
-    const fields = new Set(sampleFields[g] || ["measuredCases"]);
-    if (group && "measuredCases" in Object(group)) fields.add("measuredCases");
-    for (const field of fields) {
-      const value = group?.[field];
-      const count = Array.isArray(value) && observed(value) ? value.length : value;
-      if (!Number.isSafeInteger(count) || count <= 0) missing ||= `metrics.${g}.${field} needs a nonempty sample or positive case count`;
-      const minCases = profile?.bands?.minCases;
-      if (Number.isSafeInteger(minCases) && minCases >= 1) {
-        const observedCount = Array.isArray(value)
-          ? value.filter(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN").length
-          : (Number.isSafeInteger(count) ? count : 0);
-        if (observedCount < minCases) {
-          missing ||= `metrics.${g}.${field} has ${observedCount} observed case(s); profile.bands.minCases requires ${minCases}`;
-        }
-      }
-    }
-    const artifact = group?.artifactsByLine?.[line] ?? group?.artifact;
-    if (ids.has(artifact)) ev.push(artifact);
-    else missing ||= `metrics.${g} has no artifact id present in pack.artifacts`;
-    if (receiptPolicy === "build-scope-line-v1") {
-      const receipt = pack.artifacts.find(item => item.id === artifact);
-      const boundContext = receiptFields.every(field => scalar(profile[field])
-        && receipt?.context?.[field] === profile[field]);
-      if (!receipt || group?.status === "NOT_RUN" || receipt.status === "NOT_RUN" || !boundContext || typeof receipt.source !== "string" || !receipt.source.trim()
-          || receipt.gitSha !== pack.gitSha || receipt.liveSha !== pack.liveSha
-          || typeof profile.scope !== "string" || !profile.scope.trim()
-          || receipt.scope !== profile.scope || receipt.lineId !== line) {
-        missing ||= `metrics.${g} needs a receipt for this build, scope and line`;
-      }
-    }
-  }
-  if (evidenceType && !pack.artifacts.some(a => ev.includes(a.id) && a.kind === evidenceType)) missing ||= `line needs ${evidenceType} evidence`;
-  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared" };
-  return { level, evidenceIds: [...new Set(ev)], findings, evidenceMode: "pack-declared" };
-}
-// Judged lines: a human or model judgement is accepted only with evidence that exists in this pack and matches the line's evidence type.
-export function evalJudged(id, evidenceType, pack) {
-  const j = pack.judgements?.[id];
-  if (!j) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no judgement recorded" };
-  const ids = artifactIds(pack), kinds = Object.fromEntries((pack.artifacts || []).map((a) => [a.id, a.kind]));
-  if (![0, 1, 2, 3, 4].includes(j.level)) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement level not 0 to 4" };
-  if (typeof j.judge !== "string" || !j.judge.trim()) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement has no named judge" };
-  if (!Array.isArray(j.evidenceIds) || !j.evidenceIds.length || !j.evidenceIds.every((e) => ids.has(e))) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement cites evidence that is not in this pack" };
-  if (evidenceType && !j.evidenceIds.some((e) => kinds[e] === evidenceType)) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: line needs ${evidenceType} evidence` };
-  return { level: j.level, evidenceIds: j.evidenceIds, findings: j.level < 3 ? [j.note || "judged below pass"] : [], judge: j.judge };
-}
-
-// Contribution = weight * level / 4.
-export function scoreLevels(rubric, levels, applicable = true, openP0 = 0) {
-  let supported = 0, evaluated = 0, belowPass = 0;
-  for (const l of rubric.lines) { const lv = levels[l.id]; if (lv !== undefined && lv !== "U" && lv !== "NA") { supported += (l.weight * lv) / 4; evaluated += l.weight; if (lv < l.passAt) belowPass++; } }
-  const coverage = evaluated / 100;
-  return { supportedPoints: +supported.toFixed(2), coverage: +coverage.toFixed(2), grade: +supported.toFixed(2), verdict: openP0 > 0 ? "BLOCKED" : belowPass > 0 || coverage < 1 ? "CONDITIONAL" : "PASS",
-    interval: { low: +supported.toFixed(2), high: +(supported + (100 - evaluated)).toFixed(2), note: "low treats UNMEASURED as 0, high as full credit" } };
-}
-const key = (...p) => crypto.createHash("sha256").update(p.join("|")).digest("hex").slice(0, 16);
-
-// A case inventory belongs to the approved profile. Each observation cites the live build
-// and an artifact of the line's declared kind. Incomplete coverage earns U.
-const nonblank = value => typeof value === "string" && value.trim().length > 0;
-const receiptTypes = {
-  ids: value => Array.isArray(value) && value.length > 0 && value.every(nonblank) && new Set(value).size === value.length,
-  samples: value => Array.isArray(value) && value.length > 0 && value.every(x => Number.isFinite(x) && x >= 0),
-  text: nonblank, count: value => Number.isSafeInteger(value) && value >= 0,
-  positive: value => Number.isSafeInteger(value) && value > 0,
-  number: Number.isFinite, bool: value => typeof value === "boolean",
-  sha256: value => typeof value === "string" && /^[a-f0-9]{64}$/i.test(value),
-  color: value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)
-};
-function receiptLevel(rule, line, pack, profile, previous) {
-  const inventory = profile.cases?.[rule.name], rows = pack.receipts?.[rule.name];
-  const missing = reason => ({ level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: " + rule.name + " " + reason });
-  if (rule.inventorySource) {
-    const exportRecord = pack.populations?.[rule.name];
-    if (exportRecord?.source !== "read-only-export" || exportRecord.liveSha !== pack.liveSha ||
-        !pack.artifacts.some(a => a.id === exportRecord.artifact && a.kind === rule.inventorySource) ||
-        !Number.isSafeInteger(exportRecord.count) || exportRecord.count < 0) return missing("needs the reviewed intake export");
-    if (!Array.isArray(inventory) || exportRecord.count !== inventory.length) return missing("case list disagrees with intake export");
-    const memberRows = getPath({ metrics: pack.metrics }, rule.members.path);
-    if (!exportRecord.count && Array.isArray(rows) && rows.length === 0 && Array.isArray(memberRows) && memberRows.length === 0) {
-      return missing("has a verified empty intake export; zero executed cases");
-    }
-  }
-  const keyed = entries => Array.isArray(entries) && entries.length > 0 &&
-    entries.every(e => nonblank(e?.id)) && new Set(entries.map(e => e.id)).size === entries.length;
-  if (!keyed(inventory) || !keyed(rows) || rows.length !== inventory.length) return missing("needs one row for each approved case");
-  const context = { profile, metrics: pack.metrics };
-  if (rule.population) {
-    const source = getPath(context, rule.population);
-    if (rows.length !== (Array.isArray(source) ? source.length : source)) return missing("does not match the measured population");
-  }
-  if (rule.members) {
-    const { path, field, caseField } = rule.members;
-    const source = getPath(context, path);
-    const keys = inventory.map(c => c[caseField]);
-    if (!Array.isArray(source) || source.length !== keys.length || new Set(keys).size !== keys.length ||
-        !keys.every(k => source.some(record => record?.[field] === k))) return missing("does not match the source case IDs");
-  }
-  if (rule.axes) {
-    const axes = Object.entries(rule.axes);
-    let size = 1;
-    for (const [field, source] of axes) {
-      const axis = getPath(context, source);
-      if (!Array.isArray(axis) || !axis.length || new Set(axis).size !== axis.length ||
-          !rows.every(row => axis.includes(row[field]))) return missing("needs the approved " + field + " axis");
-      size *= axis.length;
-    }
-    const combinations = rows.map(row => JSON.stringify(axes.map(([field]) => row[field])));
-    if (rows.length !== size || new Set(combinations).size !== size) return missing("needs the complete case matrix");
-  }
-  if (previous.level === "U") return previous;
-  const cases = new Map(inventory.map(e => [e.id, e]));
-  const artifacts = new Map(pack.artifacts.map(a => [a.id, a.kind]));
-  const evidenceIds = new Set(previous.evidenceIds);
-  if (rule.inventorySource) evidenceIds.add(pack.populations[rule.name].artifact);
-  const findings = [...previous.findings];
-  let level = previous.level;
-  const mismatched = new Set();
-  let mismatchCap = 3;
-  for (const entry of rows) {
-    const row = { ...entry };
-    const target = cases.get(row.id);
-    if (!target || row.liveSha !== pack.liveSha || (row.status !== undefined && row.status !== "RUN") || artifacts.get(row.artifact) !== line.evidence) return missing("needs a current " + line.evidence + " for " + row.id);
-    evidenceIds.add(row.artifact);
-    for (const [field, type] of Object.entries(rule.fields)) {
-      const valid = type.startsWith("artifact:") ? artifacts.get(row[field]) === type.slice(9) : receiptTypes[type](row[field]);
-      if (!valid) return missing(row.id + " needs " + field + " (" + type + ")");
-      if (type.startsWith("artifact:")) evidenceIds.add(row[field]);
-    }
-    for (const [field, [fn, left, right]] of Object.entries(rule.derive || {})) {
-      const operations = { last: list => list.at(-1), ancestorBehind: (chain, live) => chain.includes(live) ? live !== chain.at(-1) : undefined, p95: FNS.p95, length: a => a.length, contrast, deltaE, diff: FNS.diff, ratio: FNS.ratio, absdiff: FNS.absdiff, different: (a, b) => a !== b };
-      row[field] = operations[fn](row[left], row[right]);
-    }
-    for (const [field, op, targetValue, cap] of rule.tests) {
-      const match = typeof targetValue === "string" && /^(case|row|profile|pack)\.(.+)$/.exec(targetValue);
-      const expected = match ? getPath({case: target, row, profile, pack}, targetValue) : targetValue;
-      const actual = row[field];
-      if (typeof actual !== typeof expected || !observed(expected)) return missing(row.id + " needs a comparable " + targetValue);
-      if (!OPS[op](actual, expected)) {
-        findings.push(rule.name + "/" + row.id + ": " + field + " fails " + op + " " + targetValue);
-        if (rule.matchRate?.fields.includes(field)) {
-          mismatched.add(row.id);
-          mismatchCap = Math.min(mismatchCap, cap);
-        } else level = Math.min(level, cap);
-      }
-    }
-  }
-  if (rule.matchRate) {
-    const minimum = getPath(context, rule.matchRate.minimum), matched = rows.length - mismatched.size;
-    if (!Number.isFinite(minimum) || minimum < 0 || minimum > 1) return missing("needs a match rate between zero and one");
-    if (getPath(context, rule.matchRate.matched) !== matched) {
-      findings.push(rule.name + ": reported matches disagree with decoded events");
-      level = Math.min(level, 1);
-    } else if (mismatched.size) level = Math.min(level, matched / rows.length >= minimum ? 3 : mismatchCap);
-  }
-  if (rule.spread) {
-    const maximum = getPath(context, rule.spread.maximum);
-    if (rows.length < 2 || !Number.isFinite(maximum)) return missing("needs two devices and an approved spread");
-    const values = rows.map(row => row[rule.spread.field]);
-    if (Math.max(...values) - Math.min(...values) > maximum) {
-      findings.push(rule.name + ": measured device spread exceeds the approved maximum");
-      level = Math.min(level, 1);
-    }
-  }
-  return { ...previous, level, findings, evidenceIds: [...evidenceIds] };
-}
-
-
-// Non-synthetic packs identify a producer's reviewed profile and the local artifact bytes.
-function canonical(value) {
-  if (Array.isArray(value)) return value.map(canonical);
-  if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])]));
-  return value;
-}
-function hashFile(file) {
-  const hash = crypto.createHash("sha256");
-  const fd = fs.openSync(file, "r"), buffer = Buffer.alloc(65536);
-  try {
-    let length;
-    while ((length = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, length));
-    return hash.digest("hex");
-  } finally { fs.closeSync(fd); }
-}
-function verifyLive(pack, profile, directory) {
-  if (pack.synthetic === true) return null;
-  const r = pack.producerReceipt;
-  if (!r || r.schema !== "game-evidence-v1" || !nonblank(r.producer) || !nonblank(r.profileId) ||
-      r.packId !== pack.packId || r.gitSha !== pack.gitSha || r.liveSha !== pack.liveSha) return "missing or incompatible producer receipt";
-  if (!directory) return "local evidence directory required to verify artifact bytes";
-  const digest = value => crypto.createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
-  if (r.artifactsSha256 !== digest(pack.artifacts)) return "artifact manifest differs from producer receipt";
-  if (r.profileSha256 !== digest(profile)) return "profile differs from producer receipt";
-  if (r.observationsSha256 !== digest([pack.metrics ?? {}, pack.receipts ?? {}, pack.judgements ?? {}, pack.populations ?? {}, pack.openP0 ?? 0])) return "observations differ from producer receipt";
-  if (!nonblank(r.device) || !nonblank(r.hook) || !pack.artifacts.some(a => a.id === r.gameplayArtifact && ["capture", "trace"].includes(a.kind))) return "missing gameplay sample, hook or device";
-  try {
-    const root = fs.realpathSync(directory);
-    for (const a of pack.artifacts) {
-      if (!nonblank(a.path) || path.isAbsolute(a.path) || !/^[a-f0-9]{64}$/i.test(a.sha256 || "")) return "missing artifact path or SHA-256";
-      const file = fs.realpathSync(path.resolve(root, a.path));
-      const rel = path.relative(root, file);
-      if (!rel || rel.startsWith(".." + path.sep) || rel === ".." || path.isAbsolute(rel) || !fs.statSync(file).isFile()) return "artifact outside local evidence files";
-      if (hashFile(file) !== a.sha256.toLowerCase()) return "artifact bytes differ from producer receipt";
-    }
-  } catch { return "artifact file unavailable"; }
-  return null;
-}
-
-
-// Approved rubric profiles mark lines (and, optionally, release blockers) not applicable before scoring.
-// Rule: inside a pillar, the applicable line takes the pillar's points; when a whole pillar is not applicable,
-// its points are shared out over the remaining lines in proportion to their weights. A single profile keeps
-// the weights written in the rubric (the validator checks they follow this rule).
-export function ruleWeights(R, notApplicable) {
-  const w = Object.fromEntries(R.lines.map((l) => [l.id, l.weight]));
-  let freed = 0;
-  // Group by pillar; the engine's embedded rubric has no pillar names, and line ids are always "<pillar-slug>:<n>".
-  const pillars = new Map();
-  for (const l of R.lines) { const k = l.pillar ?? String(l.id).split(":")[0]; if (!pillars.has(k)) pillars.set(k, []); pillars.get(k).push(l); }
-  for (const lines of pillars.values()) {
-    const open = lines.filter((l) => !notApplicable.has(l.id));
-    const total = lines.reduce((t, l) => t + l.weight, 0), current = open.reduce((t, l) => t + l.weight, 0);
-    for (const l of lines) w[l.id] = notApplicable.has(l.id) ? 0 : current ? (l.weight * total) / current : 0;
-    if (!open.length) freed += total;
-  }
-  const open = R.lines.filter((l) => w[l.id] > 0), current = open.reduce((t, l) => t + w[l.id], 0);
-  if (!open.length) return null;
-  if (freed) for (const l of open) w[l.id] = (w[l.id] * (current + freed)) / current;
-  return w;
-}
-export function profileWeights(R, pname) {
-  if (pname == null || pname === "" || (Array.isArray(pname) && !pname.length)) return { weights: null, names: [], offBlockers: new Set() };
-  const names = [].concat(pname);
-  const unknown = names.find((n) => typeof n !== "string" || !R.profiles?.[n]);
-  if (unknown !== undefined) return { error: `unknown rubric profile ${unknown}` };
-  const offBlockers = new Set(names.flatMap((n) => R.profiles[n].blockersNotApplicable || []));
-  if (names.length === 1) return { weights: R.profiles[names[0]].weights, names, offBlockers };
-  const na = new Set(names.flatMap((n) => Object.entries(R.profiles[n].weights).filter(([, w]) => w === 0).map(([id]) => id)));
-  const weights = ruleWeights(R, na);
-  return weights ? { weights, names, offBlockers } : { error: `rubric profiles ${names.join(", ")} leave no line to score` };
-}
-
-export function grade(LENS, pack, profileOverride, directory) {
-  const profile = { ...(pack?.profile || {}), ...(profileOverride || {}) };
-  const R = LENS.rubric, bad = validatePack(pack) || verifyLive(pack, profile, directory);
-  const head = { templateId: R.id, rubricVersion: R.version, rubricHash: R.hash, engine: { kit: KIT_VERSION, lens: LENS.lensVersion }, evidenceNote: "Synthetic examples use declared artifacts. For a real pack the engine checks local artifact bytes and the producer receipt. Measurements and producer identity still require owner review." };
-  if (bad) return { ...head, packId: pack?.packId ?? null, gitSha: pack?.gitSha ?? null, liveSha: pack?.liveSha ?? null, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: bad };
-  const base = { ...head, packId: pack.packId, gitSha: pack.gitSha, liveSha: pack.liveSha, synthetic: !!pack.synthetic };
-  if (LENS.applicability) { const v = getPath(pack.metrics || {}, LENS.applicability.path); if (v === false || v === undefined || v === null) return { ...base, applicable: false, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "PASS", reason: `N/A: ${LENS.applicability.gate}` }; }
-  if (R.receiptPolicy === "build-scope-line-v1" && profile.bands != null) {
-    const { floor, pass, target } = profile.bands;
-    if ([floor, pass, target].some(value => !Number.isFinite(value)) || !(0 < floor && floor < pass && pass < target && target <= 1)) {
-      return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null,
-        verdict: "INVALID", reason: "profile.bands requires 0 < floor < pass < target <= 1" };
-    }
-  }
-  // Optional. When set, a line with fewer observed cases than minCases reads U.
-  if (profile.bands != null && profile.bands.minCases != null) {
-    const minCases = profile.bands.minCases;
-    if (!Number.isSafeInteger(minCases) || minCases < 1) {
-      return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null,
-        verdict: "INVALID", reason: "profile.bands.minCases must be a positive integer when set" };
-    }
-  }
-  const levels = {}, lines = [], tickets = [];
-  // Approved rubric profile (for example single-language): reweights lines; a weight-0 line is N/A by profile and never a defect.
-  // Several profiles may be combined (for example ["no-aiming", "offline-only"]); see profileWeights.
-  const pname = profile.rubricProfile, applied = profileWeights(R, pname), pw = applied.weights;
-  if (applied.error) return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: applied.error };
-  const RL = R.lines.map((l) => (pw && l.id in pw ? { ...l, weight: pw[l.id] } : l)), RW = { ...R, lines: RL };
-  for (const rl of RL) {
-    if (rl.weight === 0) { levels[rl.id] = "NA"; lines.push({ id: rl.id, kind: "profile", level: "NA", evidenceIds: [], findings: [], reason: `N/A by approved rubric profile ${applied.names.join(", ")}` }); continue; }
-    const spec = LENS.lines[rl.id];
-    let r = !spec ? { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no lens for this line" } : spec.kind === "judged" ? evalJudged(rl.id, rl.evidence, pack) : evalComputed(spec, pack, profile, R.sampleFields, rl.id, rl.evidence, R.receiptPolicy, R.receiptFields);
-    for (const rule of rl.receipts || []) {
-      if (r.level === "U" && !rule.inventorySource) break;
-      r = receiptLevel(rule, rl, pack, profile, r);
-    }
-    levels[rl.id] = r.level; lines.push({ id: rl.id, kind: spec?.kind ?? "none", ...r });
-    if (typeof r.level === "number" && r.level < rl.passAt) tickets.push({ key: key(R.id, rl.id, r.findings[0] || ""), lineId: rl.id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" });
-  }
-  const checks = Object.entries(LENS.checks || {}).map(([id, spec]) => { const r = evalComputed(spec, pack, profile, R.sampleFields); if (typeof r.level === "number" && r.level < 3) tickets.push({ key: key(R.id, id, r.findings[0] || ""), checkId: id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" }); return { id, areas: spec.areas || [], pass: typeof r.level === "number" ? r.level >= 3 : null, ...r }; });
-  const blocking = [], unmeasuredBlockers = [];
-  // A blocker on a line that the approved rubric profile marks not applicable (weight 0) does not apply.
-  for (const rule of (R.releaseBlockers || []).filter((b) => RL.find((l) => l.id === b.line)?.weight !== 0 && !applied.offBlockers.has(b.id))) {
-    // Evaluate the safety evidence independently. A missing sibling metric cannot hide measured loss.
-    const result = evalComputed({ conds: [rule.condition] }, pack, profile, R.sampleFields, rule.line, rule.evidence, R.receiptPolicy, R.receiptFields);
-    if (result.level === "U") unmeasuredBlockers.push(rule.id);
-    else if (result.findings.length) blocking.push({ id: rule.id, reason: rule.reason, evidenceIds: result.evidenceIds });
-  }
-  for (const line of RL) for (const rule of line.receipts || []) {
-    if (!rule.blockOn || line.weight === 0) continue;
-    const rows = pack.receipts?.[rule.name], cases = profile.cases?.[rule.name];
-    if (!Array.isArray(rows) || !Array.isArray(cases)) continue;
-    for (const row of rows) {
-      if (!row || (row.status !== undefined && row.status !== "RUN") || row.liveSha !== pack.liveSha || !cases.some(c => c?.id === row.id) ||
-          !pack.artifacts.some(a => a.id === row.artifact && a.kind === line.evidence)) continue;
-      for (const [field, op, target] of rule.tests.filter(([field]) => rule.blockOn.includes(field))) {
-        const expected = typeof target === "string" && target.startsWith("profile.") ? getPath(profile, target.slice(8)) : target;
-        if (receiptTypes[rule.fields[field]](row[field]) && typeof row[field] === typeof expected && !OPS[op](row[field], expected)) {
-          blocking.push({ id: rule.name + "/" + row.id + "/" + field, reason: rule.description, evidenceIds: [row.artifact] });
-        }
-      }
-    }
-  }
-  if (R.receiptPolicy === "build-scope-line-v1" && pack.openP0 > 0) {
-    blocking.push({ id: "open-p0", reason: "The pack reports an unresolved P0.", evidenceIds: [] });
-  }
-  const score = scoreLevels(RW, levels, true, pack.openP0 || 0);
-  if (blocking.length) { score.verdict = "BLOCKED"; score.grade = 0; }
-  else if (unmeasuredBlockers.length && score.verdict === "PASS") score.verdict = "CONDITIONAL";
-  return { ...base, applicable: true, lines, ...(pname ? { rubricProfile: pname } : {}), ...score, ...(blocking.length || R.releaseBlockers?.length ? { blocking, unmeasuredBlockers } : {}), checks, tickets };
-}
-
-// ---------- fixtures ----------
-// When a pack sets minCases, a one-row failure would read U. Repeat the provided rows so the fixture stays a measured miss.
-function padMutationSet(set, minCases) {
-  if (!(minCases >= 1) || !set) return set;
-  const out = { ...set };
-  for (const [key, value] of Object.entries(out)) {
-    if (!Array.isArray(value) || value.length === 0 || value.length >= minCases) continue;
-    if (!value.every(row => row && typeof row.caseId === "string" && row.caseId.trim())) continue;
-    const padded = [...value];
-    let i = 0;
-    while (padded.length < minCases) {
-      const src = value[i % value.length];
-      i += 1;
-      const row = { ...src, caseId: `${src.caseId}-x${padded.length + 1}` };
-      if (typeof src.offerRef === "string" && src.offerRef) row.offerRef = `${src.offerRef}-x${padded.length + 1}`;
-      padded.push(row);
-    }
-    out[key] = padded;
-  }
-  return out;
-}
-
-export function mutations(LENS, good) {
-  const cases = [];
-  const minCases = good?.profile?.bands?.minCases;
-  const all = [...Object.entries(LENS.lines).map(([id, s]) => [id, s]), ...Object.entries(LENS.checks || {}).map(([id, s]) => [id, s])];
-  for (const [id, s] of all) {
-    if (s.kind === "judged") {
-      cases.push({ id: `${id}#empty`, line: id, expect: "U", set: { [`judgements.${id}.evidenceIds`]: [] } });
-      continue;
-    }
-    const { groups, paths } = inputs(s);
-    const empty = new Map();
-    for (const path of paths) if (Array.isArray(getPath(good.metrics, path))) empty.set(path, []);
-    for (const group of groups) for (const field of LENS.rubric.sampleFields?.[group] || ["measuredCases"]) {
-      const path = `${group}.${field}`;
-      empty.set(path, Array.isArray(getPath(good.metrics, path)) ? [] : 0);
-    }
-    for (const [path, value] of empty) cases.push({ id: `${id}#empty-${path}`, line: id, expect: "U", set: { [`metrics.${path}`]: value } });
-    for (const [i, n] of (s.neg || []).entries()) cases.push({ id: `${id}#neg${i + 1}`, line: id, expect: "fail", areas: s.areas || [], set: padMutationSet(n, minCases) });
-    const first = s.miss || s.conds.map((c) => String(c[0]).match(/(?<![\w.])(?!P\.)[a-zA-Z]\w*\.[\w.]+/)?.[0]).find(Boolean);
-    if (first) cases.push({ id: `${id}#missing`, line: id, expect: "U", areas: [], del: [`metrics.${first}`] });
-  }
-  for (const line of LENS.rubric.lines) for (const rule of line.receipts || []) {
-    const path = "receipts." + rule.name;
-    const common = { line: line.id, expect: "U" };
-    cases.push({ ...common, id: rule.name + "#missing-row", set: { [path]: good.receipts[rule.name].slice(1) } });
-    cases.push({ ...common, id: rule.name + "#stale", set: { [path + ".0.liveSha"]: "other-build" } });
-    cases.push({ ...common, id: rule.name + "#artifact", set: { [path + ".0.artifact"]: "unknown-artifact" } });
-  }
-  for (const line of Object.keys(LENS.lines)) for (const fixture of LENS.lines[line].cases || []) cases.push({ ...fixture, line });
-  for (const rule of LENS.rubric.releaseBlockers || []) {
-    cases.push({ id: rule.id, line: rule.line, expect: "BLOCKED", set: padMutationSet(rule.fixture, minCases) });
-  }
-  if (LENS.rubric.receiptPolicy === "build-scope-line-v1") {
-    cases.push({ id: "open-p0", line: null, expect: "BLOCKED", set: { openP0: 1 } });
-  }
-  return { note: "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.", cases };
-}
-export function applyCase(good, c) { const p = JSON.parse(JSON.stringify(good)); for (const [k, v] of Object.entries(c.set || {})) setPath(p, k, v); for (const k of c.del || []) setPath(p, k, "__DELETE__"); return p; }
-export function runFixtures(LENS, good, { line = null } = {}) {
-  const fails = [], lv = (rec, id) => (rec.lines.find((l) => l.id === id) || rec.checks?.find((c) => c.id === id))?.level;
-  const base = grade(LENS, good);
-  if (base.verdict !== "PASS") fails.push(`good pack refused: ${base.reason}`);
-  for (const [id, s] of Object.entries(LENS.lines)) if (line === null || line === id) { const v = lv(base, id); if (s.kind !== "judged" && v !== "NA" && !(typeof v === "number" && v >= 3)) fails.push(`good pack should pass ${id}, got ${v}`); }
-  const cases = mutations(LENS, good).cases.filter((c) => line === null || c.line === line);
-  if (!cases.length) fails.push(`no fixtures for ${line ?? "suite"}`);
-  for (const c of cases) {
-    const result = grade(LENS, applyCase(good, c));
-    if (c.expect === "BLOCKED") {
-      if (result.verdict !== "BLOCKED" || result.grade !== 0 || !result.blocking?.some(b => b.id === c.id)) {
-        fails.push(`${c.id}: measured safety failure must block with grade 0`);
-      }
-      continue;
-    }
-    const got = lv(result, c.line);
-    const ok = c.expect === "fail" ? typeof got === "number" && got < 3 : got === c.expect;
-    if (!ok) fails.push(`${c.id}: expected ${c.expect}, got ${got}`);
-  }
-  for (const [label, mut] of [["INVALID status", { status: "INVALID" }], ["no liveSha", { liveSha: null }], ["no pack id", { packId: null }]]) { const r = grade(LENS, { ...good, ...mut }); if (r.verdict !== "INVALID" || r.grade !== null) fails.push(`NEGATIVE: ${label} must be refused`); }
-  for (const [id, s] of Object.entries(LENS.lines)) if (s.kind === "judged" && (!line || line === id)) { const p = JSON.parse(JSON.stringify(good)); p.judgements = p.judgements || {}; p.judgements[id] = { level: 4, judge: "fixture", evidenceIds: ["made-up-artifact-id"] }; if (lv(grade(LENS, p), id) !== "U") fails.push(`NEGATIVE: judged ${id} accepted an evidence id not in the pack`); }
-  for (const [pn, pd] of Object.entries(LENS.rubric.profiles || {})) if (!line) {
-    const r = grade(LENS, { ...good, profile: { ...(good.profile || {}), rubricProfile: pn } }); const zero = Object.entries(pd.weights).filter(([, w]) => w === 0).map(([k]) => k);
-    if (r.verdict === "INVALID" || !zero.every((z) => r.lines.find((l) => l.id === z)?.level === "NA")) fails.push(`NEGATIVE: rubric profile ${pn} must mark ${zero.join(", ")} N/A`);
-    for (const rule of LENS.rubric.releaseBlockers || []) {
-      if (!zero.includes(rule.line) && !(pd.blockersNotApplicable || []).includes(rule.id)) continue;
-      const mutated = applyCase(good, { set: rule.fixture });
-      const blocked = grade(LENS, { ...mutated, profile: { ...(mutated.profile || {}), rubricProfile: pn } });
-      if (blocked.blocking?.some((b) => b.id === rule.id)) fails.push(`NEGATIVE: release blocker ${rule.id} must not apply under rubric profile ${pn}`);
-    }
-  }
-  if (LENS.applicability && !line) { const p = JSON.parse(JSON.stringify(good)); setPath(p.metrics, LENS.applicability.path, "__DELETE__"); const r = grade(LENS, p); if (r.applicable !== false || r.grade !== null) fails.push("NEGATIVE: absent applicability input must give N/A with grade null"); }
-  return { status: fails.length ? "FAIL" : "PASS", cases: cases.length, fails };
-}
-
-
-function inputs(spec) {
-  const used = { groups: new Set(), paths: [], profile: [] };
-  for (const [lhs, op, rhs] of spec.conds || []) {
-    evalExpr(lhs, {}, {}, used);
-    if (!UNARY.has(op)) evalExpr(rhs, {}, {}, used);
-  }
-  return used;
-}
-
-// ---------- CLI ----------
-export function cli(LENS, metaUrl) {
-  // Resolve both sides so spaces, Windows drive letters, and symlinks compare equal.
-  if (path.resolve(process.argv[1] || "") !== fileURLToPath(metaUrl)) return;
-  const a = process.argv.slice(2), get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
-  if (a[0] === "--meta") {
-    const lines = Object.fromEntries(Object.entries(LENS.lines).map(([k, v]) => {
-      const rl = (LENS.rubric.lines || []).find((l) => l.id === k) || {};
-      const { groups, paths, profile } = inputs(v);
-      const populations = [...groups].flatMap(g => (LENS.rubric.sampleFields?.[g] || ["measuredCases"]).map(f => g + "." + f));
-      return [k, { ...(rl.receipts ? { receipts: rl.receipts } : {}), weight: rl.weight, fields: [...new Set([...paths, ...populations])], profile: [...new Set(profile)], kind: v.kind, ...(v.rowBinding ? { rowBinding: v.rowBinding } : {}), areas: v.areas || [], why: v.why || "", name: rl.name || "", level4: rl.level4 || "", level0: rl.level0 || "" }];
-    }));
-    console.log(JSON.stringify({ templateId: LENS.rubric.id, lensVersion: LENS.lensVersion, ...(LENS.rubric.receiptFields ? { receiptFields: LENS.rubric.receiptFields } : {}), lines, checks: Object.fromEntries(Object.entries(LENS.checks || {}).map(([k, v]) => {
-      const { groups, paths, profile } = inputs(v);
-      const populations = [...groups].flatMap(g => (LENS.rubric.sampleFields?.[g] || ["measuredCases"]).map(f => g + "." + f));
-      return [k, { areas: v.areas || [], why: v.why || "", fields: [...new Set([...paths, ...populations])], profile: [...new Set(profile)] }];
-    })) }, null, 1));
-    return;
-  }
-  if (a[0] === "--mutations") { console.log(JSON.stringify(mutations(LENS, JSON.parse(fs.readFileSync(a[1], "utf8"))), null, 1)); return; }
-  if (a[0] === "--fixtures" || a[0] === "--selftest") {
-    if (a.length !== 2 || !a[1]) { console.error("usage: node engine/lens.mjs --fixtures <good-pack.json>"); process.exit(2); }
-    const r = runFixtures(LENS, JSON.parse(fs.readFileSync(a[1], "utf8")));
-    console.log(JSON.stringify(r, null, 1));
-    if (r.status !== "PASS") process.exit(1);
-    return;
-  }
-  if (!a[0]) { console.error("usage: node engine/lens.mjs <pack.json> [--profile profile.json] | --meta | --mutations <good-pack.json> | --fixtures <good-pack.json>"); process.exit(2); }
-  try {
-    const pack = JSON.parse(fs.readFileSync(a[0], "utf8"));
-    const prof = get("--profile") ? JSON.parse(fs.readFileSync(get("--profile"), "utf8")) : null;
-    console.log(JSON.stringify(grade(LENS, pack, prof, path.dirname(path.resolve(a[0]))), null, 1));
-  } catch (error) {
-    console.log(JSON.stringify({ ...grade(LENS, null), reason: error.message }, null, 1));
-    process.exitCode = 1;
-  }
-}
-```
+- A part is missing, or one of the seven files is in no part you have: stop, say which, and grade nothing.
+- A file cannot be written exactly as shown, or `node engine/lens.mjs fixtures/good-pack.json` does not print verdict PASS and grade 100 (coverage 1): stop, say which file, and grade nothing.
+- `node tests/test-lens-contract.mjs` or `node tests/lens-negative-fixtures.mjs` fails, when you have those files: stop and report the failure. A grade from a broken engine is not a grade.
+- Node is not available: say so, record the grade as NOT_RUN, and do not estimate one.
 
 ## engine/lens.mjs
 
 ```js
-// Sound Effects & Adaptive Music Director lens 1.1.0 for rubric gbf-13-audio-director v1.3.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Sound Effects and Adaptive Music Director lens 1.4.0 for rubric gbf-13-audio-director v1.8.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.1.0","rubric":{"id":"gbf-13-audio-director","version":"1.3.0","hash":"sha256:f2a4ca49a3558221e0623ba23f9fd4c11a36f9d9cf12a382794a11cfe31bad99","sampleFields":{"load":["startLatencyMs"],"gesture":["firstInputHandlerMs"],"music":["statesSpecified"],"mix":["worstCaseRecordings"],"voices":["peakVoices"],"spatial":["directionTrials"],"captions":["spokenLines"],"micFallback":["tested"]},"releaseBlockers":[],"lines":[{"id":"load-and-start:1","weight":10,"passAt":3,"evidence":"trace","name":"Load cost and asset streaming","level4":"Cold and warm audio bytes and latency within budget from the pack","level0":"Loading audio exceeds the startup budget for the first playable session"},{"id":"load-and-start:2","weight":10,"passAt":3,"evidence":"trace","name":"Audio start on first input","level4":"First input handler meets the approved device budget","level0":"Starting audio blocks the first player input"},{"receipts":[{"name":"transitions","description":"Capture the scheduled beat, measured start, gain change at the splice and ducking depth, including an interrupted fade.","fields":{"fromState":"text","toState":"text","interruption":"bool","scheduleErrorMs":"count","gainJumpDb":"number","duckDb":"number"},"tests":[["fromState","==","case.fromState",1],["toState","==","case.toState",1],["interruption","==","case.interruption",1],["scheduleErrorMs","<=","profile.maxScheduleErrorMs",1],["gainJumpDb","<=","profile.maxGainJumpDb",1],["duckDb",">=","profile.minDuckDb",1]]}],"id":"music-and-mix:1","weight":10,"passAt":3,"evidence":"capture","name":"Music system","level4":"Music behaves per design in captures (state changes, ducking); stem count is not mandated. All approved `transitions` cases pass on the reviewed build.","level0":"Music fails its design in a capture"},{"id":"music-and-mix:2","weight":10,"passAt":3,"evidence":"capture","name":"Mix and bus structure","level4":"Essential cues stay distinguishable in the busiest representative recordings","level0":"A cue is masked in a recording"},{"receipts":[{"name":"mixedPeak","description":"Decode the recorded output from a worst-case overlapping cue burst. Measure true peak with the declared meter and keep the recording.","fields":{"meter":"text","simultaneous":"positive","truePeakDb":"number"},"tests":[["simultaneous",">",1,1],["truePeakDb","<=","profile.maxTruePeakDb",0]]}],"id":"loudness-and-voices:1","weight":10,"passAt":3,"evidence":"capture","name":"Loudness and true-peak limiting","level4":"Loudness and true peak measured from a fresh recording in the pack. Every approved mixedPeak case passes.","level0":"The decoded overlapping-cue recording exceeds the approved true-peak ceiling."},{"receipts":[{"name":"voiceStress","description":"Trigger overlapping cues beyond the cap. Record admitted, stolen and remaining voices from the mixer trace.","fields":{"attempted":"positive","cap":"positive","peak":"positive","stolen":"count","activeAfterStop":"count"},"tests":[["cap","==","profile.voiceCap",1],["attempted",">","row.cap",1],["peak","<=","row.cap",1],["stolen",">",0,1],["activeAfterStop","==",0,1]]}],"id":"loudness-and-voices:2","weight":10,"passAt":3,"evidence":"trace","name":"Active voice cap and stealing on the target device","level4":"Peak active voices stay within the approved device cap. All approved `voiceStress` cases pass on the reviewed build.","level0":"Voice count unmeasured or above the cap"},{"id":"space-and-variety:1","weight":10,"passAt":3,"evidence":"capture","name":"Spatial audio and occlusion","level4":"Direction and distance read in recordings","level0":"Spatial cues misleading"},{"id":"space-and-variety:2","weight":10,"passAt":3,"evidence":"capture","name":"SFX variety and procedural pooling","level4":"No repeated cue storm in recordings","level0":"Cue storm in a recording"},{"receipts":[{"name":"captionEvents","description":"Match each scheduled utterance to its caption and measured absolute onset offset.","fields":{"cue":"text","caption":"text","offsetMs":"count"},"tests":[["cue","==","case.cue",1],["caption","==","case.caption",0],["offsetMs","<=","profile.maxCaptionOffsetMs",1]],"population":"metrics.captions.spokenLines"}],"id":"voice-and-lifecycle:1","weight":10,"passAt":3,"evidence":"trace","name":"Spoken lines and captions","level4":"Captions checked event by event against spoken lines. All approved `captionEvents` cases pass on the reviewed build.","level0":"A traced utterance is paired with the wrong caption."},{"id":"voice-and-lifecycle:2","weight":10,"passAt":3,"evidence":"capture","name":"Lifecycle (mute, backgrounding, start rules, memory)","level4":"Audio starts and resumes correctly after backgrounding and interruption","level0":"Audio lost after resume"}],"profiles":{"no-music":{"reason":"The game has no music system. Select only after the owner approves it, before scoring.","weights":{"music-and-mix:1":0,"music-and-mix:2":20}},"no-spoken-lines":{"reason":"The game has no spoken lines. Select only after the owner approves it, before scoring.","weights":{"voice-and-lifecycle:1":0,"voice-and-lifecycle:2":20}},"no-spatial-audio":{"reason":"The game has no positional or occluded sound. Select only after the owner approves it, before scoring.","weights":{"space-and-variety:1":0,"space-and-variety:2":20}}}},"lines":{"load-and-start:1":{"kind":"computed","areas":["load"],"why":"cold audio bytes and start latency within budget","conds":[["load.coldBytes","<=","P.maxColdAudioBytes"],["p95(load.startLatencyMs)","<=","P.maxAudioStartMs"]],"neg":[{"metrics.load.coldBytes":14000000}]},"load-and-start:2":{"kind":"computed","why":"first-tap handler time on phone","conds":[["gesture.device","==","P.audioDevice","h"],["p95(gesture.firstInputHandlerMs)","<=","P.maxFirstInputHandlerMs"]],"neg":[{"metrics.gesture.firstInputHandlerMs":[40,70,90,120]}]},"music-and-mix:1":{"kind":"computed","why":"every designed music state observed, ducking present","conds":[["missing(music.statesObserved,music.statesSpecified)","==",0],["music.duckingObserved","true",null]],"neg":[{"metrics.music.statesObserved":["browse"]}],"cases":[{"id":"transitions#late","expect":1,"set":{"receipts.transitions.0.scheduleErrorMs":100}},{"id":"transitions#no-duck","expect":1,"set":{"receipts.transitions.0.duckDb":0}}]},"music-and-mix:2":{"kind":"computed","why":"essential cue margin over the bed in worst-case recordings","conds":[["mix.worstCaseRecordings",">=",1],["min(mix.essentialCueMarginDb)",">=","P.minCueSeparationDb"]],"neg":[{"metrics.mix.essentialCueMarginDb":[8,2.5,9]}],"areas":["audio-mix"]},"loudness-and-voices:1":{"kind":"computed","areas":["loudness"],"why":"integrated loudness and true peak from a fresh recording","conds":[["loudness.freshRecording","true",null,"h"],["absdiff(loudness.integratedLufs,P.targetLufs)","<=","P.lufsTolerance"],["loudness.truePeakDb","<=","P.maxTruePeakDb"]],"neg":[{"metrics.loudness.truePeakDb":0.4}],"cases":[{"id":"mixedPeak#clipped","expect":0,"set":{"receipts.mixedPeak.0.truePeakDb":1}}]},"loudness-and-voices:2":{"kind":"computed","why":"phone voice count under the cap","conds":[["voices.device","==","P.audioDevice"],["max(voices.peakVoices)","<=","P.voiceCap"]],"neg":[{"metrics.voices.peakVoices":[18,40,27]}],"cases":[{"id":"voiceStress#leak","expect":1,"set":{"receipts.voiceStress.0.activeAfterStop":1}},{"id":"voiceStress#no-steal","expect":1,"set":{"receipts.voiceStress.0.stolen":0}}]},"space-and-variety:1":{"kind":"computed","why":"direction identification rate, Wilson lower bound","conds":[["wilsonLow(spatial.directionCorrect,spatial.directionTrials)",">=","P.minSpatialDirectionLow"]],"neg":[{"metrics.spatial.directionCorrect":25}]},"space-and-variety:2":{"kind":"computed","why":"no same-cue storm","conds":[["variety.sameCuePerSecondMax","<=","P.maxSameCuePerSecond"]],"neg":[{"metrics.variety.sameCuePerSecondMax":14}]},"voice-and-lifecycle:1":{"kind":"computed","why":"captions checked event by event against announcer lines","conds":[["captions.captionedMatching","==","captions.spokenLines"]],"neg":[{"metrics.captions.captionedMatching":20}],"areas":["sound-alternatives"],"cases":[{"id":"captionEvents#wrong-event","expect":0,"set":{"receipts.captionEvents.0.caption":"different"}}]},"voice-and-lifecycle:2":{"kind":"computed","why":"resume, mute, autoplay and node leaks","conds":[["lifecycle.resumeAfterBackground","true",null,"h"],["lifecycle.muteRespected","true",null],["lifecycle.startBlockedHandled","true",null],["lifecycle.leakedNodesAfterRepeatedSessions","==",0]],"neg":[{"metrics.lifecycle.resumeAfterBackground":false}]}},"checks":{"mic-fallback":{"kind":"computed","areas":["optional-input"],"why":"For opt-in voice controls, compare the alternative action after denied and revoked access and count tracks remaining.","conds":[["micFallback.tested","covers","[\"denied\",\"revoked\"]","h"],["micFallback.openTracksAfterStop","==",0,"h"],["micFallback.deniedAction","==","micFallback.baselineAction","h"],["micFallback.revokedAction","==","micFallback.baselineAction","h"]],"neg":[{"metrics.micFallback.openTracksAfterStop":1},{"metrics.micFallback.revokedAction":"unavailable"}]}}};
+export const LENS = {"lensVersion":"1.4.0","intakeCheck":"engine/check-intake.mjs","rubric":{"id":"gbf-13-audio-director","version":"1.8.0","hash":"sha256:075dc3a6ccfc04cfd53919662075caf7f72b15cd4efb2ecc78232329a658c4bf","sampleFields":{"load":["startLatencyMs"],"gesture":["firstInputHandlerMs"],"music":["statesObserved"],"mix":["worstCaseRecordings"],"voices":["peakVoices"],"spatial":["directionTrials"],"captions":["spokenLines"],"lifecycle":["sessionsTested"],"micFallback":["tested"],"ducking":["triggerCases"],"latency":["actionToSoundMs"]},"releaseBlockers":[],"lines":[{"id":"load-and-start:1","weight":10,"passAt":3,"evidence":"trace","name":"Load cost and asset streaming","level4":"Cold audio bytes stay within profile.maxColdAudioBytes and p95 start latency stays within profile.maxAudioStartMs.","level0":"Cold audio load bytes exceed profile.hardColdAudioBytes for the first playable session."},{"id":"load-and-start:2","weight":10,"passAt":3,"evidence":"trace","name":"Audio start on first input","level4":"First-input handler p95 stays within profile.maxFirstInputHandlerMs on profile.audioDevice.","level0":"First-input audio start p95 handler time exceeds profile.hardFirstInputHandlerMs on profile.audioDevice."},{"receipts":[{"name":"transitions","description":"Capture scheduledMs, actualStartMs, expectedGainChangeDb and RMS levels (gainBeforeDb, gainAfterDb) across each approved splice, including an interrupted fade. The engine derives scheduleErrorMs = absdiff(actualStartMs, scheduledMs), gainChangeDb = diff(gainAfterDb, gainBeforeDb) and gainJumpErrorDb = absdiff(gainChangeDb, expectedGainChangeDb).","fields":{"fromState":"text","toState":"text","interruption":"bool","scheduledMs":"number","actualStartMs":"number","expectedGainChangeDb":"number","gainBeforeDb":"number","gainAfterDb":"number"},"derive":{"scheduleErrorMs":["absdiff","actualStartMs","scheduledMs"],"gainChangeDb":["diff","gainAfterDb","gainBeforeDb"],"gainJumpErrorDb":["absdiff","gainChangeDb","expectedGainChangeDb"]},"tests":[["fromState","==","case.fromState",0],["toState","==","case.toState",0],["interruption","==","case.interruption",1],["expectedGainChangeDb","==","case.expectedGainChangeDb",1],["scheduleErrorMs","<=","profile.maxScheduleErrorMs",1],["gainJumpErrorDb","<=","profile.maxGainJumpDb",1]]}],"id":"music-and-mix:1","weight":10,"passAt":3,"evidence":"capture","name":"Music system","level4":"Every music state in profile.musicStates is observed and all approved transitions receipts pass timing and expected gain-change budgets; stem count is not mandated.","level0":"At least one approved transition receipt played the wrong fromState or toState."},{"id":"music-and-mix:2","weight":10,"passAt":3,"evidence":"capture","name":"Essential cues stand out in the busiest mix","level4":"Every essential cue stays at or above profile.minCueSeparationDb in the busiest representative recordings.","level0":"At least one essential cue margin falls below profile.hardCueSeparationDb in worst-case stem or bus-metered recordings, burying the cue in the mix."},{"receipts":[{"name":"mixedPeak","description":"Decode the recorded output from a worst-case overlapping cue burst. Measure true peak with the declared meter and keep the recording.","fields":{"meter":"text","simultaneous":"positive","truePeakDb":"number"},"tests":[["simultaneous",">",1,1],["truePeakDb","<=","profile.maxTruePeakDb",2],["truePeakDb","<=","profile.hardTruePeakDb",0]]}],"id":"loudness-and-voices:1","weight":10,"passAt":3,"evidence":"capture","name":"Loudness and true-peak limiting","level4":"Integrated loudness and true peak from a fresh recording meeting profile.minLoudnessWindowS and every approved mixedPeak case stay within profile.maxTruePeakDb and profile.lufsTolerance.","level0":"Measured true peak or a decoded mixedPeak burst exceeds profile.hardTruePeakDb."},{"receipts":[{"name":"voiceStress","description":"Trigger overlapping cues beyond the cap while playing essential gameplay cues. Record admitted, stolen, essential cues stolen and remaining voices from the mixer trace.","fields":{"attempted":"positive","cap":"positive","peak":"positive","stolen":"count","essentialStolen":"count","activeAfterStop":"count"},"tests":[["cap","==","profile.voiceCap",1],["attempted",">","row.cap",1],["peak","<=","row.cap",1],["stolen",">",0,1],["essentialStolen","==",0,0],["activeAfterStop","==",0,1]]}],"id":"loudness-and-voices:2","weight":10,"passAt":3,"evidence":"trace","name":"Active voice cap and stealing on the target device","level4":"Peak active voices stay within profile.voiceCap on profile.audioDevice and every approved voiceStress case steals non-essential voices cleanly with zero essential cues stolen and zero active voices after stop.","level0":"Peak active voices exceed profile.hardVoiceCap on the target device, or a voiceStress burst steals an essential gameplay cue."},{"id":"space-and-variety:1","weight":10,"passAt":3,"evidence":"capture","name":"Spatial direction identification","level4":"Direction identification Wilson lower bound meets or exceeds profile.minSpatialDirectionLow across profile.directionChoices response alternatives in listener trials.","level0":"Direction identification Wilson lower bound falls below profile.hardSpatialDirectionLow for profile.directionChoices response alternatives."},{"id":"space-and-variety:2","weight":10,"passAt":3,"evidence":"capture","name":"Same-cue repeat rate and sample variety","level4":"Maximum same-cue repeats per second stay within profile.maxSameCuePerSecond and consecutive identical sample runs stay within profile.maxIdenticalConsecutive.","level0":"A single cue repeats faster than profile.hardSameCuePerSecond, creating a cue storm in recordings."},{"receipts":[{"name":"captionEvents","description":"Match each scheduled utterance (utteranceMs) to its displayed caption (captionMs) and text. The engine derives offsetMs = absdiff(captionMs, utteranceMs) so early, late and fractional-millisecond offsets are measured accurately.","fields":{"cue":"text","caption":"text","utteranceMs":"number","captionMs":"number"},"derive":{"offsetMs":["absdiff","captionMs","utteranceMs"]},"tests":[["cue","==","case.cue",1],["caption","==","case.caption",0],["offsetMs","<=","profile.maxCaptionOffsetMs",1]],"population":"metrics.captions.spokenLines"}],"id":"voice-and-lifecycle:1","weight":10,"passAt":3,"evidence":"trace","name":"Spoken lines and captions","level4":"Captions match every spoken line event by event and all approved captionEvents cases pass within profile.maxCaptionOffsetMs.","level0":"One or more spoken lines lack matching captions (captions.captionedMatching differs from captions.spokenLines), or a traced utterance is paired with the wrong caption text."},{"id":"voice-and-lifecycle:2","weight":10,"passAt":3,"evidence":"capture","name":"Lifecycle (mute, backgrounding, start rules, memory)","level4":"Audio starts, mutes, handles blocked start, resumes cleanly after backgrounding and leaks zero nodes across at least profile.leakSessions sessions.","level0":"Audio does not recover after backgrounding or interruption."}],"profiles":{"no-input-unlock":{"reason":"Native or console build whose audio initializes before player input, so browser first-input unlock latency does not apply. Select only after the owner approves it, before scoring.","weights":{"load-and-start:1":20,"load-and-start:2":0}},"no-music":{"reason":"The game has no music system. Select only after the owner approves it, before scoring.","weights":{"music-and-mix:1":0,"music-and-mix:2":20}},"no-spoken-lines":{"reason":"The game has no spoken lines. Select only after the owner approves it, before scoring.","weights":{"voice-and-lifecycle:1":0,"voice-and-lifecycle:2":20}},"no-spatial-audio":{"reason":"The game has no positional or occluded sound. Select only after the owner approves it, before scoring.","weights":{"space-and-variety:1":0,"space-and-variety:2":20}}}},"lines":{"load-and-start:1":{"kind":"computed","areas":["load"],"why":"cold audio bytes (soft and hard budgets) and p95 start latency within profile budgets","conds":[["load.coldBytes",">=",0,"u"],["P.maxColdAudioBytes",">=",0,"u"],["P.hardColdAudioBytes",">=","P.maxColdAudioBytes","u"],["min(load.startLatencyMs)",">=",0,"u"],["P.maxAudioStartMs",">=",0,"u"],["load.coldBytes","<=","P.hardColdAudioBytes","zero"],["load.coldBytes","<=","P.maxColdAudioBytes","d"],["p95(load.startLatencyMs)","<=","P.maxAudioStartMs","d"]],"neg":[],"cases":[{"id":"load-and-start:1#neg-bytes","expect":"U","set":{"metrics.load.coldBytes":-1}},{"id":"load-and-start:1#neg-bytes-budget","expect":"U","set":{"profile.maxColdAudioBytes":-1}},{"id":"load-and-start:1#hard-bytes-below-max","expect":"U","set":{"profile.hardColdAudioBytes":4000000}},{"id":"load-and-start:1#neg-latency","expect":"U","set":{"metrics.load.startLatencyMs":[-5,60,80]}},{"id":"load-and-start:1#neg-latency-budget","expect":"U","set":{"profile.maxAudioStartMs":-1}},{"id":"load-and-start:1#cold-bytes-soft","expect":2,"set":{"metrics.load.coldBytes":8000000}},{"id":"load-and-start:1#cold-bytes-hard","expect":0,"set":{"metrics.load.coldBytes":14000000}},{"id":"load-and-start:1#latency","expect":2,"set":{"metrics.load.startLatencyMs":[120,180,210,240]}}]},"load-and-start:2":{"kind":"computed","why":"first-input handler time (soft and hard budgets) on the least capable supported device","conds":[["min(gesture.firstInputHandlerMs)",">=",0,"u"],["P.maxFirstInputHandlerMs",">=",0,"u"],["P.hardFirstInputHandlerMs",">=","P.maxFirstInputHandlerMs","u"],["gesture.device","==","P.audioDevice","u"],["p95(gesture.firstInputHandlerMs)","<=","P.hardFirstInputHandlerMs","zero"],["p95(gesture.firstInputHandlerMs)","<=","P.maxFirstInputHandlerMs","d"]],"neg":[],"cases":[{"id":"load-and-start:2#neg-handler","expect":"U","set":{"metrics.gesture.firstInputHandlerMs":[-1,12,18]}},{"id":"load-and-start:2#neg-budget","expect":"U","set":{"profile.maxFirstInputHandlerMs":-1}},{"id":"load-and-start:2#hard-below-max","expect":"U","set":{"profile.hardFirstInputHandlerMs":30}},{"id":"load-and-start:2#wrong-device","expect":"U","set":{"metrics.gesture.device":"desktop"}},{"id":"load-and-start:2#soft-handler","expect":2,"set":{"metrics.gesture.firstInputHandlerMs":[25,35,48,68,72]}},{"id":"load-and-start:2#slow-handler","expect":0,"set":{"metrics.gesture.firstInputHandlerMs":[40,70,90,120]}}]},"music-and-mix:1":{"kind":"computed","why":"every required music state from profile.musicStates is observed and transition receipts pass timing and expected gain-change limits","conds":[["P.maxGainJumpDb",">=",0,"u"],["P.maxScheduleErrorMs",">=",0,"u"],["missing(music.statesObserved,P.musicStates)","==",0,"d"]],"neg":[],"cases":[{"id":"music-and-mix:1#neg-jump-budget","expect":"U","set":{"profile.maxGainJumpDb":-1}},{"id":"music-and-mix:1#neg-sched-budget","expect":"U","set":{"profile.maxScheduleErrorMs":-1}},{"id":"music-and-mix:1#missing-state","expect":2,"set":{"metrics.music.statesObserved":["browse"]}},{"id":"transitions#wrong-from-state","expect":0,"set":{"receipts.transitions.0.fromState":"menu"}},{"id":"transitions#wrong-to-state","expect":0,"set":{"receipts.transitions.0.toState":"menu"}},{"id":"transitions#wrong-interruption","expect":1,"set":{"receipts.transitions.0.interruption":true}},{"id":"transitions#wrong-expected-gain","expect":1,"set":{"receipts.transitions.0.expectedGainChangeDb":0}},{"id":"transitions#late","expect":1,"set":{"receipts.transitions.0.actualStartMs":4100}},{"id":"transitions#early","expect":1,"set":{"receipts.transitions.0.actualStartMs":3900}},{"id":"transitions#gain-jump-up","expect":1,"set":{"receipts.transitions.1.gainAfterDb":-10}},{"id":"transitions#gain-drop","expect":1,"set":{"receipts.transitions.1.gainAfterDb":-40}}]},"music-and-mix:2":{"kind":"computed","why":"essential cue margin over the bed in worst-case recordings","conds":[["P.hardCueSeparationDb","<=","P.minCueSeparationDb","u"],["min(mix.essentialCueMarginDb)",">=","P.hardCueSeparationDb","zero"],["min(mix.essentialCueMarginDb)",">=","P.minCueSeparationDb","d"]],"neg":[],"cases":[{"id":"music-and-mix:2#hard-over-min","expect":"U","set":{"profile.hardCueSeparationDb":8}},{"id":"music-and-mix:2#soft-margin","expect":2,"set":{"metrics.mix.essentialCueMarginDb":[8,2.5,9]}},{"id":"music-and-mix:2#masked-cue","expect":0,"set":{"metrics.mix.essentialCueMarginDb":[8,-2.5,9]}}],"areas":["audio-mix"]},"loudness-and-voices:1":{"kind":"computed","areas":["loudness"],"why":"integrated loudness and true peak (soft and hard ceilings) from a fresh recording meeting profile.minLoudnessWindowS","conds":[["P.lufsTolerance",">=",0,"u"],["P.minLoudnessWindowS",">",0,"u"],["loudness.recordingDurationS",">",0,"u"],["P.hardTruePeakDb",">=","P.maxTruePeakDb","u"],["loudness.freshRecording","true",null,"u"],["loudness.recordingDurationS",">=","P.minLoudnessWindowS","h"],["loudness.truePeakDb","<=","P.hardTruePeakDb","zero"],["loudness.truePeakDb","<=","P.maxTruePeakDb","d"],["absdiff(loudness.integratedLufs,P.targetLufs)","<=","P.lufsTolerance","d"]],"neg":[],"cases":[{"id":"loudness-and-voices:1#neg-tolerance","expect":"U","set":{"profile.lufsTolerance":-1}},{"id":"loudness-and-voices:1#bad-window-profile","expect":"U","set":{"profile.minLoudnessWindowS":0}},{"id":"loudness-and-voices:1#nonpos-duration","expect":"U","set":{"metrics.loudness.recordingDurationS":0}},{"id":"loudness-and-voices:1#hard-peak-below-max","expect":"U","set":{"profile.hardTruePeakDb":-2}},{"id":"loudness-and-voices:1#stale-recording","expect":"U","set":{"metrics.loudness.freshRecording":false}},{"id":"loudness-and-voices:1#short-recording","expect":1,"set":{"metrics.loudness.recordingDurationS":60}},{"id":"loudness-and-voices:1#true-peak-soft","expect":2,"set":{"metrics.loudness.truePeakDb":-0.5}},{"id":"loudness-and-voices:1#true-peak-hard","expect":0,"set":{"metrics.loudness.truePeakDb":0.4}},{"id":"loudness-and-voices:1#lufs-drift","expect":2,"set":{"metrics.loudness.integratedLufs":-11}},{"id":"mixedPeak#not-simultaneous","expect":1,"set":{"receipts.mixedPeak.0.simultaneous":1}},{"id":"mixedPeak#soft-peak","expect":2,"set":{"receipts.mixedPeak.0.truePeakDb":-0.5}},{"id":"mixedPeak#clipped","expect":0,"set":{"receipts.mixedPeak.0.truePeakDb":1}}]},"loudness-and-voices:2":{"kind":"computed","why":"voice count on the least capable supported device stays within soft and hard caps and essential cues are never stolen","conds":[["min(voices.peakVoices)",">=",0,"u"],["P.voiceCap",">=",1,"u"],["P.hardVoiceCap",">=","P.voiceCap","u"],["voices.device","==","P.audioDevice","u"],["max(voices.peakVoices)","<=","P.hardVoiceCap","zero"],["max(voices.peakVoices)","<=","P.voiceCap","d"]],"neg":[],"cases":[{"id":"loudness-and-voices:2#neg-voices","expect":"U","set":{"metrics.voices.peakVoices":[-2,18,24]}},{"id":"loudness-and-voices:2#zero-cap","expect":"U","set":{"profile.voiceCap":0}},{"id":"loudness-and-voices:2#hard-cap-below-cap","expect":"U","set":{"profile.hardVoiceCap":28}},{"id":"loudness-and-voices:2#wrong-device","expect":"U","set":{"metrics.voices.device":"desktop"}},{"id":"loudness-and-voices:2#soft-over-cap","expect":2,"set":{"metrics.voices.peakVoices":[18,35,27]}},{"id":"loudness-and-voices:2#over-cap","expect":0,"set":{"metrics.voices.peakVoices":[18,44,27]}},{"id":"voiceStress#wrong-cap","expect":1,"set":{"receipts.voiceStress.0.cap":24}},{"id":"voiceStress#not-over-cap","expect":1,"set":{"receipts.voiceStress.0.attempted":32}},{"id":"voiceStress#peak-over-cap","expect":1,"set":{"receipts.voiceStress.0.peak":34}},{"id":"voiceStress#leak","expect":1,"set":{"receipts.voiceStress.0.activeAfterStop":1}},{"id":"voiceStress#no-steal","expect":1,"set":{"receipts.voiceStress.0.stolen":0}},{"id":"voiceStress#essential-stolen","expect":0,"set":{"receipts.voiceStress.0.essentialStolen":1}}]},"space-and-variety:1":{"kind":"computed","why":"direction identification Wilson lower bound against response alternatives (directionChoices)","conds":[["spatial.directionCorrect",">=",0,"u"],["spatial.directionCorrect","<=","spatial.directionTrials","u"],["P.directionChoices",">=",2,"u"],["spatial.directionChoices","==","P.directionChoices","u"],["P.hardSpatialDirectionLow",">","ratio(1, P.directionChoices)","u"],["P.hardSpatialDirectionLow","<=","P.minSpatialDirectionLow","u"],["P.minSpatialDirectionLow","<=",1,"u"],["wilsonLow(spatial.directionCorrect,spatial.directionTrials)",">=","P.hardSpatialDirectionLow","zero"],["wilsonLow(spatial.directionCorrect,spatial.directionTrials)",">=","P.minSpatialDirectionLow","d"]],"neg":[],"cases":[{"id":"space-and-variety:1#neg-correct","expect":"U","set":{"metrics.spatial.directionCorrect":-0.5}},{"id":"space-and-variety:1#correct-over-trials","expect":"U","set":{"metrics.spatial.directionCorrect":40.5}},{"id":"space-and-variety:1#too-few-choices","expect":"U","set":{"profile.directionChoices":1.5,"metrics.spatial.directionChoices":1.5,"profile.hardSpatialDirectionLow":0.7}},{"id":"space-and-variety:1#choices-mismatch","expect":"U","set":{"metrics.spatial.directionChoices":8}},{"id":"space-and-variety:1#hard-at-chance","expect":"U","set":{"profile.hardSpatialDirectionLow":0.25}},{"id":"space-and-variety:1#hard-over-min","expect":"U","set":{"profile.hardSpatialDirectionLow":0.85}},{"id":"space-and-variety:1#bound-over-one","expect":"U","set":{"profile.minSpatialDirectionLow":1.2}},{"id":"space-and-variety:1#below-target","expect":2,"set":{"metrics.spatial.directionCorrect":31}},{"id":"space-and-variety:1#low-direction","expect":0,"set":{"metrics.spatial.directionCorrect":25}}]},"space-and-variety:2":{"kind":"computed","why":"same-cue repeat rate (soft and hard caps) and consecutive identical sample runs stay within profile limits","conds":[["variety.sameCuePerSecondMax",">=",0,"u"],["P.maxSameCuePerSecond",">=",0,"u"],["P.hardSameCuePerSecond",">=","P.maxSameCuePerSecond","u"],["variety.maxIdenticalConsecutive",">=",1,"u"],["P.maxIdenticalConsecutive",">=",1,"u"],["variety.sameCuePerSecondMax","<=","P.hardSameCuePerSecond","zero"],["variety.sameCuePerSecondMax","<=","P.maxSameCuePerSecond","d"],["variety.maxIdenticalConsecutive","<=","P.maxIdenticalConsecutive","d"]],"neg":[],"cases":[{"id":"space-and-variety:2#neg-rate","expect":"U","set":{"metrics.variety.sameCuePerSecondMax":-1}},{"id":"space-and-variety:2#neg-rate-budget","expect":"U","set":{"profile.maxSameCuePerSecond":-1}},{"id":"space-and-variety:2#hard-rate-below-max","expect":"U","set":{"profile.hardSameCuePerSecond":4}},{"id":"space-and-variety:2#zero-consec","expect":"U","set":{"metrics.variety.maxIdenticalConsecutive":0}},{"id":"space-and-variety:2#zero-consec-budget","expect":"U","set":{"profile.maxIdenticalConsecutive":0}},{"id":"space-and-variety:2#soft-rate","expect":2,"set":{"metrics.variety.sameCuePerSecondMax":8}},{"id":"space-and-variety:2#cue-storm","expect":0,"set":{"metrics.variety.sameCuePerSecondMax":14}},{"id":"space-and-variety:2#identical-repeat","expect":2,"set":{"metrics.variety.maxIdenticalConsecutive":3}}]},"voice-and-lifecycle:1":{"kind":"computed","why":"captions checked event by event against spoken lines","conds":[["captions.captionedMatching",">=",0,"u"],["captions.captionedMatching","<=","captions.spokenLines","u"],["P.maxCaptionOffsetMs",">=",0,"u"],["captions.captionedMatching","==","captions.spokenLines","zero"]],"neg":[],"areas":["sound-alternatives"],"cases":[{"id":"voice-and-lifecycle:1#neg-matching","expect":"U","set":{"metrics.captions.captionedMatching":-1}},{"id":"voice-and-lifecycle:1#matching-over-spoken","expect":"U","set":{"metrics.captions.captionedMatching":5}},{"id":"voice-and-lifecycle:1#neg-offset-budget","expect":"U","set":{"profile.maxCaptionOffsetMs":-1}},{"id":"voice-and-lifecycle:1#missing-caption","expect":0,"set":{"metrics.captions.captionedMatching":1}},{"id":"captionEvents#wrong-cue","expect":1,"set":{"receipts.captionEvents.0.cue":"other-cue"}},{"id":"captionEvents#wrong-event","expect":0,"set":{"receipts.captionEvents.0.caption":"different"}},{"id":"captionEvents#late-caption","expect":1,"set":{"receipts.captionEvents.0.captionMs":1340}},{"id":"captionEvents#early-caption","expect":1,"set":{"receipts.captionEvents.0.captionMs":1060}}]},"voice-and-lifecycle:2":{"kind":"computed","why":"resume, mute, blocked start handling and audio node cleanup across at least profile.leakSessions sessions","conds":[["P.leakSessions",">=",1,"u"],["lifecycle.leakedNodesAfterRepeatedSessions",">=",0,"u"],["lifecycle.resumeAfterBackground","true",null,"zero"],["lifecycle.muteRespected","true",null,"h"],["lifecycle.sessionsTested",">=","P.leakSessions","h"],["lifecycle.startBlockedHandled","true",null,"d"],["lifecycle.leakedNodesAfterRepeatedSessions","==",0,"d"]],"neg":[],"cases":[{"id":"voice-and-lifecycle:2#bad-leak-sessions","expect":"U","set":{"profile.leakSessions":0}},{"id":"voice-and-lifecycle:2#neg-leaks","expect":"U","set":{"metrics.lifecycle.leakedNodesAfterRepeatedSessions":-1}},{"id":"voice-and-lifecycle:2#no-resume","expect":0,"set":{"metrics.lifecycle.resumeAfterBackground":false}},{"id":"voice-and-lifecycle:2#mute-ignored","expect":1,"set":{"metrics.lifecycle.muteRespected":false}},{"id":"voice-and-lifecycle:2#too-few-sessions","expect":1,"set":{"metrics.lifecycle.sessionsTested":3}},{"id":"voice-and-lifecycle:2#blocked-unhandled","expect":2,"set":{"metrics.lifecycle.startBlockedHandled":false}},{"id":"voice-and-lifecycle:2#node-leak","expect":2,"set":{"metrics.lifecycle.leakedNodesAfterRepeatedSessions":3}}]}},"checks":{"mic-fallback":{"kind":"computed","areas":["optional-input"],"why":"For opt-in voice controls, compare the alternative action after denied and revoked access and count tracks remaining.","conds":[["micFallback.openTracksAfterStop",">=",0,"u"],["micFallback.tested","covers","[\"denied\",\"revoked\"]","h"],["micFallback.openTracksAfterStop","==",0,"h"],["micFallback.deniedAction","==","micFallback.baselineAction","h"],["micFallback.revokedAction","==","micFallback.baselineAction","h"]],"neg":[{"metrics.micFallback.tested":["denied"]},{"metrics.micFallback.openTracksAfterStop":1},{"metrics.micFallback.deniedAction":"unavailable"},{"metrics.micFallback.revokedAction":"unavailable"}]},"music-ducking":{"kind":"computed","areas":["audio-mix"],"why":"When the design ducks music under dialogue or key SFX, observed ducking depth meets profile.minDuckDb.","conds":[["P.minDuckDb",">=",0,"u"],["ducking.minDuckDbObserved",">=","P.minDuckDb","h"]],"neg":[{"metrics.ducking.minDuckDbObserved":1}],"miss":"ducking.minDuckDbObserved"},"feedback-latency":{"kind":"computed","areas":["feedback-latency"],"why":"In-play action-to-audible output p95 latency stays within profile soft and hard budgets on profile.audioDevice with at least profile.minLatencySamples samples.","conds":[["min(latency.actionToSoundMs)",">=",0,"u"],["P.minLatencySamples",">=",20,"u"],["P.maxActionToSoundMs",">=",0,"u"],["P.hardActionToSoundMs",">=","P.maxActionToSoundMs","u"],["latency.device","==","P.audioDevice","u"],["len(latency.actionToSoundMs)",">=","P.minLatencySamples","h"],["p95(latency.actionToSoundMs)","<=","P.hardActionToSoundMs","zero"],["p95(latency.actionToSoundMs)","<=","P.maxActionToSoundMs","d"]],"neg":[],"cases":[{"id":"feedback-latency#neg-sample","expect":"U","set":{"metrics.latency.actionToSoundMs":[-1,18,22,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40]}},{"id":"feedback-latency#low-min-samples","expect":"U","set":{"profile.minLatencySamples":5}},{"id":"feedback-latency#neg-budget","expect":"U","set":{"profile.maxActionToSoundMs":-1}},{"id":"feedback-latency#hard-below-max","expect":"U","set":{"profile.hardActionToSoundMs":30}},{"id":"feedback-latency#wrong-device","expect":"U","set":{"metrics.latency.device":"desktop"}},{"id":"feedback-latency#too-few-samples","expect":1,"set":{"metrics.latency.actionToSoundMs":[18,22,24,28,30]}},{"id":"feedback-latency#soft-latency","expect":2,"set":{"metrics.latency.actionToSoundMs":[22,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,40,42,62,68]}},{"id":"feedback-latency#hard-latency","expect":0,"set":{"metrics.latency.actionToSoundMs":[22,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,40,42,110,125]}}],"miss":"latency.actionToSoundMs"}}};
 cli(LENS, import.meta.url);
+```
+
+## engine/check-intake.mjs
+
+This template's own intake checks. `engine/build-pack.mjs` runs them before it builds, and refuses to build without this file.
+
+```js
+// Intake checks for Sound Effects and Adaptive Music Director (gbf-13-audio-director). Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Runs automatically from engine/build-pack.mjs before sealing a pack. Refuses invalid test setups
+// (non-stress voice runs, single-cue mixedPeak bursts, mismatched transition/caption metadata) so test errors never masquerade as audio defects.
+import fs from "node:fs";
+import path from "node:path";
+
+function readOptionalJson(file) {
+  if (!fs.existsSync(file)) return null;
+  try { return JSON.parse(fs.readFileSync(file, "utf8")); }
+  catch { return null; }
+}
+
+export function checkIntake(dir) {
+  const issues = [];
+  const profile = readOptionalJson(path.join(dir, "profile.json"));
+  const receipts = readOptionalJson(path.join(dir, "case-receipts.json"));
+  if (!profile || !receipts) return { status: "PASS", issues };
+
+  if (Array.isArray(receipts.voiceStress)) {
+    for (const row of receipts.voiceStress) {
+      if (profile.voiceCap !== undefined && row?.cap !== undefined && row.cap !== profile.voiceCap) {
+        issues.push(`voiceStress/${row.id}: cap (${row.cap}) does not match profile.voiceCap (${profile.voiceCap}).`);
+      }
+      if (Number.isFinite(row?.attempted) && Number.isFinite(row?.cap) && row.attempted <= row.cap) {
+        issues.push(`voiceStress/${row.id}: attempted (${row.attempted}) did not exceed cap (${row.cap}), so the test did not exercise voice stealing.`);
+      }
+      if (Number.isFinite(row?.attempted) && Number.isFinite(row?.cap) && row.attempted > row.cap &&
+          Number.isFinite(row?.peak) && row.peak <= row.cap && row.stolen === 0) {
+        issues.push(`voiceStress/${row.id}: stolen is 0 despite attempted (${row.attempted}) > cap (${row.cap}); confirm overlapping cues actually triggered stealing.`);
+      }
+    }
+  }
+
+  if (Array.isArray(receipts.mixedPeak)) {
+    for (const row of receipts.mixedPeak) {
+      if (Number.isFinite(row?.simultaneous) && row.simultaneous <= 1) {
+        issues.push(`mixedPeak/${row.id}: simultaneous (${row.simultaneous}) must be greater than 1 to test an overlapping burst.`);
+      }
+    }
+  }
+
+  if (Array.isArray(receipts.transitions) && Array.isArray(profile.cases?.transitions)) {
+    const cases = new Map(profile.cases.transitions.map((c) => [c?.id, c]));
+    for (const row of receipts.transitions) {
+      const target = cases.get(row?.id);
+      if (!target) continue;
+      if (row.expectedGainChangeDb !== undefined && target.expectedGainChangeDb !== undefined && row.expectedGainChangeDb !== target.expectedGainChangeDb) {
+        issues.push(`transitions/${row.id}: expectedGainChangeDb (${row.expectedGainChangeDb}) does not match profile.cases.transitions (${target.expectedGainChangeDb}).`);
+      }
+    }
+  }
+
+  if (Array.isArray(receipts.captionEvents) && Array.isArray(profile.cases?.captionEvents)) {
+    const cases = new Map(profile.cases.captionEvents.map((c) => [c?.id, c]));
+    for (const row of receipts.captionEvents) {
+      const target = cases.get(row?.id);
+      if (!target) continue;
+      if (row.cue !== undefined && target.cue !== undefined && row.cue !== target.cue) {
+        issues.push(`captionEvents/${row.id}: cue (${JSON.stringify(row.cue)}) does not match profile.cases.captionEvents (${JSON.stringify(target.cue)}).`);
+      }
+    }
+  }
+
+  return { status: issues.length ? "FAIL" : "PASS", issues };
+}
+```
+
+## fixtures/good-pack.json (synthetic)
+
+```json
+{
+ "packId": "example-13-pack",
+ "status": "VALID",
+ "gitSha": "example-git-sha",
+ "liveSha": "example-live-sha",
+ "synthetic": true,
+ "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
+ "profile": {
+  "maxColdAudioBytes": 6000000,
+  "hardColdAudioBytes": 12000000,
+  "maxAudioStartMs": 150,
+  "maxFirstInputHandlerMs": 50,
+  "hardFirstInputHandlerMs": 100,
+  "minLatencySamples": 20,
+  "maxActionToSoundMs": 50,
+  "hardActionToSoundMs": 100,
+  "musicStates": [
+   "browse",
+   "build"
+  ],
+  "targetLufs": -16,
+  "lufsTolerance": 2,
+  "minLoudnessWindowS": 1800,
+  "maxTruePeakDb": -1,
+  "hardTruePeakDb": 0,
+  "maxSameCuePerSecond": 6,
+  "hardSameCuePerSecond": 12,
+  "maxIdenticalConsecutive": 1,
+  "minCueSeparationDb": 6,
+  "audioDevice": "handheld",
+  "voiceCap": 32,
+  "hardVoiceCap": 40,
+  "maxScheduleErrorMs": 12,
+  "maxGainJumpDb": 2,
+  "minDuckDb": 5,
+  "maxCaptionOffsetMs": 80,
+  "leakSessions": 10,
+  "cases": {
+   "transitions": [
+    {
+     "id": "start",
+     "fromState": "browse",
+     "toState": "build",
+     "interruption": false,
+     "expectedGainChangeDb": 2.5
+    },
+    {
+     "id": "interrupt",
+     "fromState": "build",
+     "toState": "browse",
+     "interruption": true,
+     "expectedGainChangeDb": -2.5
+    }
+   ],
+   "voiceStress": [
+    {
+     "id": "overlap"
+    }
+   ],
+   "captionEvents": [
+    {
+     "id": "arrival",
+     "cue": "arrival",
+     "caption": "[Guide] The gate is open."
+    },
+    {
+     "id": "selection",
+     "cue": "selection",
+     "caption": "[Guide] Choose a path."
+    }
+   ],
+   "mixedPeak": [
+    {
+     "id": "mixed"
+    }
+   ]
+  },
+  "minSpatialDirectionLow": 0.8,
+  "hardCueSeparationDb": 0,
+  "directionChoices": 4,
+  "hardSpatialDirectionLow": 0.55
+ },
+ "artifacts": [
+  {
+   "id": "art-load",
+   "kind": "trace",
+   "path": "traces/load.json",
+   "sha256": null
+  },
+  {
+   "id": "art-gesture",
+   "kind": "trace",
+   "path": "traces/gesture.json",
+   "sha256": null
+  },
+  {
+   "id": "art-music",
+   "kind": "capture",
+   "path": "captures/music.json",
+   "sha256": null
+  },
+  {
+   "id": "art-mix",
+   "kind": "capture",
+   "path": "captures/mix.json",
+   "sha256": null
+  },
+  {
+   "id": "art-loudness",
+   "kind": "capture",
+   "path": "captures/loudness.json",
+   "sha256": null
+  },
+  {
+   "id": "art-voices",
+   "kind": "trace",
+   "path": "traces/voices.json",
+   "sha256": null
+  },
+  {
+   "id": "art-spatial",
+   "kind": "capture",
+   "path": "captures/spatial.json",
+   "sha256": null
+  },
+  {
+   "id": "art-variety",
+   "kind": "capture",
+   "path": "captures/variety.json",
+   "sha256": null
+  },
+  {
+   "id": "art-captions",
+   "kind": "trace",
+   "path": "traces/captions.json",
+   "sha256": null
+  },
+  {
+   "id": "art-lifecycle",
+   "kind": "capture",
+   "path": "captures/lifecycle.json",
+   "sha256": null
+  },
+  {
+   "id": "art-latency",
+   "kind": "trace",
+   "path": "traces/latency.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-transitions-start",
+   "kind": "capture",
+   "path": "receipts/transitions/start.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-transitions-interrupt",
+   "kind": "capture",
+   "path": "receipts/transitions/interrupt.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-voiceStress-overlap",
+   "kind": "trace",
+   "path": "receipts/voiceStress/overlap.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-captionEvents-arrival",
+   "kind": "trace",
+   "path": "receipts/captionEvents/arrival.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-captionEvents-selection",
+   "kind": "trace",
+   "path": "receipts/captionEvents/selection.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-mixedPeak-mixed",
+   "kind": "capture",
+   "path": "receipts/mixedPeak/mixed.json",
+   "sha256": null
+  }
+ ],
+ "metrics": {
+  "load": {
+   "artifact": "art-load",
+   "coldBytes": 4200000,
+   "startLatencyMs": [
+    58, 62, 64, 67, 70, 73, 75, 78, 80, 82,
+    84, 86, 89, 92, 95, 98, 102, 105, 109, 114
+   ]
+  },
+  "gesture": {
+   "artifact": "art-gesture",
+   "device": "handheld",
+   "firstInputHandlerMs": [
+    11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+    21, 22, 23, 24, 25, 26, 28, 30, 32, 35
+   ]
+  },
+  "music": {
+   "artifact": "art-music",
+   "statesObserved": [
+    "browse",
+    "build"
+   ]
+  },
+  "mix": {
+   "artifact": "art-mix",
+   "worstCaseRecordings": 3,
+   "essentialCueMarginDb": [
+    8.5,
+    7.2,
+    9.1
+   ]
+  },
+  "loudness": {
+   "artifact": "art-loudness",
+   "freshRecording": true,
+   "recordingDurationS": 1860,
+   "integratedLufs": -15.4,
+   "truePeakDb": -2.1,
+   "measuredCases": 1
+  },
+  "voices": {
+   "artifact": "art-voices",
+   "device": "handheld",
+   "peakVoices": [
+    18,
+    24,
+    27,
+    22
+   ]
+  },
+  "spatial": {
+   "artifact": "art-spatial",
+   "directionCorrect": 38,
+   "directionTrials": 40,
+   "directionChoices": 4
+  },
+  "variety": {
+   "artifact": "art-variety",
+   "sameCuePerSecondMax": 3,
+   "maxIdenticalConsecutive": 1,
+   "measuredCases": 1
+  },
+  "captions": {
+   "artifact": "art-captions",
+   "spokenLines": 2,
+   "captionedMatching": 2
+  },
+  "lifecycle": {
+   "artifact": "art-lifecycle",
+   "sessionsTested": 10,
+   "resumeAfterBackground": true,
+   "muteRespected": true,
+   "startBlockedHandled": true,
+   "leakedNodesAfterRepeatedSessions": 0,
+   "measuredCases": 1
+  },
+  "micFallback": {
+   "artifact": "art-lifecycle",
+   "tested": [
+    "denied",
+    "revoked"
+   ],
+   "openTracksAfterStop": 0,
+   "baselineAction": "open",
+   "deniedAction": "open",
+   "revokedAction": "open"
+  },
+  "ducking": {
+   "artifact": "art-mix",
+   "triggerCases": 2,
+   "minDuckDbObserved": 6.5
+  },
+  "latency": {
+   "artifact": "art-latency",
+   "device": "handheld",
+   "actionToSoundMs": [
+    18, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 35, 37, 39, 41, 44
+   ]
+  }
+ },
+ "receipts": {
+  "transitions": [
+   {
+    "id": "start",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-transitions-start",
+    "fromState": "browse",
+    "toState": "build",
+    "interruption": false,
+    "scheduledMs": 4000,
+    "actualStartMs": 4004.5,
+    "expectedGainChangeDb": 2.5,
+    "gainBeforeDb": -18,
+    "gainAfterDb": -15.2
+   },
+   {
+    "id": "interrupt",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-transitions-interrupt",
+    "fromState": "build",
+    "toState": "browse",
+    "interruption": true,
+    "scheduledMs": 8500,
+    "actualStartMs": 8493.5,
+    "expectedGainChangeDb": -2.5,
+    "gainBeforeDb": -15.2,
+    "gainAfterDb": -18.1
+   }
+  ],
+  "voiceStress": [
+   {
+    "id": "overlap",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-voiceStress-overlap",
+    "attempted": 36,
+    "cap": 32,
+    "peak": 32,
+    "stolen": 4,
+    "essentialStolen": 0,
+    "activeAfterStop": 0
+   }
+  ],
+  "captionEvents": [
+   {
+    "id": "arrival",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionEvents-arrival",
+    "cue": "arrival",
+    "caption": "[Guide] The gate is open.",
+    "utteranceMs": 1200,
+    "captionMs": 1224.5
+   },
+   {
+    "id": "selection",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionEvents-selection",
+    "cue": "selection",
+    "caption": "[Guide] Choose a path.",
+    "utteranceMs": 4500,
+    "captionMs": 4468.2
+   }
+  ],
+  "mixedPeak": [
+   {
+    "id": "mixed",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-mixedPeak-mixed",
+    "meter": "sample-true-peak-meter",
+    "simultaneous": 4,
+    "truePeakDb": -1.4
+   }
+  ]
+ }
+}
 ```
 
 ## engine/team-memory.mjs
@@ -906,7 +671,9 @@ export function append(root, record, { writes }) {
 }
 
 // ---------- CLI ----------
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Compare real paths, so the helper runs from a folder reached through a symlink (macOS /tmp, a linked checkout).
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
   const [cmd, ...rest] = process.argv.slice(2);
   const flag = (k) => (rest.includes(k) ? rest[rest.indexOf(k) + 1] : undefined);
   try {
@@ -938,329 +705,84 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 }
 ```
 
-## fixtures/good-pack.json (synthetic)
+## engine/write-pack.mjs
 
-```json
-{
- "packId": "example-13-pack",
- "status": "VALID",
- "gitSha": "example-git-sha",
- "liveSha": "example-live-sha",
- "synthetic": true,
- "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
- "profile": {
-  "maxColdAudioBytes": 6000000,
-  "maxAudioStartMs": 150,
-  "maxFirstInputHandlerMs": 50,
-  "targetLufs": -16,
-  "lufsTolerance": 2,
-  "maxTruePeakDb": -1,
-  "maxSameCuePerSecond": 6,
-  "minCueSeparationDb": 6,
-  "audioDevice": "handheld",
-  "voiceCap": 32,
-  "maxScheduleErrorMs": 12,
-  "maxGainJumpDb": 2,
-  "minDuckDb": 5,
-  "maxCaptionOffsetMs": 80,
-  "cases": {
-   "transitions": [
-    {
-     "id": "start",
-     "fromState": "browse",
-     "toState": "build",
-     "interruption": false
-    },
-    {
-     "id": "interrupt",
-     "fromState": "build",
-     "toState": "browse",
-     "interruption": true
-    }
-   ],
-   "voiceStress": [
-    {
-     "id": "overlap"
-    }
-   ],
-   "captionEvents": [
-    {
-     "id": "arrival",
-     "cue": "arrival",
-     "caption": "arrival"
-    },
-    {
-     "id": "selection",
-     "cue": "selection",
-     "caption": "selection"
-    }
-   ],
-   "mixedPeak": [
-    {
-     "id": "mixed"
-    }
-   ]
-  },
-  "minSpatialDirectionLow": 0.8
- },
- "artifacts": [
-  {
-   "id": "art-load",
-   "kind": "trace",
-   "path": "traces/load.json",
-   "sha256": null
-  },
-  {
-   "id": "art-gesture",
-   "kind": "trace",
-   "path": "traces/gesture.json",
-   "sha256": null
-  },
-  {
-   "id": "art-music",
-   "kind": "capture",
-   "path": "captures/music.json",
-   "sha256": null
-  },
-  {
-   "id": "art-mix",
-   "kind": "capture",
-   "path": "captures/mix.json",
-   "sha256": null
-  },
-  {
-   "id": "art-loudness",
-   "kind": "capture",
-   "path": "captures/loudness.json",
-   "sha256": null
-  },
-  {
-   "id": "art-voices",
-   "kind": "trace",
-   "path": "traces/voices.json",
-   "sha256": null
-  },
-  {
-   "id": "art-spatial",
-   "kind": "capture",
-   "path": "captures/spatial.json",
-   "sha256": null
-  },
-  {
-   "id": "art-variety",
-   "kind": "capture",
-   "path": "captures/variety.json",
-   "sha256": null
-  },
-  {
-   "id": "art-captions",
-   "kind": "trace",
-   "path": "traces/captions.json",
-   "sha256": null
-  },
-  {
-   "id": "art-lifecycle",
-   "kind": "capture",
-   "path": "captures/lifecycle.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-transitions-start",
-   "kind": "capture",
-   "path": "receipts/transitions/start.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-transitions-interrupt",
-   "kind": "capture",
-   "path": "receipts/transitions/interrupt.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-voiceStress-overlap",
-   "kind": "trace",
-   "path": "receipts/voiceStress/overlap.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-captionEvents-arrival",
-   "kind": "trace",
-   "path": "receipts/captionEvents/arrival.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-captionEvents-selection",
-   "kind": "trace",
-   "path": "receipts/captionEvents/selection.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-mixedPeak-mixed",
-   "kind": "capture",
-   "path": "receipts/mixedPeak/mixed.json",
-   "sha256": null
+```js
+// Write a local evidence pack with artifact files and a game-evidence-v1 producer receipt.
+// Created by @meta_alchemist (https://x.com/meta_alchemist). Node 18+, no dependencies.
+// The receipt shape matches shared/lens-kit/lens-kit.mjs verifyLive().
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+
+export function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((k) => [k, canonical(value[k])]));
+  return value;
+}
+
+export function digest(value) {
+  return crypto.createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
+}
+
+export function hashFile(file) {
+  const hash = crypto.createHash("sha256");
+  const fd = fs.openSync(file, "r");
+  const buffer = Buffer.alloc(65536);
+  try {
+    let length;
+    while ((length = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, length));
+    return hash.digest("hex");
+  } finally {
+    fs.closeSync(fd);
   }
- ],
- "metrics": {
-  "load": {
-   "artifact": "art-load",
-   "coldBytes": 4200000,
-   "warmBytes": 0,
-   "startLatencyMs": [
-    60,
-    80,
-    95,
-    110
-   ]
-  },
-  "gesture": {
-   "artifact": "art-gesture",
-   "device": "handheld",
-   "firstInputHandlerMs": [
-    12,
-    18,
-    22,
-    27
-   ]
-  },
-  "music": {
-   "artifact": "art-music",
-   "statesSpecified": [
-    "browse",
-    "build"
-   ],
-   "statesObserved": [
-    "browse",
-    "build"
-   ],
-   "duckingObserved": true
-  },
-  "mix": {
-   "artifact": "art-mix",
-   "worstCaseRecordings": 3,
-   "essentialCueMarginDb": [
-    8.5,
-    7.2,
-    9.1
-   ]
-  },
-  "loudness": {
-   "artifact": "art-loudness",
-   "freshRecording": true,
-   "integratedLufs": -15.4,
-   "truePeakDb": -1.6,
-   "measuredCases": 1
-  },
-  "voices": {
-   "artifact": "art-voices",
-   "device": "handheld",
-   "peakVoices": [
-    18,
-    24,
-    27,
-    22
-   ]
-  },
-  "spatial": {
-   "artifact": "art-spatial",
-   "directionCorrect": 38,
-   "directionTrials": 40
-  },
-  "variety": {
-   "artifact": "art-variety",
-   "sameCuePerSecondMax": 3,
-   "measuredCases": 1
-  },
-  "captions": {
-   "artifact": "art-captions",
-   "spokenLines": 2,
-   "captionedMatching": 2
-  },
-  "lifecycle": {
-   "artifact": "art-lifecycle",
-   "resumeAfterBackground": true,
-   "muteRespected": true,
-   "startBlockedHandled": true,
-   "leakedNodesAfterRepeatedSessions": 0,
-   "measuredCases": 1
-  },
-  "micFallback": {
-   "artifact": "art-lifecycle",
-   "tested": [
-    "denied",
-    "revoked"
-   ],
-   "openTracksAfterStop": 0,
-   "baselineAction": "open",
-   "deniedAction": "open",
-   "revokedAction": "open"
+}
+
+function writeArtifactFile(directory, artifact) {
+  const rel = artifact.path || `artifacts/${artifact.id}.json`;
+  if (path.isAbsolute(rel) || rel.split(/[\\/]/).includes("..")) throw new Error("artifact path must be relative and stay inside the pack folder");
+  const dest = path.join(directory, rel);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  if (artifact.body !== undefined) {
+    const body = artifact.body;
+    fs.writeFileSync(dest, Buffer.isBuffer(body) ? body : typeof body === "string" ? body : JSON.stringify(body, null, 2) + "\n");
+  } else if (!fs.existsSync(dest)) {
+    throw new Error(`missing artifact body and file for ${artifact.id}`);
   }
- },
- "receipts": {
-  "transitions": [
-   {
-    "id": "start",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-transitions-start",
-    "fromState": "browse",
-    "toState": "build",
-    "interruption": false,
-    "scheduleErrorMs": 4,
-    "gainJumpDb": 0.5,
-    "duckDb": 7
-   },
-   {
-    "id": "interrupt",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-transitions-interrupt",
-    "fromState": "build",
-    "toState": "browse",
-    "interruption": true,
-    "scheduleErrorMs": 4,
-    "gainJumpDb": 0.5,
-    "duckDb": 7
-   }
-  ],
-  "voiceStress": [
-   {
-    "id": "overlap",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-voiceStress-overlap",
-    "attempted": 36,
-    "cap": 32,
-    "peak": 32,
-    "stolen": 4,
-    "activeAfterStop": 0
-   }
-  ],
-  "captionEvents": [
-   {
-    "id": "arrival",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-captionEvents-arrival",
-    "cue": "arrival",
-    "caption": "arrival",
-    "offsetMs": 24
-   },
-   {
-    "id": "selection",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-captionEvents-selection",
-    "cue": "selection",
-    "caption": "selection",
-    "offsetMs": 24
-   }
-  ],
-  "mixedPeak": [
-   {
-    "id": "mixed",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-mixedPeak-mixed",
-    "meter": "sample-true-peak-meter",
-    "simultaneous": 4,
-    "truePeakDb": -2
-   }
-  ]
- }
+  const { body, ...rest } = artifact;
+  return { ...rest, path: rel, sha256: hashFile(dest) };
+}
+
+// meta: { producer, profileId, device, hook, gameplayArtifact }
+export function writeEvidencePack(directory, pack, meta) {
+  if (!meta?.producer || !meta.profileId || !meta.device || !meta.hook || !meta.gameplayArtifact) {
+    throw new Error("producer receipt needs producer, profileId, device, hook and gameplayArtifact");
+  }
+  fs.mkdirSync(directory, { recursive: true });
+  const artifacts = (pack.artifacts || []).map((a) => writeArtifactFile(directory, a));
+  if (!artifacts.some((a) => a.id === meta.gameplayArtifact && ["capture", "trace"].includes(a.kind))) {
+    throw new Error("gameplayArtifact must be a capture or trace in the artifact list");
+  }
+  const profile = pack.profile || {};
+  const out = {
+    ...pack,
+    artifacts,
+    producerReceipt: {
+      schema: "game-evidence-v1",
+      producer: meta.producer,
+      profileId: meta.profileId,
+      packId: pack.packId,
+      gitSha: pack.gitSha,
+      liveSha: pack.liveSha,
+      device: meta.device,
+      hook: meta.hook,
+      gameplayArtifact: meta.gameplayArtifact,
+      profileSha256: digest(profile),
+      artifactsSha256: digest(artifacts),
+      observationsSha256: digest([pack.metrics ?? {}, pack.receipts ?? {}, pack.judgements ?? {}, pack.populations ?? {}, pack.openP0 ?? 0]),
+    },
+  };
+  fs.writeFileSync(path.join(directory, "pack.json"), JSON.stringify(out, null, 2) + "\n");
+  return out;
 }
 ```

@@ -1,0 +1,7 @@
+{
+  "note": "Synthetic example soak summary derived from traces/soak-01.log. Not a measurement of any game.",
+  "artifact": "soak-01",
+  "stateDisagreements": 2,
+  "stateChecks": 1000,
+  "soakMinutes": 50
+}

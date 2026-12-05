@@ -1,0 +1,134 @@
+{
+  "packId": "example-30-game-clipmaker-pack",
+  "status": "VALID",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "synthetic": true,
+  "note": "Synthetic worked example. Not a measurement of any game.",
+  "profile": {
+    "momentsMin": 3,
+    "earlyHookMin": 3,
+    "durationSMin": 4,
+    "durationSMax": 30,
+    "leadInSMin": 2,
+    "tailSMin": 1,
+    "minClipsForFullScore": 3,
+    "overlapMax": 0,
+    "unwatchableMax": 0,
+    "captionMissesMax": 0,
+    "rightsMissingMax": 0,
+    "loudnessLufsBand": [
+      -16,
+      -12
+    ],
+    "hookWindowS": 2.5,
+    "targetAspect": "9:16",
+    "safeAreaSpec": "9:16 vertical, top 15% and bottom 20% clear",
+    "safeAreaMissesMax": 0,
+    "truePeakDbtpMax": -1
+  },
+  "artifacts": [
+    {
+      "id": "art-detection",
+      "kind": "trace",
+      "path": "traces/detection.json",
+      "sha256": null
+    },
+    {
+      "id": "art-timing",
+      "kind": "trace",
+      "path": "traces/timing.json",
+      "sha256": null
+    },
+    {
+      "id": "art-clarity",
+      "kind": "capture",
+      "path": "captures/clarity.json",
+      "sha256": null
+    },
+    {
+      "id": "art-rights",
+      "kind": "static",
+      "path": "static/rights.json",
+      "sha256": null
+    },
+    {
+      "id": "art-safety",
+      "kind": "static",
+      "path": "static/safety.json",
+      "sha256": null
+    }
+  ],
+  "metrics": {
+    "detection": {
+      "artifact": "art-detection",
+      "moments": 5,
+      "clipsWithReason": 5,
+      "clipsWithEarlyHook": 4,
+      "measuredCases": 5,
+      "independentLabelVerified": true
+    },
+    "timing": {
+      "artifact": "art-timing",
+      "durationS": [
+        8,
+        12,
+        10,
+        9,
+        11
+      ],
+      "leadInS": [
+        3,
+        4,
+        2.5,
+        3,
+        2
+      ],
+      "overlaps": 0,
+      "measuredCases": 5,
+      "tailS": [
+        5,
+        8,
+        7.5,
+        6,
+        9
+      ]
+    },
+    "clarity": {
+      "artifact": "art-clarity",
+      "unwatchable": 0,
+      "safeAreaMisses": 0,
+      "captionMisses": 0,
+      "redactionMisses": 0,
+      "measuredCases": 5,
+      "targetAspect": "9:16"
+    },
+    "rights": {
+      "artifact": "art-rights",
+      "missing": 0,
+      "clipsWithoutBuild": 0,
+      "measuredCases": 5
+    },
+    "safety": {
+      "artifact": "art-safety",
+      "uploads": 0,
+      "playerNamesInMetadata": 0,
+      "clipListValid": true,
+      "measuredCases": 5,
+      "loudnessLufs": [
+        -14.2,
+        -13.8,
+        -14.5,
+        -15,
+        -13.6
+      ],
+      "truePeakDbtp": [
+        -1.4,
+        -1.2,
+        -1.8,
+        -1.5,
+        -1.1
+      ]
+    }
+  }
+}

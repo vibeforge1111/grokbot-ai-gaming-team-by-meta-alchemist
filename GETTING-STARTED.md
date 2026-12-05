@@ -2,40 +2,39 @@
 
 Created by [@meta_alchemist](https://x.com/meta_alchemist).
 
-This is the page to read if you just found the kit and want a small AI game-dev team. You do not need every bot. You do not need to understand the rubric yet. The same files work in Grok Bot, Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat that can paste a long file.
+This is the page to read if you just found the kit and want a small AI game-dev team. The kit has 30 templates: 23 shipping and 7 previews. You do not need every bot. You do not need to understand the rubric yet. The same files work in Grok Bot, Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat that can paste a long file.
 
-Add four shipping bots, in order. Each one is a folder of skill files. Shipping means it is held to the release standard. A preview bot works, and its tests pass, but it is not held to that standard yet. Leave previews until you want them.
+Add five shipping bots, in order. Each one is a folder of skill files. Shipping means it is held to the release standard. A preview bot works, and its tests pass, but it is not held to that standard yet. Leave previews until you want them. Game Loop joins this team. It does not replace Producer.
 
 ## The starter team
 
 | Order | Short name | Full name | Add it when | Folder |
 |---|---|---|---|---|
 | 1 | Game Feel | Game Vibes Director | The game responds to a button, a key, or a tap | [01-game-feel](templates/01-game-feel/) |
-| 2 | HUD | HUD and Game UI Designer | Players have to read a score, a timer, a button, or a line of dialogue | [09-hud-designer](templates/09-hud-designer/) |
-| 3 | Bug Desk | Playtest Bug Desk & Repro Triage Director | You have notes from a play session, or something broke | [18-bug-desk-triage](templates/18-bug-desk-triage/) |
-| 4 | Producer | Parallel Game Producer and Pitch Architect | The task list is bigger than the week, or you need a go or hold call | [12-parallel-game-producer](templates/12-parallel-game-producer/) |
+| 2 | Game Loop | Game Loop Alchemist | The open question is why a player takes another turn | [05-game-loop-alchemist](templates/05-game-loop-alchemist/) |
+| 3 | HUD | HUD and Game UI Designer | Players have to read a score, a timer, a button, or a line of dialogue | [09-hud-designer](templates/09-hud-designer/) |
+| 4 | Bug Desk | Playtest Bug Desk & Repro Triage Director | You have notes from a play session, or something broke | [18-bug-desk-triage](templates/18-bug-desk-triage/) |
+| 5 | Producer | Parallel Game Producer and Pitch Architect | The task list is bigger than the week, or you need a go or hold call | [12-parallel-game-producer](templates/12-parallel-game-producer/) |
 
-These four are the starter team because a first game usually needs them in that order, and they already know how to hand work to each other:
+These five are the starter team because a first game usually needs them in that order, and they already know how to hand work to each other:
 
-- Game Feel writes what it noticed about feedback. HUD and Audio can read that later.
+- Game Feel writes what it noticed about feedback. Game Loop, HUD, and Audio can read that later.
+- Game Loop writes a loop map and a grade for the repeating turn. Set `minCases` in the profile so a thin sample reads U.
 - HUD writes screen captures the other bots can use.
 - Every bot can write a local ticket draft. Bug Desk and Producer read those drafts. They do not file them. You do.
 - Producer reads the grades when you want a plan.
 
-Finish bot 1 before you paste bot 2. A working grade teaches you the pattern. The next three are the same pattern with different files.
+Finish bot 1 before you paste bot 2. A working grade teaches you the pattern. The next four are the same pattern with different files.
 
-### A fifth bot, only if you need it
+### Another bot, only if you need it
 
-Pick at most one.
+After the five are running, pick at most one of these if it matches your game.
 
 | Your game | Add | Folder |
 |---|---|---|
 | 2D art, sprites, or hitboxes | Sprites | [17-sprite-hitbox-packer](templates/17-sprite-hitbox-packer/) |
 | Rewards, currencies, or progression | Economy | [06-economy-director](templates/06-economy-director/) |
 | Sound is how the player knows an action worked | Audio | [13-audio-director](templates/13-audio-director/) |
-| The open question is "why take another turn?" | Game Loop | [05-game-loop-alchemist](templates/05-game-loop-alchemist/) |
-
-Game Loop is now shipping. Use it when that is the open question. Set `minCases` in the profile so a thin sample reads U.
 
 Wait on Server Fairness, store pages, trailers, matchmaking, retention, and app store submission. They are in the [catalog](TEMPLATES.md) for later.
 
@@ -45,8 +44,6 @@ Wait on Server Fairness, store pages, trailers, matchmaking, retention, and app 
 - This repo on your computer (a download or a git clone).
 - One game, even a rough one. A title, a genre, and one action the player repeats are enough.
 - Node 18 or newer, only if you want to print a sample grade yourself. The bots do not require it for the first conversation.
-
-<!-- TODO: founder: Grok Bot steps below are the chat phrases from INSTALL.md ("Save this as a skill.", "Remember this for this project.", "Create a weekly routine with this prompt:"). If the app has a skills screen or an import button, replace these phrases with the verified labels. Do not invent menu names in this guide. -->
 
 Share links are coming soon. A finished bot would install from a link shaped like `grokbot://app/v1/bot-template?id=...`. Every bot in this release still says **Share link coming soon**. There is no link to open. Use the paste steps, or import `recipe.json` if you see that action.
 
@@ -66,12 +63,14 @@ If you are using Grok Bot, open `templates/01-game-feel/skills/`. For each skill
 
 Save them in this order:
 
-1. `game-vibes-lens-engine` (this one carries the grader)
-2. `game-vibes-getting-started`
-3. `game-feel-audit`
-4. `ship-juice-module`
-5. `before-after-feel-proof`
-6. `assist-and-forgiveness-check` (only matters if your game has aim help, snap, or similar forgiveness)
+1. `game-vibes-lens-engine` (this one and its parts carry the grader)
+2. `game-vibes-lens-engine-part-2`
+3. `game-vibes-lens-engine-part-3`
+4. `game-vibes-getting-started`
+5. `game-feel-audit`
+6. `ship-juice-module`
+7. `before-after-feel-proof`
+8. `assist-and-forgiveness-check` (only matters if your game has aim help, snap, or similar forgiveness)
 
 ### Remember the project
 
@@ -115,18 +114,49 @@ The synthetic file prints verdict **PASS** and grade **100/100**, with every lin
 
 More prompts (a weekly grade, an audit, a fix loop) are in [PROMPTS.md](templates/01-game-feel/PROMPTS.md).
 
-## 2. HUD
+
+## 2. Game Loop
+
+Folder: `templates/05-game-loop-alchemist`.
+
+Add this when you want to know why a player takes another turn. Same paste pattern. Say "Save this as a skill." for each file, in this order:
+
+1. `game-loop-alchemist-lens-engine`
+2. `game-loop-alchemist-lens-engine-part-2`
+3. `game-loop-alchemist-lens-engine-part-3`
+4. `game-loop-alchemist-getting-started`
+5. `opening-playtest`
+6. `loop-consequence`
+7. `decision-pacing`
+8. `loop-agency`
+9. `voluntary-replay`
+
+Paste each fact from `MEMORY.md` and say "Remember this for this project."
+
+### First prompt
+
+```
+Run the game-loop-alchemist-getting-started skill. Ask me one question at a time. My game is <name or code name, genre, engine, platforms>. The build to grade is <commit and build id>. The loop change I want to check is <for example a new opening, a faster retry or a new invitation to play again>. Evidence comes from <playtest sessions, a CI run or a manual capture>.
+```
+
+The bot will also ask for time budgets, the stop point, the cohort, the bands, and how many observed cases a line needs (`minCases`). If a line has fewer cases than that number, it reads U.
+
+Sample grade, from this folder: `node engine/lens.mjs fixtures/good-pack.json` prints verdict **PASS** and grade **100/100** on the synthetic example. The synthetic pack uses three cases per line and `minCases` 3.
+
+## 3. HUD
 
 Folder: `templates/09-hud-designer`.
 
 Add this when someone has to read the screen. Same paste pattern. Say "Save this as a skill." for each file, in this order:
 
 1. `hud-designer-lens-engine`
-2. `hud-designer-getting-started`
-3. `live-hud-updates-and-cost`
-4. `event-cues-and-recaps`
-5. `wcag-luminance-and-ui-frame-gate`
-6. `first-30s-onboarding-and-friction-killer`
+2. `hud-designer-lens-engine-part-2`
+3. `hud-designer-lens-engine-part-3`
+4. `hud-designer-getting-started`
+5. `live-hud-updates-and-cost`
+6. `event-cues-and-recaps`
+7. `wcag-luminance-and-ui-frame-gate`
+8. `first-30s-onboarding-and-friction-killer`
 
 Paste each fact from `MEMORY.md` and say "Remember this for this project."
 
@@ -140,7 +170,7 @@ Those profiles cover no touch, touch only, one screen orientation, and one langu
 
 Sample grade, from this folder: `node engine/lens.mjs fixtures/good-pack.json` prints verdict **PASS** and grade **100/100** on the synthetic example.
 
-## 3. Bug Desk
+## 4. Bug Desk
 
 Folder: `templates/18-bug-desk-triage`.
 
@@ -149,11 +179,13 @@ Add this when you have notes or a broken moment. It writes local issue drafts an
 Save skills in this order:
 
 1. `bug-desk-triage-lens-engine`
-2. `bug-desk-triage-getting-started`
-3. `duplicate-report-grouping`
-4. `minimal-repro-builder`
-5. `severity-and-regression-bisect`
-6. `issue-draft-and-fix-verification`
+2. `bug-desk-triage-lens-engine-part-2`
+3. `bug-desk-triage-lens-engine-part-3`
+4. `bug-desk-triage-getting-started`
+5. `duplicate-report-grouping`
+6. `minimal-repro-builder`
+7. `severity-and-regression-bisect`
+8. `issue-draft-and-fix-verification`
 
 Paste `MEMORY.md` the same way as before.
 
@@ -167,7 +199,7 @@ The bot will also ask which bugs may block a release, and how many clean runs a 
 
 Sample grade: verdict **PASS**, grade **100/100**, on `fixtures/good-pack.json`. Synthetic.
 
-## 4. Producer
+## 5. Producer
 
 Folder: `templates/12-parallel-game-producer`.
 
@@ -176,12 +208,14 @@ Add this when you want a plan, not another grade of the game itself. It reads ta
 Save skills in this order. The lens skill is first. `parallel-handoffs` carries the planner.
 
 1. `parallel-game-producer-lens-engine`
-2. `parallel-game-producer-getting-started`
-3. `decision-gates`
-4. `evidence-pitch`
-5. `ledger-reconciliation`
-6. `milestone-scope`
-7. `parallel-handoffs`
+2. `parallel-game-producer-lens-engine-part-2`
+3. `parallel-game-producer-lens-engine-part-3`
+4. `parallel-game-producer-getting-started`
+5. `decision-gates`
+6. `evidence-pitch`
+7. `ledger-reconciliation`
+8. `milestone-scope`
+9. `parallel-handoffs`
 
 Paste `MEMORY.md` the same way.
 
@@ -197,7 +231,7 @@ Its routine is not weekly by default. When you want one, open section 2 of [PROM
 
 Sample grade: verdict **PASS**, grade **100/100**, on `fixtures/good-pack.json`. Synthetic. The folder can also print a sample plan with `node engine/plan.mjs fixtures/project.json --plan`.
 
-## After the four are running
+## After the five are running
 
 Each bot works alone. When you want them to share notes, the files live in the game project:
 
@@ -216,7 +250,7 @@ A worked example of HUD and Bug Desk on a fictional cooking game is [examples/pi
 |---|---|
 | Template, bot | The same thing: one folder of skills and prompts you add to your chat. |
 | Skill | One `SKILL.md` file. You paste it and ask the bot to save it. |
-| Short name | What the rest of the kit calls the bot (Game Feel, HUD, Bug Desk, Producer). |
+| Short name | What the rest of the kit calls the bot (Game Feel, Game Loop, HUD, Bug Desk, Producer). |
 | Full name | The title at the top of the folder (for example Game Vibes Director). |
 | Evidence pack | One JSON file of measurements for one build. |
 | Grade | A score out of 100. |

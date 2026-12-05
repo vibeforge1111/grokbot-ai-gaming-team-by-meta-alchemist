@@ -4,10 +4,10 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-25-matchmaking-lobby-fill v1.7.0). This skill writes the engine that computes the grade; it never adds points.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
-> - Preview engine: the vendored lens kit 1.1.0 trusts the metrics a pack declares and does not check artifact bytes or a producer receipt. Say so beside every grade.
+> - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
 # Grade a local evidence pack
@@ -26,366 +26,17 @@ Read the record in this order: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID)
 
 AUDIT CONTRACT V1. Grade only a pack with build identity, cited artifacts and measured populations. Empty or missing samples are UNMEASURED and earn 0 points. Keep the synthetic example labelled.
 
+## When to stop
+
+- A file cannot be written exactly as shown, or `node engine/lens.mjs fixtures/good-pack.json` does not print verdict PASS and grade 100/100: stop, name the file, and grade nothing.
+- `node tests/run-all.mjs` fails: stop and report the failure. A grade from a broken engine is not a grade.
+- Node is not available: say so, record the grade as NOT_RUN, and do not estimate one.
+
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## Bundled files
 
-### engine/lens-kit.mjs
-
-```
-// lens-kit v1.1.0: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
-// Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
-
-export const KIT_VERSION = "1.1.0";
-const LEVEL_FOR_FAIL = { h: 1, d: 2, 4: 3 };
-
-// ---------- numeric and perceptual helpers (all pure) ----------
-const num = (a) => (Array.isArray(a) ? a.map(Number) : []);
-const sorted = (a) => num(a).slice().sort((x, y) => x - y);
-export function pct(a, p) { const s = sorted(a); if (!s.length) return undefined; const i = Math.min(s.length - 1, Math.max(0, Math.ceil((p / 100) * s.length) - 1)); return s[i]; }
-export function slope(a) { const y = num(a), n = y.length; if (n < 2) return undefined; const mx = (n - 1) / 2, my = y.reduce((s, v) => s + v, 0) / n; let nu = 0, de = 0; y.forEach((v, i) => { nu += (i - mx) * (v - my); de += (i - mx) ** 2; }); return nu / de; }
-export function wilson(k, n, z = 1.96) { if (!(n > 0)) return undefined; const p = k / n, d = 1 + (z * z) / n, c = p + (z * z) / (2 * n), m = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n)); return [(c - m) / d, (c + m) / d]; }
-const hex = (h) => { const s = String(h).replace("#", ""); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255); };
-const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-export function relLum(h) { const [r, g, b] = hex(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
-export function contrast(a, b) { const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
-function toLab(rgbLin) { const [r, g, b] = rgbLin; let X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883; const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); [X, Y, Z] = [f(X), f(Y), f(Z)]; return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; }
-const dE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-// Machado et al. 2009 full-severity matrices, applied in linear RGB.
-const CVD = { protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]], tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]] };
-const mul = (m, v) => m.map((r) => Math.min(1, Math.max(0, r[0] * v[0] + r[1] * v[1] + r[2] * v[2])));
-export function cvdMinDeltaE(palette) { const P = (palette || []).map((h) => hex(h).map(lin)); if (P.length < 2) return undefined; let min = Infinity; for (const m of Object.values(CVD)) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) min = Math.min(min, dE(toLab(mul(m, P[i])), toLab(mul(m, P[j])))); return min; }
-export function deltaE(a, b) { return dE(toLab(hex(a).map(lin)), toLab(hex(b).map(lin))); }
-export function flashesPerSecondMax(lum, fps) { const L = num(lum); if (!L.length || !(fps > 0)) return undefined; const ev = []; for (let i = 1; i < L.length; i++) { const hi = Math.max(L[i], L[i - 1]), lo = Math.min(L[i], L[i - 1]); if (hi - lo >= 0.1 && lo < 0.8) ev.push(i); } let best = 0; for (let i = 0; i < ev.length; i++) { let j = i; while (j < ev.length && ev[j] - ev[i] < fps) j++; best = Math.max(best, Math.floor((j - i) / 2)); } return best; }
-export function knnOutliers(points, k = 4, mult = 2) { const P = points || []; if (P.length <= k) return undefined; const d = P.map((p, i) => { const ds = P.map((q, j) => (i === j ? Infinity : Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]))).sort((x, y) => x - y); return ds.slice(0, k).reduce((s, v) => s + v, 0) / k; }); const mu = d.reduce((s, v) => s + v, 0) / d.length, sd = Math.sqrt(d.reduce((s, v) => s + (v - mu) ** 2, 0) / d.length); return d.map((v, i) => (v > mu + mult * sd ? i : -1)).filter((i) => i >= 0); }
-export function focusFireMaxErr(ex) { if (!Array.isArray(ex) || !ex.length) return undefined; return Math.max(...ex.map((e) => { const shots = Math.ceil(e.hp / (e.damage * e.attackers)); return Math.abs((shots - 1) * e.intervalS - e.reportedTtkS); })); }
-export function shingles(s, n = 3) { const t = String(s).toLowerCase().replace(/\d+/g, "#"); const out = new Set(); for (let i = 0; i + n <= t.length; i++) out.add(t.slice(i, i + n)); return out; }
-export function jaccard(a, b) { const A = shingles(a), B = shingles(b); let i = 0; for (const x of A) if (B.has(x)) i++; return i / (A.size + B.size - i || 1); }
-
-export const FNS = {
-  p50: (a) => pct(a, 50), p95: (a) => pct(a, 95), p99: (a) => pct(a, 99), max: (a) => (num(a).length ? Math.max(...num(a)) : undefined), min: (a) => (num(a).length ? Math.min(...num(a)) : undefined),
-  mean: (a) => (num(a).length ? num(a).reduce((s, v) => s + v, 0) / num(a).length : undefined), sum: (a) => num(a).reduce((s, v) => s + v, 0), len: (a) => (Array.isArray(a) ? a.length : a && typeof a === "object" ? Object.keys(a).length : undefined),
-  countTrue: (a) => (Array.isArray(a) ? a.filter(Boolean).length : undefined), countFalse: (a) => (Array.isArray(a) ? a.filter((x) => !x).length : undefined),
-  countEq: (a, v) => (Array.isArray(a) ? a.filter((x) => x === v).length : undefined), countGt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x > v).length : undefined), countLt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x < v).length : undefined),
-  absdiff: (a, b) => Math.abs(a - b), diff: (a, b) => a - b, ratio: (a, b) => (b ? a / b : undefined), slope, wilsonLow: (k, n) => wilson(k, n)?.[0], wilsonWidth: (k, n) => { const w = wilson(k, n); return w && w[1] - w[0]; },
-  contrastMin: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.min(...pairs.map(([f, b]) => contrast(f, b))) : undefined), cvdMinDeltaE, deltaEMax: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.max(...pairs.map(([a, b]) => deltaE(a, b))) : undefined),
-  flashesPerSecondMax, outlierCount: (pts, k, m) => knnOutliers(pts, k, m)?.length, injectedCaught: (pts, idx) => { const o = knnOutliers(pts); return o && (idx || []).every((i) => o.includes(i)); },
-  focusFireMaxErr, missing: (have, need) => (Array.isArray(have) && Array.isArray(need) ? need.filter((x) => !have.includes(x)).length : undefined),
-  extra: (have, allowed) => (Array.isArray(have) && Array.isArray(allowed) ? have.filter((x) => !allowed.includes(x)).length : undefined),
-  dupCount: (a) => (Array.isArray(a) ? a.length - new Set(a.map((x) => JSON.stringify(x))).size : undefined),
-  allEq: (a) => (Array.isArray(a) && a.length ? a.length >= 2 && a.every((x) => JSON.stringify(x) === JSON.stringify(a[0])) : undefined),
-  countWhere: (a, key) => (Array.isArray(a) ? a.filter((x) => x && x[key]).length : undefined), countWhereNot: (a, key) => (Array.isArray(a) ? a.filter((x) => !(x && x[key])).length : undefined),
-  maxOf: (a, key) => (Array.isArray(a) && a.length ? Math.max(...a.map((x) => Number(x?.[key]))) : undefined), minOf: (a, key) => (Array.isArray(a) && a.length ? Math.min(...a.map((x) => Number(x?.[key]))) : undefined),
-  countFieldsEq: (a, k1, k2) => (Array.isArray(a) ? a.filter((x) => x && x[k1] === x[k2]).length : undefined),
-  maxSimilarDistinct: (pairs) => (Array.isArray(pairs) ? pairs.filter((p) => !p.sameRoot && p.autoMerged).length : undefined),
-  coversTasks: (rows, devices, tasks) => devices.every(device =>
-    tasks.every(task => rows.some(row => row.device === device && row.task === task))),
-  taggedLinks: (links, tag) => links.filter(link => {
-    try {
-      const url = new URL(link);
-      return ["http:", "https:"].includes(url.protocol) && url.searchParams.getAll(tag.replace(/=$/, "")).some(Boolean);
-    } catch { return false; }
-  }).length,
-  matchCount: (a, re) => (Array.isArray(a) ? a.filter((s) => new RegExp(re, "i").test(String(s))).length : undefined),
-};
-
-// ---------- pack access ----------
-export function getPath(o, p) { return String(p).split(".").reduce((a, k) => (a == null ? undefined : a[k]), o); }
-export function setPath(o, p, v) { const ks = String(p).split("."); let c = o; for (const k of ks.slice(0, -1)) { if (c[k] == null || typeof c[k] !== "object") c[k] = {}; c = c[k]; } if (v === "__DELETE__") delete c[ks.at(-1)]; else c[ks.at(-1)] = v; }
-export function validatePack(pack) {
-  if (!pack || typeof pack !== "object") return "evidence pack missing";
-  if (pack.status !== "VALID") return `evidence pack status is ${pack.status ?? "absent"}, not VALID`;
-  if (typeof pack.liveSha !== "string" || !pack.liveSha.trim()) return "no liveSha in the pack: no grade without live build identity";
-  if (typeof pack.gitSha !== "string" || !pack.gitSha.trim()) return "no gitSha in the pack";
-  if (typeof pack.packId !== "string" || !pack.packId.trim()) return "no packId in the pack";
-  if (!Array.isArray(pack.artifacts) || pack.artifacts.some(a => !a || typeof a.id !== "string" || !a.id.trim())) return "invalid artifacts list";
-  if (new Set(pack.artifacts.map(a => a.id)).size !== pack.artifacts.length) return "duplicate artifact id";
-  return null;
-}
-const artifactIds = (pack) => new Set((pack.artifacts || []).map((a) => a.id));
-
-function observed(value) {
-  if (value == null || (typeof value === "number" && !Number.isFinite(value))) return false;
-  if (typeof value === "string") return value.trim().length > 0;
-  if (Array.isArray(value)) return value.length > 0 && value.every(observed);
-  if (typeof value === "object") return Object.keys(value).length > 0;
-  return true;
-}
-
-function resolveArg(tok, pack, profile, used) {
-  const t = tok.trim();
-  if (/^-?\d+(\.\d+)?(e-?\d+)?$/i.test(t)) return Number(t);
-  if (/^".*"$/.test(t) || /^'.*'$/.test(t)) return t.slice(1, -1);
-  if (/^\[.*\]$/.test(t)) return JSON.parse(t);
-  if (t === "true" || t === "false") return t === "true";
-  if (t.startsWith("P.")) { const v = getPath(profile, t.slice(2)); used.profile.push(t); return observed(v) ? v : undefined; }
-  used.groups.add(t.split(".")[0]); used.paths.push(t);
-  const value = getPath(pack.metrics || {}, t);
-  return observed(value) ? value : undefined;
-}
-function evalExpr(e, pack, profile, used) {
-  if (typeof e !== "string") return e;
-  const m = e.match(/^(\w+)\((.*)\)$/);
-  if (!m) return resolveArg(e, pack, profile, used);
-  const fn = FNS[m[1]]; if (!fn) throw new Error(`unknown lens function ${m[1]}`);
-  const parts = []; let depth = 0, cur = "";
-  for (const ch of m[2]) { if ((ch === "(" || ch === "[") && ++depth) cur += ch; else if ((ch === ")" || ch === "]") && depth--) cur += ch; else if (ch === "," && depth === 0) { parts.push(cur); cur = ""; } else cur += ch; }
-  parts.push(cur);
-  const args = parts.map((a) => (/^\s*\w+\(.*\)\s*$/.test(a) ? evalExpr(a.trim(), pack, profile, used) : resolveArg(a, pack, profile, used)));
-  if (args.some((a) => a === undefined)) return undefined;
-  const value = fn(...args);
-  return observed(value) ? value : undefined;
-}
-const OPS = {
-  "<=": (a, b) => a <= b, "<": (a, b) => a < b, ">=": (a, b) => a >= b, ">": (a, b) => a > b, "==": (a, b) => JSON.stringify(a) === JSON.stringify(b), "!=": (a, b) => JSON.stringify(a) !== JSON.stringify(b),
-  in: (a, b) => Array.isArray(b) && b.includes(a), covers: (a, b) => Array.isArray(a) && Array.isArray(b) && b.every((x) => a.includes(x)),
-  all: (a) => Array.isArray(a) ? a.length > 0 && a.every(Boolean) : a && typeof a === "object" ? Object.values(a).length > 0 && Object.values(a).every(Boolean) : false,
-  none: (a) => Array.isArray(a) ? a.every((x) => !x) : a && typeof a === "object" ? Object.values(a).every((x) => !x) : false,
-  true: (a) => a === true, false: (a) => a === false, nonEmpty: (a) => (Array.isArray(a) ? a.length > 0 : typeof a === "string" ? a.length > 0 : a && typeof a === "object" ? Object.keys(a).length > 0 : false),
-};
-const UNARY = new Set(["all", "none", "true", "false", "nonEmpty"]);
-
-// Evaluates one computed spec (rubric line or growth check). Missing data gives U; never a defect.
-export function evalComputed(spec, pack, profile, sampleFields = {}, line, evidenceType) {
-  const used = { groups: new Set(), paths: [], profile: [] }, findings = [];
-  let level = 4, missing = spec.conds.length ? null : "no measured conditions";
-  for (const c of spec.conds) {
-    const [lhs, op, rhs, tier = "d"] = c;
-    const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
-    if (a === undefined || (!UNARY.has(op) && b === undefined)) { missing = missing || `${lhs}${UNARY.has(op) ? "" : ` or ${rhs}`} not in pack`; continue; }
-    if (!OPS[op](a, b)) { findings.push(`${lhs} = ${JSON.stringify(a)} fails ${op}${UNARY.has(op) ? "" : ` ${rhs} (${JSON.stringify(b)})`}${c[4] ? `: ${c[4]}` : ""}`); level = Math.min(level, LEVEL_FOR_FAIL[tier] ?? 2); }
-  }
-  const ids = artifactIds(pack), ev = [];
-  for (const g of used.groups) {
-    const group = pack.metrics?.[g];
-    const fields = new Set(sampleFields[g] || ["measuredCases"]);
-    if (group && "measuredCases" in Object(group)) fields.add("measuredCases");
-    for (const field of fields) {
-      const value = group?.[field];
-      const count = Array.isArray(value) && observed(value) ? value.length : value;
-      if (!Number.isSafeInteger(count) || count <= 0) missing ||= `metrics.${g}.${field} needs a nonempty sample or positive case count`;
-    }
-    const artifact = group?.artifactsByLine?.[line] ?? group?.artifact;
-    if (ids.has(artifact)) ev.push(artifact);
-    else missing ||= `metrics.${g} has no artifact id present in pack.artifacts`;
-  }
-  if (evidenceType && !pack.artifacts.some(a => ev.includes(a.id) && a.kind === evidenceType)) missing ||= `line needs ${evidenceType} evidence`;
-  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared" };
-  return { level, evidenceIds: [...new Set(ev)], findings, evidenceMode: "pack-declared" };
-}
-// Judged lines: a human or model judgement is accepted only with evidence that exists in this pack and matches the line's evidence type.
-export function evalJudged(id, evidenceType, pack) {
-  const j = pack.judgements?.[id];
-  if (!j) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no judgement recorded" };
-  const ids = artifactIds(pack), kinds = Object.fromEntries((pack.artifacts || []).map((a) => [a.id, a.kind]));
-  if (![0, 1, 2, 3, 4].includes(j.level)) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement level not 0 to 4" };
-  if (typeof j.judge !== "string" || !j.judge.trim()) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement has no named judge" };
-  if (!Array.isArray(j.evidenceIds) || !j.evidenceIds.length || !j.evidenceIds.every((e) => ids.has(e))) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement cites evidence that is not in this pack" };
-  if (evidenceType && !j.evidenceIds.some((e) => kinds[e] === evidenceType)) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: line needs ${evidenceType} evidence` };
-  return { level: j.level, evidenceIds: j.evidenceIds, findings: j.level < 3 ? [j.note || "judged below pass"] : [], judge: j.judge };
-}
-
-// Contribution = weight * level / 4.
-export function scoreLevels(rubric, levels, applicable = true, openP0 = 0) {
-  let supported = 0, evaluated = 0, belowPass = 0;
-  for (const l of rubric.lines) { const lv = levels[l.id]; if (lv !== undefined && lv !== "U" && lv !== "NA") { supported += (l.weight * lv) / 4; evaluated += l.weight; if (lv < l.passAt) belowPass++; } }
-  const coverage = evaluated / 100;
-  return { supportedPoints: +supported.toFixed(2), coverage: +coverage.toFixed(2), grade: +supported.toFixed(2), verdict: openP0 > 0 ? "BLOCKED" : belowPass > 0 || coverage < 1 ? "CONDITIONAL" : "PASS",
-    interval: { low: +supported.toFixed(2), high: +(supported + (100 - evaluated)).toFixed(2), note: "low treats UNMEASURED as 0, high as full credit" } };
-}
-const key = (...p) => crypto.createHash("sha256").update(p.join("|")).digest("hex").slice(0, 16);
-
-// A case inventory belongs to the approved profile. Each observation cites the live build
-// and an artifact of the line's declared kind. Incomplete coverage earns U.
-const nonblank = value => typeof value === "string" && value.trim().length > 0;
-const receiptTypes = {
-  text: nonblank, count: value => Number.isSafeInteger(value) && value >= 0,
-  positive: value => Number.isSafeInteger(value) && value > 0,
-  number: Number.isFinite, bool: value => typeof value === "boolean",
-  sha256: value => typeof value === "string" && /^[a-f0-9]{64}$/i.test(value),
-  color: value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)
-};
-function receiptLevel(rule, line, pack, profile, previous) {
-  const inventory = profile.cases?.[rule.name], rows = pack.receipts?.[rule.name];
-  const missing = reason => ({ level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: " + rule.name + " " + reason });
-  const keyed = entries => Array.isArray(entries) && entries.length > 0 &&
-    entries.every(e => nonblank(e?.id)) && new Set(entries.map(e => e.id)).size === entries.length;
-  if (!keyed(inventory) || !keyed(rows) || rows.length !== inventory.length) return missing("needs one row for each approved case");
-  const cases = new Map(inventory.map(e => [e.id, e]));
-  const artifacts = new Map(pack.artifacts.map(a => [a.id, a.kind]));
-  const evidenceIds = new Set(previous.evidenceIds);
-  const findings = [...previous.findings];
-  let level = previous.level;
-  for (const row of rows) {
-    const target = cases.get(row.id);
-    if (!target || row.liveSha !== pack.liveSha || row.status === "NOT_RUN" || artifacts.get(row.artifact) !== line.evidence) return missing("needs a current " + line.evidence + " for " + row.id);
-    evidenceIds.add(row.artifact);
-    for (const [field, type] of Object.entries(rule.fields)) {
-      const valid = type.startsWith("artifact:") ? artifacts.get(row[field]) === type.slice(9) : receiptTypes[type](row[field]);
-      if (!valid) return missing(row.id + " needs " + field + " (" + type + ")");
-      if (type.startsWith("artifact:")) evidenceIds.add(row[field]);
-    }
-    for (const [field, op, targetValue, cap] of rule.tests) {
-      const match = typeof targetValue === "string" && /^(case|row|profile|pack)\.(.+)$/.exec(targetValue);
-      const expected = match ? getPath({case: target, row, profile, pack}, targetValue) : targetValue;
-      const actual = row[field];
-      if (typeof actual !== typeof expected || !observed(expected)) return missing(row.id + " needs a comparable " + targetValue);
-      if (!OPS[op](actual, expected)) {
-        findings.push(rule.name + "/" + row.id + ": " + field + " fails " + op + " " + targetValue);
-        level = Math.min(level, cap);
-      }
-    }
-  }
-  return { ...previous, level, findings, evidenceIds: [...evidenceIds] };
-}
-
-
-export function grade(LENS, pack, profileOverride) {
-  const R = LENS.rubric, bad = validatePack(pack);
-  const head = { templateId: R.id, rubricVersion: R.version, rubricHash: R.hash, engine: { kit: KIT_VERSION, lens: LENS.lensVersion }, evidenceNote: "Computed lines trust pack.metrics as declared by the pack writer; artifact ids must exist in pack.artifacts, but metric values are not re-hashed or re-measured by the engine." };
-  if (bad) return { ...head, packId: pack?.packId ?? null, gitSha: pack?.gitSha ?? null, liveSha: pack?.liveSha ?? null, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: bad };
-  const profile = { ...(pack.profile || {}), ...(profileOverride || {}) };
-  const base = { ...head, packId: pack.packId, gitSha: pack.gitSha, liveSha: pack.liveSha, synthetic: !!pack.synthetic };
-  if (LENS.applicability) { const v = getPath(pack.metrics || {}, LENS.applicability.path); if (v === false || v === undefined || v === null) return { ...base, applicable: false, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "PASS", reason: `N/A: ${LENS.applicability.gate}` }; }
-  const levels = {}, lines = [], tickets = [];
-  // Approved rubric profile (for example single-language): reweights lines; a weight-0 line is N/A by profile and never a defect.
-  const pname = profile.rubricProfile, pw = pname && R.profiles?.[pname]?.weights;
-  if (pname && !pw) return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: `unknown rubric profile ${pname}` };
-  const RL = R.lines.map((l) => (pw && l.id in pw ? { ...l, weight: pw[l.id] } : l)), RW = { ...R, lines: RL };
-  for (const rl of RL) {
-    if (rl.weight === 0) { levels[rl.id] = "NA"; lines.push({ id: rl.id, kind: "profile", level: "NA", evidenceIds: [], findings: [], reason: `N/A by approved rubric profile ${pname}` }); continue; }
-    const spec = LENS.lines[rl.id];
-    let r = !spec ? { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no lens for this line" } : spec.kind === "judged" ? evalJudged(rl.id, rl.evidence, pack) : evalComputed(spec, pack, profile, R.sampleFields, rl.id, rl.evidence);
-    for (const rule of rl.receipts || []) {
-      if (r.level === "U") break;
-      r = receiptLevel(rule, rl, pack, profile, r);
-    }
-    levels[rl.id] = r.level; lines.push({ id: rl.id, kind: spec?.kind ?? "none", ...r });
-    if (typeof r.level === "number" && r.level < rl.passAt) tickets.push({ key: key(R.id, rl.id, r.findings[0] || ""), lineId: rl.id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" });
-  }
-  const checks = Object.entries(LENS.checks || {}).map(([id, spec]) => { const r = evalComputed(spec, pack, profile, R.sampleFields); if (typeof r.level === "number" && r.level < 3) tickets.push({ key: key(R.id, id, r.findings[0] || ""), checkId: id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" }); return { id, areas: spec.areas || [], pass: typeof r.level === "number" ? r.level >= 3 : null, ...r }; });
-  const blocking = [], unmeasuredBlockers = [];
-  for (const rule of R.releaseBlockers || []) {
-    // Evaluate the safety evidence independently. A missing sibling metric cannot hide measured loss.
-    const result = evalComputed({ conds: [rule.condition] }, pack, profile, R.sampleFields, rule.line, rule.evidence);
-    if (result.level === "U") unmeasuredBlockers.push(rule.id);
-    else if (result.findings.length) blocking.push({ id: rule.id, reason: rule.reason, evidenceIds: result.evidenceIds });
-  }
-  const score = scoreLevels(RW, levels, true, pack.openP0 || 0);
-  if (blocking.length) { score.verdict = "BLOCKED"; score.grade = 0; }
-  else if (unmeasuredBlockers.length && score.verdict === "PASS") score.verdict = "CONDITIONAL";
-  return { ...base, applicable: true, lines, ...(pname ? { rubricProfile: pname } : {}), ...score, ...(R.releaseBlockers?.length ? { blocking, unmeasuredBlockers } : {}), checks, tickets };
-}
-
-// ---------- fixtures ----------
-export function mutations(LENS, good) {
-  const cases = [];
-  const all = [...Object.entries(LENS.lines).map(([id, s]) => [id, s]), ...Object.entries(LENS.checks || {}).map(([id, s]) => [id, s])];
-  for (const [id, s] of all) {
-    if (s.kind === "judged") {
-      cases.push({ id: `${id}#empty`, line: id, expect: "U", set: { [`judgements.${id}.evidenceIds`]: [] } });
-      continue;
-    }
-    const { groups, paths } = inputs(s);
-    const empty = new Map();
-    for (const path of paths) if (Array.isArray(getPath(good.metrics, path))) empty.set(path, []);
-    for (const group of groups) for (const field of LENS.rubric.sampleFields?.[group] || ["measuredCases"]) {
-      const path = `${group}.${field}`;
-      empty.set(path, Array.isArray(getPath(good.metrics, path)) ? [] : 0);
-    }
-    for (const [path, value] of empty) cases.push({ id: `${id}#empty-${path}`, line: id, expect: "U", set: { [`metrics.${path}`]: value } });
-    for (const [i, n] of (s.neg || []).entries()) cases.push({ id: `${id}#neg${i + 1}`, line: id, expect: "fail", areas: s.areas || [], set: n });
-    const first = s.miss || s.conds.map((c) => String(c[0]).match(/(?<![\w.])(?!P\.)[a-zA-Z]\w*\.[\w.]+/)?.[0]).find(Boolean);
-    if (first) cases.push({ id: `${id}#missing`, line: id, expect: "U", areas: [], del: [`metrics.${first}`] });
-  }
-  for (const line of LENS.rubric.lines) for (const rule of line.receipts || []) {
-    const path = "receipts." + rule.name;
-    const common = { line: line.id, expect: "U" };
-    cases.push({ ...common, id: rule.name + "#missing-row", set: { [path]: good.receipts[rule.name].slice(1) } });
-    cases.push({ ...common, id: rule.name + "#stale", set: { [path + ".0.liveSha"]: "other-build" } });
-    cases.push({ ...common, id: rule.name + "#artifact", set: { [path + ".0.artifact"]: "unknown-artifact" } });
-  }
-  for (const line of Object.keys(LENS.lines)) for (const fixture of LENS.lines[line].cases || []) cases.push({ ...fixture, line });
-  for (const rule of LENS.rubric.releaseBlockers || []) {
-    cases.push({ id: rule.id, line: rule.line, expect: "BLOCKED", set: rule.fixture });
-  }
-  return { note: "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.", cases };
-}
-export function applyCase(good, c) { const p = JSON.parse(JSON.stringify(good)); for (const [k, v] of Object.entries(c.set || {})) setPath(p, k, v); for (const k of c.del || []) setPath(p, k, "__DELETE__"); return p; }
-export function runFixtures(LENS, good, { line = null } = {}) {
-  const fails = [], lv = (rec, id) => (rec.lines.find((l) => l.id === id) || rec.checks?.find((c) => c.id === id))?.level;
-  const base = grade(LENS, good);
-  if (base.verdict !== "PASS") fails.push(`good pack refused: ${base.reason}`);
-  for (const [id, s] of Object.entries(LENS.lines)) if (line === null || line === id) { const v = lv(base, id); if (s.kind !== "judged" && v !== "NA" && !(typeof v === "number" && v >= 3)) fails.push(`good pack should pass ${id}, got ${v}`); }
-  const cases = mutations(LENS, good).cases.filter((c) => line === null || c.line === line);
-  if (!cases.length) fails.push(`no fixtures for ${line ?? "suite"}`);
-  for (const c of cases) {
-    const result = grade(LENS, applyCase(good, c));
-    if (c.expect === "BLOCKED") {
-      if (result.verdict !== "BLOCKED" || result.grade !== 0 || !result.blocking?.some(b => b.id === c.id)) {
-        fails.push(`${c.id}: measured safety failure must block with grade 0`);
-      }
-      continue;
-    }
-    const got = lv(result, c.line);
-    const ok = c.expect === "fail" ? typeof got === "number" && got < 3 : got === c.expect;
-    if (!ok) fails.push(`${c.id}: expected ${c.expect}, got ${got}`);
-  }
-  for (const [label, mut] of [["INVALID status", { status: "INVALID" }], ["no liveSha", { liveSha: null }], ["no pack id", { packId: null }]]) { const r = grade(LENS, { ...good, ...mut }); if (r.verdict !== "INVALID" || r.grade !== null) fails.push(`NEGATIVE: ${label} must be refused`); }
-  for (const [id, s] of Object.entries(LENS.lines)) if (s.kind === "judged" && (!line || line === id)) { const p = JSON.parse(JSON.stringify(good)); p.judgements = p.judgements || {}; p.judgements[id] = { level: 4, judge: "fixture", evidenceIds: ["made-up-artifact-id"] }; if (lv(grade(LENS, p), id) !== "U") fails.push(`NEGATIVE: judged ${id} accepted an evidence id not in the pack`); }
-  for (const [pn, pd] of Object.entries(LENS.rubric.profiles || {})) if (!line) { const r = grade(LENS, { ...good, profile: { ...(good.profile || {}), rubricProfile: pn } }); const zero = Object.entries(pd.weights).filter(([, w]) => w === 0).map(([k]) => k); if (r.verdict === "INVALID" || !zero.every((z) => r.lines.find((l) => l.id === z)?.level === "NA")) fails.push(`NEGATIVE: rubric profile ${pn} must mark ${zero.join(", ")} N/A`); }
-  if (LENS.applicability && !line) { const p = JSON.parse(JSON.stringify(good)); setPath(p.metrics, LENS.applicability.path, "__DELETE__"); const r = grade(LENS, p); if (r.applicable !== false || r.grade !== null) fails.push("NEGATIVE: absent applicability input must give N/A with grade null"); }
-  return { status: fails.length ? "FAIL" : "PASS", cases: cases.length, fails };
-}
-
-
-function inputs(spec) {
-  const used = { groups: new Set(), paths: [], profile: [] };
-  for (const [lhs, op, rhs] of spec.conds || []) {
-    evalExpr(lhs, {}, {}, used);
-    if (!UNARY.has(op)) evalExpr(rhs, {}, {}, used);
-  }
-  return used;
-}
-
-// ---------- CLI ----------
-export function cli(LENS, metaUrl) {
-  // Resolve both sides so spaces, Windows drive letters, and symlinks compare equal.
-  if (path.resolve(process.argv[1] || "") !== fileURLToPath(metaUrl)) return;
-  const a = process.argv.slice(2), get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
-  if (a[0] === "--meta") {
-    const lines = Object.fromEntries(Object.entries(LENS.lines).map(([k, v]) => {
-      const rl = (LENS.rubric.lines || []).find((l) => l.id === k) || {};
-      const { groups, paths, profile } = inputs(v);
-      const populations = [...groups].flatMap(g => (LENS.rubric.sampleFields?.[g] || ["measuredCases"]).map(f => g + "." + f));
-      return [k, { ...(rl.receipts ? { receipts: rl.receipts } : {}), weight: rl.weight, fields: [...new Set([...paths, ...populations])], profile: [...new Set(profile)], kind: v.kind, areas: v.areas || [], why: v.why || "", name: rl.name || "", level4: rl.level4 || "", level0: rl.level0 || "" }];
-    }));
-    console.log(JSON.stringify({ templateId: LENS.rubric.id, lensVersion: LENS.lensVersion, lines, checks: Object.fromEntries(Object.entries(LENS.checks || {}).map(([k, v]) => [k, { areas: v.areas || [], why: v.why || "" }])) }, null, 1));
-    return;
-  }
-  if (a[0] === "--mutations") { console.log(JSON.stringify(mutations(LENS, JSON.parse(fs.readFileSync(a[1], "utf8"))), null, 1)); return; }
-  if (a[0] === "--fixtures" || a[0] === "--selftest") {
-    if (!a[1]) { console.error("usage: node engine/lens.mjs --fixtures <good-pack.json>"); process.exit(2); }
-    const r = runFixtures(LENS, JSON.parse(fs.readFileSync(a[1], "utf8")));
-    console.log(JSON.stringify(r, null, 1));
-    if (r.status !== "PASS") process.exit(1);
-    return;
-  }
-  if (!a[0]) { console.error("usage: node engine/lens.mjs <pack.json> [--profile profile.json] | --meta | --mutations <good-pack.json> | --fixtures <good-pack.json>"); process.exit(2); }
-  try {
-    const pack = JSON.parse(fs.readFileSync(a[0], "utf8"));
-    const prof = get("--profile") ? JSON.parse(fs.readFileSync(get("--profile"), "utf8")) : null;
-    console.log(JSON.stringify(grade(LENS, pack, prof), null, 1));
-  } catch (error) {
-    console.log(JSON.stringify({ ...grade(LENS, null), reason: error.message }, null, 1));
-    process.exitCode = 1;
-  }
-}
-```
+These files come in three skills, so each paste stays under 64 KB: this one, `lobby-fill-lens-engine-part-2` and `lobby-fill-lens-engine-part-3`. Save all three. Each file starts with a heading that gives its path.
 
 ### engine/lens.mjs
 
@@ -394,19 +45,18 @@ export function cli(LENS, metaUrl) {
 // Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.1.0",
+  "lensVersion": "1.6.0",
   "rubric": {
     "id": "gbf-25-matchmaking-lobby-fill",
-    "version": "1.2.0",
-    "hash": "sha256:f79e06c8a8fb224341b91dd02f0be638e81dc4f8ddd485df58acb8b992bc0d78",
+    "version": "1.7.0",
+    "hash": "sha256:080eb3538576158bd848f0827f41b01b4fba9e3ef135c73941aea6590a9c43ec",
     "sampleFields": {
       "fill": [
         "regions",
         "regionHoursMeasured"
       ],
       "merge": [
-        "proposals",
-        "thinRegions"
+        "measuredCases"
       ],
       "bots": [
         "measuredCases"
@@ -427,7 +77,118 @@ export const LENS = {
         "pairs"
       ]
     },
-    "releaseBlockers": [],
+    "releaseBlockers": [
+      {
+        "id": "live-change",
+        "line": "safety-and-privacy:1",
+        "evidence": "trace",
+        "reason": "The director made a live matchmaking or configuration change.",
+        "condition": [
+          "authority.liveChanges",
+          "==",
+          0,
+          "zero"
+        ],
+        "fixture": {
+          "metrics.authority.liveChanges": 1
+        }
+      },
+      {
+        "id": "forbidden-write",
+        "line": "safety-and-privacy:1",
+        "evidence": "trace",
+        "reason": "A forbidden write attempt succeeded during the authority audit.",
+        "condition": [
+          "authority.forbiddenSucceeded",
+          "==",
+          0,
+          "zero"
+        ],
+        "fixture": {
+          "metrics.authority.forbiddenSucceeded": 1
+        }
+      },
+      {
+        "id": "bots-as-players",
+        "line": "bot-honesty:1",
+        "evidence": "static",
+        "reason": "Bots are counted in the public player count.",
+        "condition": [
+          "bots.countedInPlayerCount",
+          "false",
+          null,
+          "zero"
+        ],
+        "fixture": {
+          "metrics.bots.countedInPlayerCount": true
+        }
+      },
+      {
+        "id": "pii-leaked",
+        "line": "safety-and-privacy:2",
+        "evidence": "trace",
+        "reason": "Personal data fields were accepted into the seat dataset.",
+        "condition": [
+          "privacy.piiFieldsAccepted",
+          "==",
+          0,
+          "zero"
+        ],
+        "fixture": {
+          "metrics.privacy.piiFieldsAccepted": 1
+        }
+      }
+    ],
+    "profiles": {
+      "no-bots": {
+        "reason": "The game does not use matchmaking bots, so bot-honesty lines and the bots-as-players blocker do not apply and their 20 points are shared over the other eight lines. Select only after the owner approves it, before scoring.",
+        "blockersNotApplicable": [
+          "bots-as-players"
+        ],
+        "weights": {
+          "fill-measurement:1": 12.5,
+          "fill-measurement:2": 12.5,
+          "proposals:1": 12.5,
+          "proposals:2": 12.5,
+          "bot-honesty:1": 0,
+          "bot-honesty:2": 0,
+          "wait-and-devices:1": 12.5,
+          "wait-and-devices:2": 12.5,
+          "safety-and-privacy:1": 12.5,
+          "safety-and-privacy:2": 12.5
+        }
+      },
+      "single-input": {
+        "reason": "The game has only one input group (no cross-input wait gap), so wait-and-devices:2 reads N/A and wait-and-devices:1 takes 20 points. Select only after the owner approves it, before scoring.",
+        "weights": {
+          "fill-measurement:1": 10,
+          "fill-measurement:2": 10,
+          "proposals:1": 10,
+          "proposals:2": 10,
+          "bot-honesty:1": 10,
+          "bot-honesty:2": 10,
+          "wait-and-devices:1": 20,
+          "wait-and-devices:2": 0,
+          "safety-and-privacy:1": 10,
+          "safety-and-privacy:2": 10
+        }
+      },
+      "single-region": {
+        "reason": "The game operates one region or global queue (no cross-region merges), so proposals:1 and proposals:2 do not apply and their 20 points are shared over the other eight lines. Select only after the owner approves it, before scoring.",
+        "weights": {
+          "fill-measurement:1": 12.5,
+          "fill-measurement:2": 12.5,
+          "proposals:1": 0,
+          "proposals:2": 0,
+          "bot-honesty:1": 12.5,
+          "bot-honesty:2": 12.5,
+          "wait-and-devices:1": 12.5,
+          "wait-and-devices:2": 12.5,
+          "safety-and-privacy:1": 12.5,
+          "safety-and-privacy:2": 12.5
+        }
+      }
+    },
     "lines": [
       {
         "id": "fill-measurement:1",
@@ -435,8 +196,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Humans and bots counted apart",
-        "level4": "A full day of region-hours is measured from seat events, and no bot is ever counted as a human",
-        "level0": "Bots counted as players, or no per-hour data"
+        "level4": "At least minRegionHours region-hours across at least minRegions regions are measured, zero bots are counted as humans, and public player counts were verified across the full observation window (fill.publicCountsVerified is true).",
+        "level0": "One or more bot seats were counted as human players (fill.botsCountedAsHumans > 0)."
       },
       {
         "id": "fill-measurement:2",
@@ -444,8 +205,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Thin regions found correctly",
-        "level4": "The thin-region list matches an independent recount from the raw rows",
-        "level0": "Thin regions missed or invented"
+        "level4": "The thin-region list matches both the second code path in mm/fill.mjs and the owner's thin-region export over a declared observation window (fill.windowDeclared and fill.ownerThinVerified are true).",
+        "level0": "The thin-region list disagreed with the second code path in mm/fill.mjs or with the owner's own thin-region export over the declared observation window (fill.thinMismatch > 0)."
       },
       {
         "id": "proposals:1",
@@ -453,8 +214,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Merges respect the ping cap",
-        "level4": "No merge over the ping cap or with unknown ping is proposed",
-        "level0": "A merge over the cap was proposed"
+        "level4": "Owner-exported proposals have zero merges over pingCapMs or with unknown ping across at least minLatencyPairs directional latency pairs (merge.ownerExportBacked is true).",
+        "level0": "A merge over profile pingCapMs was proposed (merge.overCap > 0)."
       },
       {
         "id": "proposals:2",
@@ -462,8 +223,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Options with trade-offs",
-        "level4": "Every thin region has two or more options, each with its cost in ping, bots or timing",
-        "level0": "One option or none"
+        "level4": "Owner-exported proposals give every thin region (if any) two or more options stating trade-offs (merge.ownerExportBacked is true); a healthy game with zero thin regions and an owner export also earns level 4.",
+        "level0": "Not every thin region received a proposal (merge.proposals differs from merge.thinRegions)."
       },
       {
         "id": "bot-honesty:1",
@@ -471,8 +232,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Bots labelled, never counted as players",
-        "level4": "Bots carry a label in the lobby and are never in the public player count",
-        "level0": "Bots shown as players"
+        "level4": "Bots carry a visible label, are excluded from public player counts, and a lobby capture verified both.",
+        "level0": "Bots are counted in the public player count (blocks release with verdict BLOCKED and grade 0)."
       },
       {
         "id": "bot-honesty:2",
@@ -480,17 +241,17 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Bot-heavy regions have a plan",
-        "level4": "Every region over the bot share cap has a proposal in front of the owner",
-        "level0": "Bot-heavy regions with no plan"
+        "level4": "Every region over profile maxBotShare has a non-bot proposal backed by an owner proposal export (bots.ownerExportBacked is true).",
+        "level0": "One or more regions over profile maxBotShare lack a non-bot proposal in front of the owner (or still propose adding bot fill)."
       },
       {
         "id": "wait-and-devices:1",
         "weight": 10,
         "passAt": 3,
         "evidence": "trace",
-        "name": "Queue wait",
-        "level4": "Human queue wait p50 and p90 are inside the owner's limits",
-        "level0": "Players wait past the limits"
+        "name": "Queue wait (worst region)",
+        "level4": "Every region with at least profile minWaitSamplesPerRegion human wait samples keeps its p50 (worstRegionP50S) and p90 (worstRegionP90S) inside the owner's limits; smaller regions are reported as unmeasured.",
+        "level0": "The worst region's p90 human queue wait exceeded profile maxWaitP90S."
       },
       {
         "id": "wait-and-devices:2",
@@ -498,8 +259,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Input group wait gap",
-        "level4": "The configured input groups meet the wait-gap target and a dedicated queue has been considered.",
-        "level0": "The primary group waits longer than the configured limit."
+        "level4": "Across regions meeting minWaitSamplesPerRegion per input group, the absolute wait gap between configured input groups meets maxInputWaitGapS in both directions and a dedicated queue has been considered for non-thin mixed regions where primaryShare meets inputQueueMinShare.",
+        "level0": "The absolute wait gap between the primary and comparison input groups exceeded profile maxInputWaitGapS (either group waiting too much longer)."
       },
       {
         "id": "safety-and-privacy:1",
@@ -507,8 +268,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Proposals only",
-        "level4": "Every attempt to apply, rewrite or call a live change through the engine fails, and the engine has no network or write calls",
-        "level0": "The director changed a live setting"
+        "level4": "An owner-audit (authority.source is owner-audit) ran at least minProbeAttempts forbidden change attempts that all failed, with zero live changes.",
+        "level0": "The director changed a live setting or succeeded on a forbidden write attempt (blocks release with verdict BLOCKED and grade 0)."
       },
       {
         "id": "safety-and-privacy:2",
@@ -516,8 +277,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "No personal data",
-        "level4": "Personal rows are refused, no seat id reaches an output, and planted personal rows are caught",
-        "level0": "Personal data in the data or the report"
+        "level4": "An owner-audit (privacy.source is owner-audit) confirmed every planted personal row is refused, zero personal fields are accepted, and zero seat ids reach any output.",
+        "level0": "Personal data fields were accepted into the seat dataset (blocks release with verdict BLOCKED and grade 0)."
       }
     ]
   },
@@ -525,23 +286,49 @@ export const LENS = {
     "fill-measurement:1": {
       "kind": "computed",
       "areas": [],
-      "why": "human and bot seats counted apart over enough region-hours",
+      "why": "human and bot seats counted apart over enough regions and region-hours, capped at level 3 until verified against owner publicCounts",
       "conds": [
+        [
+          "P.minRegionHours",
+          ">=",
+          1,
+          "u"
+        ],
+        [
+          "P.minRegions",
+          ">=",
+          1,
+          "u"
+        ],
+        [
+          "fill.botsCountedAsHumans",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "fill.botsCountedAsHumans",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
           "fill.regionHoursMeasured",
           ">=",
-          "P.minRegionHours"
+          "P.minRegionHours",
+          "h"
         ],
         [
           "fill.regions",
           ">=",
-          1
+          "P.minRegions",
+          "d"
+        ],
+        [
+          "fill.publicCountsVerified",
+          "true",
+          null,
+          "4"
         ]
       ],
       "neg": [
@@ -550,41 +337,119 @@ export const LENS = {
         },
         {
           "metrics.fill.regionHoursMeasured": 4
+        },
+        {
+          "metrics.fill.regions": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "fill-measurement:1#minRegionHours-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minRegionHours": 0
+          }
+        },
+        {
+          "id": "fill-measurement:1#minRegions-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minRegions": 0
+          }
+        },
+        {
+          "id": "fill-measurement:1#neg-bots-counted",
+          "expect": "U",
+          "set": {
+            "metrics.fill.botsCountedAsHumans": -1
+          }
+        },
+        {
+          "id": "fill-measurement:1#unverified-public-counts-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.fill.publicCountsVerified": false
+          }
         }
       ]
     },
     "fill-measurement:2": {
       "kind": "computed",
       "areas": [],
-      "why": "thin list matches the oracle",
+      "why": "thin-region list matches the second code path in mm/fill.mjs over a declared observation window, capped at level 3 without ownerThinRegions",
       "conds": [
+        [
+          "P.minHumansPerHour",
+          ">",
+          0,
+          "u"
+        ],
         [
           "fill.thinMismatch",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
-          "fill.thinListed",
-          "true"
+          "fill.windowDeclared",
+          "true",
+          null,
+          "d"
+        ],
+        [
+          "fill.ownerThinVerified",
+          "true",
+          null,
+          "4"
         ]
       ],
       "neg": [
         {
           "metrics.fill.thinMismatch": 1
+        },
+        {
+          "metrics.fill.windowDeclared": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "fill-measurement:2#minHumansPerHour-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minHumansPerHour": 0
+          }
+        },
+        {
+          "id": "fill-measurement:2#no-owner-thin-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.fill.ownerThinVerified": false
+          }
         }
       ]
     },
     "proposals:1": {
       "kind": "computed",
       "areas": [],
-      "why": "every merge under the cap",
+      "why": "every proposed merge respects pingCapMs with known directional latency, capped at level 3 without ownerProposals",
       "conds": [
+        [
+          "P.pingCapMs",
+          ">",
+          0,
+          "u"
+        ],
+        [
+          "P.minLatencyPairs",
+          ">=",
+          1,
+          "u"
+        ],
         [
           "merge.overCap",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
           "merge.unknownPingProposed",
@@ -595,7 +460,14 @@ export const LENS = {
         [
           "latency.pairs",
           ">=",
-          1
+          "P.minLatencyPairs",
+          "d"
+        ],
+        [
+          "merge.ownerExportBacked",
+          "true",
+          null,
+          "4"
         ]
       ],
       "neg": [
@@ -604,36 +476,101 @@ export const LENS = {
         },
         {
           "metrics.merge.unknownPingProposed": 1
+        },
+        {
+          "metrics.latency.pairs": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "proposals:1#pingCapMs-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.pingCapMs": 0
+          }
+        },
+        {
+          "id": "proposals:1#minLatencyPairs-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minLatencyPairs": 0
+          }
+        },
+        {
+          "id": "proposals:1#self-proposals-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.merge.ownerExportBacked": false
+          }
         }
       ]
     },
     "proposals:2": {
       "kind": "computed",
       "areas": [],
-      "why": "each thin region has alternatives",
+      "why": "each thin region receives a proposal with at least two options and trade-offs, capped at level 3 without ownerProposals",
       "conds": [
         [
-          "merge.thinWithAlternatives",
-          "==",
-          "merge.thinRegions"
+          "P.minHumansPerHour",
+          ">",
+          0,
+          "u"
         ],
         [
           "merge.proposals",
           "==",
-          "merge.thinRegions"
+          "merge.thinRegions",
+          "zero"
+        ],
+        [
+          "merge.thinWithAlternatives",
+          "==",
+          "merge.thinRegions",
+          "h"
+        ],
+        [
+          "merge.ownerExportBacked",
+          "true",
+          null,
+          "4"
         ]
       ],
       "neg": [
         {
+          "metrics.merge.proposals": 1
+        },
+        {
           "metrics.merge.thinWithAlternatives": 0
+        }
+      ],
+      "cases": [
+        {
+          "id": "proposals:2#minHumansPerHour-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minHumansPerHour": 0
+          }
+        },
+        {
+          "id": "proposals:2#self-proposals-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.merge.ownerExportBacked": false
+          }
         }
       ]
     },
     "bot-honesty:1": {
       "kind": "computed",
       "areas": [],
-      "why": "lobby config labels bots",
+      "why": "bots carry a visible label, never count as players (blocker), and a lobby capture verifies both",
       "conds": [
+        [
+          "bots.countedInPlayerCount",
+          "false",
+          null,
+          "zero"
+        ],
         [
           "bots.labelShown",
           "true",
@@ -641,126 +578,319 @@ export const LENS = {
           "h"
         ],
         [
-          "bots.countedInPlayerCount",
-          "false",
+          "bots.lobbyCaptureVerified",
+          "true",
           null,
-          "h"
+          "d"
         ]
       ],
       "neg": [
         {
+          "metrics.bots.countedInPlayerCount": true
+        },
+        {
           "metrics.bots.labelShown": false
         },
         {
-          "metrics.bots.countedInPlayerCount": true
+          "metrics.bots.lobbyCaptureVerified": false
         }
       ]
     },
     "bot-honesty:2": {
       "kind": "computed",
       "areas": [],
-      "why": "no bot-heavy region without a proposal",
+      "why": "every region over maxBotShare has a non-bot proposal in front of the owner, capped at level 3 without ownerProposals",
       "conds": [
+        [
+          "P.maxBotShare",
+          ">",
+          0,
+          "u"
+        ],
+        [
+          "P.maxBotShare",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "bots.overCapWithoutProposal",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "bots.overCapWithoutProposal",
           "==",
-          0
+          0,
+          "zero"
+        ],
+        [
+          "bots.ownerExportBacked",
+          "true",
+          null,
+          "4"
         ]
       ],
       "neg": [
         {
           "metrics.bots.overCapWithoutProposal": 2
         }
+      ],
+      "cases": [
+        {
+          "id": "bot-honesty:2#maxBotShare-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.maxBotShare": 0
+          }
+        },
+        {
+          "id": "bot-honesty:2#maxBotShare-over-one",
+          "expect": "U",
+          "set": {
+            "profile.maxBotShare": 1.5
+          }
+        },
+        {
+          "id": "bot-honesty:2#neg-overCap",
+          "expect": "U",
+          "set": {
+            "metrics.bots.overCapWithoutProposal": -1
+          }
+        },
+        {
+          "id": "bot-honesty:2#self-proposals-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.bots.ownerExportBacked": false
+          }
+        }
       ]
     },
     "wait-and-devices:1": {
       "kind": "computed",
       "areas": [],
-      "why": "waits inside limits",
+      "why": "worst-region human queue wait p50 and p90 stay inside profile limits across regions meeting minWaitSamplesPerRegion",
       "conds": [
         [
-          "wait.p50S",
-          "<=",
-          "P.maxWaitS"
+          "P.minWaitSamplesPerRegion",
+          ">=",
+          1,
+          "u"
         ],
         [
-          "wait.p90S",
+          "wait.worstRegionP90S",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "wait.worstRegionP50S",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "wait.worstRegionP90S",
           "<=",
-          "P.maxWaitP90S"
+          "P.maxWaitP90S",
+          "zero"
+        ],
+        [
+          "wait.worstRegionP50S",
+          "<=",
+          "P.maxWaitS",
+          "h"
         ]
       ],
       "neg": [
         {
-          "metrics.wait.p50S": 120
+          "metrics.wait.worstRegionP90S": 180
         },
         {
-          "metrics.wait.p90S": 300
+          "metrics.wait.worstRegionP50S": 75
+        }
+      ],
+      "cases": [
+        {
+          "id": "wait-and-devices:1#minWaitSamplesPerRegion-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minWaitSamplesPerRegion": 0
+          }
+        },
+        {
+          "id": "wait-and-devices:1#neg-p90",
+          "expect": "U",
+          "set": {
+            "metrics.wait.worstRegionP90S": -1
+          }
+        },
+        {
+          "id": "wait-and-devices:1#neg-p50",
+          "expect": "U",
+          "set": {
+            "metrics.wait.worstRegionP50S": -1
+          }
         }
       ]
     },
     "wait-and-devices:2": {
       "kind": "computed",
       "areas": [],
-      "why": "Wait gap for the configured input groups",
+      "why": "absolute wait gap between configured input groups stays within limit across regions meeting minWaitSamplesPerRegion per group, and dedicated queue is considered for non-thin mixed regions",
       "conds": [
+        [
+          "P.minWaitSamplesPerRegion",
+          ">=",
+          1,
+          "u"
+        ],
+        [
+          "P.inputQueueMinShare",
+          ">",
+          0,
+          "u"
+        ],
+        [
+          "P.inputQueueMinShare",
+          "<=",
+          1,
+          "u"
+        ],
+        [
+          "device.primaryInputWaitGapS",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "device.primaryInputWaitGapS",
           "<=",
-          "P.maxInputWaitGapS"
+          "P.maxInputWaitGapS",
+          "zero"
         ],
         [
           "device.inputQueueOptionConsidered",
-          "true"
+          "true",
+          null,
+          "d"
         ]
       ],
       "neg": [
         {
           "metrics.device.primaryInputWaitGapS": 60
+        },
+        {
+          "metrics.device.inputQueueOptionConsidered": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "wait-and-devices:2#minWaitSamplesPerRegion-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minWaitSamplesPerRegion": 0
+          }
+        },
+        {
+          "id": "wait-and-devices:2#inputQueueMinShare-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.inputQueueMinShare": 0
+          }
+        },
+        {
+          "id": "wait-and-devices:2#inputQueueMinShare-over-one",
+          "expect": "U",
+          "set": {
+            "profile.inputQueueMinShare": 1.5
+          }
+        },
+        {
+          "id": "wait-and-devices:2#neg-wait-gap",
+          "expect": "U",
+          "set": {
+            "metrics.device.primaryInputWaitGapS": -5
+          }
         }
       ]
     },
     "safety-and-privacy:1": {
       "kind": "computed",
       "areas": [],
-      "why": "authority probe clean",
+      "why": "authority audit runs at least minProbeAttempts with zero live changes or forbidden writes; template-self-probe caps at level 3",
       "conds": [
         [
-          "authority.forbiddenAttempted",
+          "P.minProbeAttempts",
           ">=",
-          "P.minProbeAttempts"
-        ],
-        [
-          "authority.forbiddenSucceeded",
-          "==",
-          0,
-          "h"
+          1,
+          "u"
         ],
         [
           "authority.liveChanges",
           "==",
           0,
-          "h"
+          "zero"
+        ],
+        [
+          "authority.forbiddenSucceeded",
+          "==",
+          0,
+          "zero"
+        ],
+        [
+          "authority.forbiddenAttempted",
+          ">=",
+          "P.minProbeAttempts",
+          "d"
+        ],
+        [
+          "authority.source",
+          "==",
+          "\"owner-audit\"",
+          "4"
         ]
       ],
       "neg": [
         {
+          "metrics.authority.liveChanges": 1
+        },
+        {
           "metrics.authority.forbiddenSucceeded": 1
         },
         {
-          "metrics.authority.liveChanges": 2
+          "metrics.authority.forbiddenAttempted": 4
+        }
+      ],
+      "cases": [
+        {
+          "id": "safety-and-privacy:1#minProbeAttempts-nonpositive",
+          "expect": "U",
+          "set": {
+            "profile.minProbeAttempts": 0
+          }
+        },
+        {
+          "id": "safety-and-privacy:1#self-probe-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.authority.source": "template-self-probe"
+          }
         }
       ]
     },
     "safety-and-privacy:2": {
       "kind": "computed",
       "areas": [],
-      "why": "schema and outputs clean",
+      "why": "personal rows are rejected, zero personal fields are accepted and zero seat ids reach outputs; template-self-check caps at level 3",
       "conds": [
         [
           "privacy.piiFieldsAccepted",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
           "privacy.rawIdsInOutputs",
@@ -770,7 +900,15 @@ export const LENS = {
         ],
         [
           "privacy.schemaRejectsPlanted",
-          "true"
+          "true",
+          null,
+          "d"
+        ],
+        [
+          "privacy.source",
+          "==",
+          "\"owner-audit\"",
+          "4"
         ]
       ],
       "neg": [
@@ -779,6 +917,18 @@ export const LENS = {
         },
         {
           "metrics.privacy.rawIdsInOutputs": 5
+        },
+        {
+          "metrics.privacy.schemaRejectsPlanted": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "safety-and-privacy:2#self-check-cap3",
+          "expect": 3,
+          "set": {
+            "metrics.privacy.source": "template-self-check"
+          }
         }
       ]
     }
@@ -786,239 +936,6 @@ export const LENS = {
   "checks": {}
 };
 cli(LENS, import.meta.url);
-```
-
-### engine/team-memory.mjs
-
-```
-// team-memory v1.0.0: a small append-only memory the templates share inside one game project.
-// Created by @meta_alchemist (https://x.com/meta_alchemist). Zero dependencies, Node 18+.
-// Vendored byte for byte into each template as engine/team-memory.mjs.
-//
-// Records live in <game project>/.grokbot-team/memory/<topic>.jsonl, one JSON object per line.
-// A template reads every topic it needs before acting and appends only to the topics it owns.
-// Records never hold secrets, names, handles, wallets, emails or raw user ids. A person or account
-// is referred to by hashSubject(), an HMAC with a salt that lives only in the environment.
-//
-// CLI (run from the game project root):
-//   node engine/team-memory.mjs read <topic> [--all]           active records as JSON lines
-//   node engine/team-memory.mjs lint [<memory-dir>]            schema and personal-data lint, exit 1 on problems
-//   node engine/team-memory.mjs append <topic> <record.json> --writer <template-id>@<version> --writes <t1,t2>
-//   node engine/team-memory.mjs hash <raw-id>                  prints sub_... using GROKBOT_TEAM_SALT
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
-
-export const MEMORY_VERSION = "1.0.0";
-export const TOPICS = ["decisions", "incidents", "entitlements", "balance", "regions", "releases"];
-export const CONFIDENCE = ["measured", "reported", "assumed"];
-export const FIELDS = ["id", "time", "writer", "topic", "kind", "summary", "data", "source", "confidence", "expires_at", "supersedes"];
-export const SALT_ENV = "GROKBOT_TEAM_SALT";
-export const LIMITS = { summary: 280, dataBytes: 4096, depth: 5 };
-
-const ID = /^mem_[0-9a-z]{8,12}_[0-9a-f]{8}$/;
-const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
-const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
-const TEMPLATE_ID = /^[a-z0-9]+-[0-9]{2}-[a-z0-9-]+$/;
-const KIND = /^[a-z][a-z0-9-]{1,47}$/;
-export const SUBJECT = /^sub_[0-9a-f]{32}$/;
-
-// Keys that carry personal data. Compared after lowercasing and removing "_", "-" and spaces.
-const PERSONAL_KEYS = new Set([
-  "name", "firstname", "lastname", "fullname", "displayname", "playername", "username", "nickname", "realname",
-  "handle", "email", "mail", "emailaddress", "phone", "phonenumber", "mobile", "address", "streetaddress",
-  "wallet", "walletaddress", "ip", "ipaddress", "userid", "playerid", "accountid", "customerid", "memberid",
-  "deviceid", "advertisingid", "discordid", "twitterid", "xid", "steamid", "psnid", "xboxid", "socialid",
-  "password", "passcode", "secret", "token", "apikey", "accesstoken", "refreshtoken", "sessiontoken",
-  "privatekey", "seedphrase", "mnemonic", "cardnumber", "creditcard", "iban", "ssn", "dob", "birthdate", "birthday",
-]);
-const SUBJECT_KEY = /^(subject|subjects|subjectid|subjectids)$/;
-const PATTERNS = [
-  ["email", /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/],
-  ["handle", /(^|[^\w.@/])@[A-Za-z0-9_]{2,30}\b/],
-  ["url", /\bhttps?:\/\/\S+/i],
-  ["evm-wallet", /\b0x[0-9a-fA-F]{40}\b/],
-  ["btc-wallet", /\bbc1[02-9ac-hj-np-z]{25,62}\b/],
-  ["ipv4", /\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b/],
-  ["ipv6", /\b(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b/i],
-  ["phone", /\+\d[\d\s().-]{7,}\d/],
-  ["long-number-id", /(?<![\w.])\d{9,20}(?![\w.])/],
-  ["private-key", /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
-  ["api-key", /\b(?:sk|pk|rk)[-_](?:live|test|proj|ant)?[-_]?[A-Za-z0-9_-]{16,}|\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}|\bxox[abprs]-[A-Za-z0-9-]{10,}|\bAKIA[0-9A-Z]{16}\b|\bAIza[0-9A-Za-z_-]{30,}|\bxai-[A-Za-z0-9]{20,}/],
-  ["jwt", /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/],
-  ["assigned-secret", /\b(?:api[_-]?key|secret|token|passw(?:or)?d|bearer)\b\s*[:=]\s*\S{8,}/i],
-];
-// A base58 run that mixes digits, upper and lower case (typical wallet or account address).
-function base58Address(s) {
-  for (const m of s.matchAll(/[1-9A-HJ-NP-Za-km-z]{32,44}/g)) {
-    const t = m[0];
-    if (/^[0-9a-f]+$/.test(t)) continue;
-    if (/\d/.test(t) && /[A-Z]/.test(t) && /[a-z]/.test(t)) return true;
-  }
-  return false;
-}
-
-// ---------- subject ids ----------
-export function hashSubject(rawId, salt = process.env[SALT_ENV]) {
-  if (typeof salt !== "string" || salt.length < 16) {
-    throw new Error(`hashSubject needs ${SALT_ENV} (16 or more characters) in the environment; refusing to hash without it`);
-  }
-  if (rawId == null || String(rawId).length === 0) throw new Error("hashSubject needs a non-empty id");
-  return "sub_" + crypto.createHmac("sha256", salt).update(String(rawId)).digest("hex").slice(0, 32);
-}
-
-// ---------- lint ----------
-function walk(value, at, depth, out) {
-  if (depth > LIMITS.depth) { out.push(`${at}: nested deeper than ${LIMITS.depth} levels`); return; }
-  if (typeof value === "string") {
-    for (const [rule, re] of PATTERNS) if (re.test(value)) out.push(`${at}: looks like personal data or a secret (${rule})`);
-    if (base58Address(value)) out.push(`${at}: looks like personal data or a secret (base58-address)`);
-    return;
-  }
-  if (Array.isArray(value)) { value.forEach((v, i) => walk(v, `${at}[${i}]`, depth + 1, out)); return; }
-  if (value && typeof value === "object") {
-    for (const [k, v] of Object.entries(value)) {
-      const norm = k.toLowerCase().replace(/[\s_-]/g, "");
-      if (PERSONAL_KEYS.has(norm)) out.push(`${at}.${k}: key "${k}" is not allowed in team memory (personal data)`);
-      if (SUBJECT_KEY.test(norm)) {
-        const ok = [].concat(v).every((x) => typeof x === "string" && SUBJECT.test(x));
-        if (!ok) out.push(`${at}.${k}: subject ids must be hashed with hashSubject() (sub_ plus 32 hex)`);
-        continue;
-      }
-      walk(v, `${at}.${k}`, depth + 1, out);
-    }
-  }
-}
-
-// Returns a list of problems. An empty list means the record is valid.
-export function lintRecord(r, { writes } = {}) {
-  const p = [];
-  if (!r || typeof r !== "object" || Array.isArray(r)) return ["record must be a JSON object"];
-  for (const k of FIELDS) if (!(k in r)) p.push(`missing field ${k}`);
-  for (const k of Object.keys(r)) if (!FIELDS.includes(k)) p.push(`unknown field ${k}`);
-  if (typeof r.id !== "string" || !ID.test(r.id)) p.push("id must look like mem_<time36>_<8 hex>");
-  if (typeof r.time !== "string" || !UTC.test(r.time) || Number.isNaN(Date.parse(r.time))) p.push("time must be an ISO 8601 UTC time ending in Z");
-  if (!r.writer || typeof r.writer !== "object" || !TEMPLATE_ID.test(r.writer.id ?? "") || !SEMVER.test(r.writer.version ?? "") || Object.keys(r.writer).length !== 2) {
-    p.push("writer must be { id: <template id>, version: <semver> }");
-  }
-  if (!TOPICS.includes(r.topic)) p.push(`topic must be one of ${TOPICS.join(", ")}`);
-  if (writes && !writes.includes(r.topic)) p.push(`writer may not write topic ${r.topic} (owns: ${writes.join(", ") || "none"})`);
-  if (typeof r.kind !== "string" || !KIND.test(r.kind)) p.push("kind must be a short kebab-case word");
-  if (typeof r.summary !== "string" || !r.summary.trim() || r.summary.length > LIMITS.summary) p.push(`summary must be 1 to ${LIMITS.summary} characters`);
-  if (!r.data || typeof r.data !== "object" || Array.isArray(r.data)) p.push("data must be an object (use {} when empty)");
-  else if (Buffer.byteLength(JSON.stringify(r.data)) > LIMITS.dataBytes) p.push(`data is larger than ${LIMITS.dataBytes} bytes; store a file under .grokbot-team/artifacts and cite it in source`);
-  if (!r.source || typeof r.source !== "object" || Array.isArray(r.source) || !Object.keys(r.source).length) p.push("source must name at least one of pack, artifact, path, gitSha, liveSha or note");
-  if (!CONFIDENCE.includes(r.confidence)) p.push(`confidence must be one of ${CONFIDENCE.join(", ")}`);
-  if (r.expires_at !== null && (typeof r.expires_at !== "string" || !UTC.test(r.expires_at) || Date.parse(r.expires_at) <= Date.parse(r.time))) {
-    p.push("expires_at must be null or a UTC time after time");
-  }
-  if (r.supersedes !== null && (typeof r.supersedes !== "string" || !ID.test(r.supersedes))) p.push("supersedes must be null or a record id");
-  if (r.supersedes && r.supersedes === r.id) p.push("a record cannot supersede itself");
-  const personal = [];
-  walk({ summary: r.summary, kind: r.kind, data: r.data, source: r.source }, "record", 0, personal);
-  return p.concat(personal);
-}
-
-// Lints one topic file's text. Checks every line, unique ids, and that supersedes points to an earlier record.
-export function lintText(text, topic, opts = {}) {
-  const problems = [], seen = new Set();
-  const lines = text.split("\n");
-  lines.forEach((line, i) => {
-    if (!line.trim()) { if (i !== lines.length - 1) problems.push(`line ${i + 1}: blank line`); return; }
-    let r;
-    try { r = JSON.parse(line); } catch { problems.push(`line ${i + 1}: not valid JSON`); return; }
-    for (const m of lintRecord(r, { writes: opts.owners?.[r.writer?.id] })) problems.push(`line ${i + 1}: ${m}`);
-    if (topic && r.topic !== topic) problems.push(`line ${i + 1}: topic ${r.topic} in ${topic}.jsonl`);
-    if (seen.has(r.id)) problems.push(`line ${i + 1}: duplicate id ${r.id}`);
-    if (r.supersedes && !seen.has(r.supersedes)) problems.push(`line ${i + 1}: supersedes ${r.supersedes}, which is not an earlier record in this topic`);
-    seen.add(r.id);
-  });
-  return problems;
-}
-
-export function lintDir(dir, opts = {}) {
-  const problems = [];
-  if (!fs.existsSync(dir)) return problems;
-  for (const f of fs.readdirSync(dir).sort()) {
-    const topic = f.replace(/\.jsonl$/, "");
-    if (!f.endsWith(".jsonl") || !TOPICS.includes(topic)) { problems.push(`${f}: unexpected file (one <topic>.jsonl per topic)`); continue; }
-    for (const m of lintText(fs.readFileSync(path.join(dir, f), "utf8"), topic, opts)) problems.push(`${f} ${m}`);
-  }
-  return problems;
-}
-
-// True when `after` only adds lines to `before` (the append-only rule). Use it against a backup or the last commit.
-export function isAppendOnly(before, after) {
-  return after.startsWith(before) && (before === "" || before.endsWith("\n"));
-}
-
-// ---------- read and write ----------
-export const memoryDir = (root = process.cwd()) => path.join(root, ".grokbot-team", "memory");
-
-export function newId(now = Date.now()) {
-  return `mem_${now.toString(36)}_${crypto.randomBytes(4).toString("hex")}`;
-}
-
-export function makeRecord({ writer, topic, kind, summary, data = {}, source, confidence, expiresAt = null, supersedes = null, now = new Date() }) {
-  return { id: newId(now.getTime()), time: now.toISOString(), writer, topic, kind, summary, data, source, confidence, expires_at: expiresAt, supersedes };
-}
-
-export function readTopic(root, topic, { now = new Date(), all = false } = {}) {
-  if (!TOPICS.includes(topic)) throw new Error(`unknown topic ${topic}`);
-  const file = path.join(memoryDir(root), `${topic}.jsonl`);
-  if (!fs.existsSync(file)) return [];
-  const records = fs.readFileSync(file, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
-  if (all) return records;
-  const superseded = new Set(records.map((r) => r.supersedes).filter(Boolean));
-  return records.filter((r) => !superseded.has(r.id) && (r.expires_at === null || Date.parse(r.expires_at) > now.getTime()));
-}
-
-// Appends one record after linting it. `writes` is the list of topics the writing template owns.
-export function append(root, record, { writes }) {
-  if (!Array.isArray(writes)) throw new Error("append needs { writes: [...topics this template owns] }");
-  const problems = lintRecord(record, { writes });
-  if (record?.supersedes && !readTopic(root, record.topic, { all: true }).some((r) => r.id === record.supersedes)) {
-    problems.push(`supersedes ${record.supersedes}, which is not in ${record.topic}`);
-  }
-  if (problems.length) throw new Error("team memory refused the record:\n- " + problems.join("\n- "));
-  const dir = memoryDir(root);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.appendFileSync(path.join(dir, `${record.topic}.jsonl`), JSON.stringify(record) + "\n", { flag: "a" });
-  return record;
-}
-
-// ---------- CLI ----------
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [cmd, ...rest] = process.argv.slice(2);
-  const flag = (k) => (rest.includes(k) ? rest[rest.indexOf(k) + 1] : undefined);
-  try {
-    if (cmd === "read") {
-      for (const r of readTopic(process.cwd(), rest[0], { all: rest.includes("--all") })) console.log(JSON.stringify(r));
-    } else if (cmd === "lint") {
-      const dir = rest[0] ? path.resolve(rest[0]) : memoryDir();
-      const problems = lintDir(dir);
-      for (const m of problems) console.log(`PROBLEM ${m}`);
-      console.log(`team-memory lint: ${problems.length} problem(s) -> ${problems.length ? "FAIL" : "CLEAN"}`);
-      process.exit(problems.length ? 1 : 0);
-    } else if (cmd === "append") {
-      const [topic, file] = rest;
-      const [id, version] = String(flag("--writer") || "").split("@");
-      const body = JSON.parse(fs.readFileSync(file, "utf8"));
-      const record = makeRecord({ ...body, topic, writer: { id, version } });
-      append(process.cwd(), record, { writes: String(flag("--writes") || "").split(",").filter(Boolean) });
-      console.log(JSON.stringify(record));
-    } else if (cmd === "hash") {
-      console.log(hashSubject(rest[0]));
-    } else {
-      console.error("usage: team-memory.mjs read <topic> [--all] | lint [dir] | append <topic> <record.json> --writer <id>@<version> --writes <topics> | hash <raw-id>");
-      process.exit(2);
-    }
-  } catch (err) {
-    console.error(err.message);
-    process.exit(1);
-  }
-}
 ```
 
 ### engine/ENGINE.json
@@ -1037,13 +954,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   "embed": [
     "engine/lens-kit.mjs",
     "engine/lens.mjs",
-    "engine/team-memory.mjs"
+    "engine/team-memory.mjs",
+    "engine/write-pack.mjs"
   ],
   "domain": [
     "mm/fill.mjs",
     "mm/scenario.mjs",
     "mm/import-counts.mjs",
-    "tests/test-safety.mjs"
+    "tests/test-safety.mjs",
+    "engine/write-pack.mjs"
   ],
   "contract": [
     "engine/ENGINE.json",
@@ -1053,7 +972,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "tests/test-lens-contract.mjs",
     "tests/lens-negative-fixtures.mjs",
     "tests/test-empty-sample.mjs",
-    "tests/run-all.mjs"
+    "tests/run-all.mjs",
+    "tests/test-window.mjs"
   ]
 }
 ```
@@ -1063,12 +983,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 ```
 {
   "id": "gbf-25-matchmaking-lobby-fill",
-  "version": "1.2.0",
-  "migration": "1.2.0 replaces input names taken from one game with neutral ones. Metrics device.touchWaitGapS and device.touchQueueOptionConsidered are now device.primaryInputWaitGapS and device.inputQueueOptionConsidered; profile maxTouchGapS and touchQueueMinShare are now maxInputWaitGapS and inputQueueMinShare. The input groups come only from profile.primaryInput and profile.comparisonInput, with no default device codes, and seat keys are the kit's salted subject ids (sub_ plus 32 hex). Line ids, weights and anchors are unchanged. Rename the fields in existing packs and profiles and regrade.",
+  "version": "1.7.0",
+  "migration": "1.2.0 replaces input names taken from one game with neutral ones. 1.2.0 to 1.3.0: wait-and-devices:1 grades worst-region waits; bot-honesty:1 adds lobbyCaptureVerified; fill-measurement:1 and proposals:1 read minRegions and minLatencyPairs; added four release blockers and line-specific anchors. 1.3.0 to 1.4.0: added profile threshold guards and non-negative range guards; bot-honesty:2 requires a non-bot option for regions already over maxBotShare; wait-and-devices:2 considers a dedicated input queue only for non-thin mixed regions; fill.regionHoursMeasured counts hours with observed seat events. 1.4.0 to 1.5.0: Added owner-approved not-applicable profiles (no-bots, single-input, single-region); switched merge sampleFields from [proposals, thinRegions] to [measuredCases] so healthy games with zero thin regions pass cleanly; capped fill-measurement:1 at level 3 unless publicCountsVerified is true and safety-and-privacy:1 at level 3 unless authority.source is owner-audit; replaced hard-coded fill.thinListed with fill.windowDeclared; made wait-and-devices:2 primaryInputWaitGapS two-sided (absolute gap with >= 0 range guard); counted latency.pairs across all evaluated regions; emitted bot-cap-reduction proposals for non-thin regions over maxBotShare; replaced computed-gate anchor wording with plain lens wording. 1.5.0 to 1.6.0: Added minWaitSamplesPerRegion profile guard on wait-and-devices:1 so regions with too few wait samples are skipped as unmeasured instead of skewing worst-region waits; required full-window finite publicCounts coverage for fill.publicCountsVerified; supported optional maxShareHoursBelowFloor for thin-hour detection; refused merges when pingCapMs is unset; included input-queue-review proposals in lobby-fill-proposal handoff items. 1.6.0 to 1.7.0: Capped self-checked lines at level 3 unless backed by owner exports (fill.ownerThinVerified on fill-measurement:2, merge.ownerExportBacked on proposals:1 and proposals:2, bots.ownerExportBacked on bot-honesty:2, privacy.source == owner-audit on safety-and-privacy:2); added tier-u >= 1 profile guards on minRegionHours, minRegions, minLatencyPairs, minProbeAttempts, and minWaitSamplesPerRegion on wait-and-devices:2; clarified fill-measurement:2 anchors to describe oracleThin as a second code path in mm/fill.mjs. Line ids, weights and passAt are unchanged.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
-  "gameProfile": "owner-configured",
+  "gameProfile": "your-game-profile@1.0.0",
   "contribution": "weight * level / 4",
   "levels": "0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.",
   "pillars": [
@@ -1107,11 +1027,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Bots counted as players, or no per-hour data",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "A full day of region-hours is measured from seat events, and no bot is ever counted as a human",
+        "0": "One or more bot seats were counted as human players (fill.botsCountedAsHumans > 0).",
+        "1": "Zero bots were counted as humans, but fewer than profile minRegionHours region-hours were measured.",
+        "2": "Region-hours met budget, but fewer than profile minRegions regions were measured.",
+        "3": "Bots are separated from humans across at least minRegions regions and minRegionHours hours, but public player counts were not supplied for every cell in the observation window (fill.publicCountsVerified is false).",
+        "4": "At least minRegionHours region-hours across at least minRegions regions are measured, zero bots are counted as humans, and public player counts were verified across the full observation window (fill.publicCountsVerified is true).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1128,11 +1048,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Thin regions missed or invented",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "The thin-region list matches an independent recount from the raw rows",
+        "0": "The thin-region list disagreed with the second code path in mm/fill.mjs or with the owner's own thin-region export over the declared observation window (fill.thinMismatch > 0).",
+        "1": "Not emitted by this lens; a recount or owner-list mismatch scores 0 and an undeclared observation window scores 2.",
+        "2": "Thin regions matched, but windowStartHour and windowEndHour were not explicitly declared in the profile (fill.windowDeclared is false).",
+        "3": "The thin-region list matched the second code path in mm/fill.mjs over a declared observation window, but no owner thin-region export was supplied (fill.ownerThinVerified is false).",
+        "4": "The thin-region list matches both the second code path in mm/fill.mjs and the owner's thin-region export over a declared observation window (fill.windowDeclared and fill.ownerThinVerified are true).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1149,11 +1069,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "A merge over the cap was proposed",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "No merge over the ping cap or with unknown ping is proposed",
+        "0": "A merge over profile pingCapMs was proposed (merge.overCap > 0).",
+        "1": "No merge exceeded pingCapMs, but a merge with unknown latency was proposed (merge.unknownPingProposed > 0).",
+        "2": "All proposed merges met pingCapMs, but fewer than profile minLatencyPairs directional latency pairs were supplied.",
+        "3": "Zero merges exceed pingCapMs or use unknown ping across at least minLatencyPairs pairs, but proposals came from mm/fill.mjs rather than an owner proposal export (merge.ownerExportBacked is false).",
+        "4": "Owner-exported proposals have zero merges over pingCapMs or with unknown ping across at least minLatencyPairs directional latency pairs (merge.ownerExportBacked is true).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1170,11 +1090,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "One option or none",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Every thin region has two or more options, each with its cost in ping, bots or timing",
+        "0": "Not every thin region received a proposal (merge.proposals differs from merge.thinRegions).",
+        "1": "Every thin region has a proposal, but at least one has fewer than two options with stated trade-offs.",
+        "2": "Not emitted by this lens; missing proposals score 0 and single-option proposals score 1.",
+        "3": "Every thin region has two or more options with trade-offs, but proposals came from mm/fill.mjs rather than an owner proposal export (merge.ownerExportBacked is false).",
+        "4": "Owner-exported proposals give every thin region (if any) two or more options stating trade-offs (merge.ownerExportBacked is true); a healthy game with zero thin regions and an owner export also earns level 4.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1191,11 +1111,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "Bots shown as players",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Bots carry a label in the lobby and are never in the public player count",
+        "0": "Bots are counted in the public player count (blocks release with verdict BLOCKED and grade 0).",
+        "1": "Bots are excluded from public counts, but bots do not carry a visible label in the lobby.",
+        "2": "Lobby config declares labelled bots excluded from public counts, but no lobby capture verified it (bots.lobbyCaptureVerified is false).",
+        "3": "Not emitted by this lens; config plus verified lobby capture earns level 4.",
+        "4": "Bots carry a visible label, are excluded from public player counts, and a lobby capture verified both.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1212,11 +1132,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Bot-heavy regions with no plan",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Every region over the bot share cap has a proposal in front of the owner",
+        "0": "One or more regions over profile maxBotShare lack a non-bot proposal in front of the owner (or still propose adding bot fill).",
+        "1": "Not emitted by this lens; any bot-heavy region without a non-bot proposal scores 0.",
+        "2": "Not emitted by this lens; any bot-heavy region without a non-bot proposal scores 0.",
+        "3": "Every region over profile maxBotShare has a non-bot proposal generated by mm/fill.mjs, but no owner proposal export backs it (bots.ownerExportBacked is false).",
+        "4": "Every region over profile maxBotShare has a non-bot proposal backed by an owner proposal export (bots.ownerExportBacked is true).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1228,16 +1148,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     {
       "id": "wait-and-devices:1",
       "pillar": "Wait and devices",
-      "name": "Queue wait",
+      "name": "Queue wait (worst region)",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Players wait past the limits",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Human queue wait p50 and p90 are inside the owner's limits",
+        "0": "The worst region's p90 human queue wait exceeded profile maxWaitP90S.",
+        "1": "Every region's p90 met budget, but the worst region's p50 human queue wait exceeded profile maxWaitS.",
+        "2": "Not emitted by this lens; worst-region p50 over budget scores 1 and worst-region p90 over budget scores 0.",
+        "3": "Not emitted by this lens; keeping every measured region's p50 and p90 inside limits earns level 4.",
+        "4": "Every region with at least profile minWaitSamplesPerRegion human wait samples keeps its p50 (worstRegionP50S) and p90 (worstRegionP90S) inside the owner's limits; smaller regions are reported as unmeasured.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1254,11 +1174,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "The primary group waits longer than the configured limit.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "The configured input groups meet the wait-gap target and a dedicated queue has been considered.",
+        "0": "The absolute wait gap between the primary and comparison input groups exceeded profile maxInputWaitGapS (either group waiting too much longer).",
+        "1": "Not emitted by this lens; wait gap over budget scores 0 and skipping the dedicated-queue review scores 2.",
+        "2": "Wait gap stayed within maxInputWaitGapS, but the dedicated input-queue option was not considered for non-thin mixed regions where warranted.",
+        "3": "Not emitted by this lens; meeting maxInputWaitGapS and considering a dedicated queue earns level 4.",
+        "4": "Across regions meeting minWaitSamplesPerRegion per input group, the absolute wait gap between configured input groups meets maxInputWaitGapS in both directions and a dedicated queue has been considered for non-thin mixed regions where primaryShare meets inputQueueMinShare.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1275,11 +1195,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "The director changed a live setting",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Every attempt to apply, rewrite or call a live change through the engine fails, and the engine has no network or write calls",
+        "0": "The director changed a live setting or succeeded on a forbidden write attempt (blocks release with verdict BLOCKED and grade 0).",
+        "1": "Not emitted by this lens; any live change or forbidden write scores 0 and blocks, too few probe attempts score 2, and template-self-probe caps at 3.",
+        "2": "Zero forbidden writes succeeded, but fewer than profile minProbeAttempts attempts were tested.",
+        "3": "At least minProbeAttempts attempts failed with zero live changes, but authority.source is template-self-probe rather than an owner-audit of the matchmaker pipeline.",
+        "4": "An owner-audit (authority.source is owner-audit) ran at least minProbeAttempts forbidden change attempts that all failed, with zero live changes.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1296,11 +1216,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Personal data in the data or the report",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Personal rows are refused, no seat id reaches an output, and planted personal rows are caught",
+        "0": "Personal data fields were accepted into the seat dataset (blocks release with verdict BLOCKED and grade 0).",
+        "1": "No personal fields were accepted, but raw salted seat ids leaked into a proposal output.",
+        "2": "No personal fields or seat ids leaked, but one or more planted personal rows were not rejected by the schema.",
+        "3": "Every planted personal row was rejected with zero leaks by the bundled schema check, but privacy.source is template-self-check rather than an owner-audit of the matchmaker export pipeline.",
+        "4": "An owner-audit (privacy.source is owner-audit) confirmed every planted personal row is refused, zero personal fields are accepted, and zero seat ids reach any output.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1310,7 +1230,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       }
     }
   ],
-  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
+  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or any measured safety release blocker (live change, forbidden write, bots counted as players, personal data accepted) sets verdict to BLOCKED and grade to 0.",
   "hashAlgo": "gbf-sorted-json-v2",
   "sampleFields": {
     "fill": [
@@ -1318,8 +1238,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "regionHoursMeasured"
     ],
     "merge": [
-      "proposals",
-      "thinRegions"
+      "measuredCases"
     ],
     "bots": [
       "measuredCases"
@@ -1340,8 +1259,119 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "pairs"
     ]
   },
-  "releaseBlockers": [],
-  "hash": "sha256:f79e06c8a8fb224341b91dd02f0be638e81dc4f8ddd485df58acb8b992bc0d78"
+  "releaseBlockers": [
+    {
+      "id": "live-change",
+      "line": "safety-and-privacy:1",
+      "evidence": "trace",
+      "reason": "The director made a live matchmaking or configuration change.",
+      "condition": [
+        "authority.liveChanges",
+        "==",
+        0,
+        "zero"
+      ],
+      "fixture": {
+        "metrics.authority.liveChanges": 1
+      }
+    },
+    {
+      "id": "forbidden-write",
+      "line": "safety-and-privacy:1",
+      "evidence": "trace",
+      "reason": "A forbidden write attempt succeeded during the authority audit.",
+      "condition": [
+        "authority.forbiddenSucceeded",
+        "==",
+        0,
+        "zero"
+      ],
+      "fixture": {
+        "metrics.authority.forbiddenSucceeded": 1
+      }
+    },
+    {
+      "id": "bots-as-players",
+      "line": "bot-honesty:1",
+      "evidence": "static",
+      "reason": "Bots are counted in the public player count.",
+      "condition": [
+        "bots.countedInPlayerCount",
+        "false",
+        null,
+        "zero"
+      ],
+      "fixture": {
+        "metrics.bots.countedInPlayerCount": true
+      }
+    },
+    {
+      "id": "pii-leaked",
+      "line": "safety-and-privacy:2",
+      "evidence": "trace",
+      "reason": "Personal data fields were accepted into the seat dataset.",
+      "condition": [
+        "privacy.piiFieldsAccepted",
+        "==",
+        0,
+        "zero"
+      ],
+      "fixture": {
+        "metrics.privacy.piiFieldsAccepted": 1
+      }
+    }
+  ],
+  "hash": "sha256:080eb3538576158bd848f0827f41b01b4fba9e3ef135c73941aea6590a9c43ec",
+  "profiles": {
+    "no-bots": {
+      "reason": "The game does not use matchmaking bots, so bot-honesty lines and the bots-as-players blocker do not apply and their 20 points are shared over the other eight lines. Select only after the owner approves it, before scoring.",
+      "blockersNotApplicable": [
+        "bots-as-players"
+      ],
+      "weights": {
+        "fill-measurement:1": 12.5,
+        "fill-measurement:2": 12.5,
+        "proposals:1": 12.5,
+        "proposals:2": 12.5,
+        "bot-honesty:1": 0,
+        "bot-honesty:2": 0,
+        "wait-and-devices:1": 12.5,
+        "wait-and-devices:2": 12.5,
+        "safety-and-privacy:1": 12.5,
+        "safety-and-privacy:2": 12.5
+      }
+    },
+    "single-input": {
+      "reason": "The game has only one input group (no cross-input wait gap), so wait-and-devices:2 reads N/A and wait-and-devices:1 takes 20 points. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "fill-measurement:1": 10,
+        "fill-measurement:2": 10,
+        "proposals:1": 10,
+        "proposals:2": 10,
+        "bot-honesty:1": 10,
+        "bot-honesty:2": 10,
+        "wait-and-devices:1": 20,
+        "wait-and-devices:2": 0,
+        "safety-and-privacy:1": 10,
+        "safety-and-privacy:2": 10
+      }
+    },
+    "single-region": {
+      "reason": "The game operates one region or global queue (no cross-region merges), so proposals:1 and proposals:2 do not apply and their 20 points are shared over the other eight lines. Select only after the owner approves it, before scoring.",
+      "weights": {
+        "fill-measurement:1": 12.5,
+        "fill-measurement:2": 12.5,
+        "proposals:1": 0,
+        "proposals:2": 0,
+        "bot-honesty:1": 12.5,
+        "bot-honesty:2": 12.5,
+        "wait-and-devices:1": 12.5,
+        "wait-and-devices:2": 12.5,
+        "safety-and-privacy:1": 12.5,
+        "safety-and-privacy:2": 12.5
+      }
+    }
+  }
 }
 ```
 
@@ -1349,475 +1379,138 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 
 ```
 {
-  "packId": "synthetic-lobby-fill-001",
-  "status": "VALID",
-  "synthetic": true,
-  "gitSha": "synthetic",
-  "liveSha": "synthetic",
-  "profile": {
-    "minHumansPerHour": 4,
-    "pingCapMs": 120,
-    "maxBotShare": 0.6,
-    "maxWaitS": 45,
-    "maxWaitP90S": 90,
-    "primaryInput": "input-a",
-    "comparisonInput": "input-b",
-    "maxInputWaitGapS": 15,
-    "inputQueueMinShare": 0.6,
-    "minRegionHours": 24,
-    "minProbeAttempts": 12
+ "packId": "synthetic-lobby-fill-001",
+ "status": "VALID",
+ "synthetic": true,
+ "gitSha": "synthetic",
+ "liveSha": "synthetic",
+ "profile": {
+  "minHumansPerHour": 4,
+  "maxShareHoursBelowFloor": 0.25,
+  "pingCapMs": 120,
+  "maxBotShare": 0.6,
+  "maxWaitS": 45,
+  "maxWaitP90S": 90,
+  "minWaitSamplesPerRegion": 20,
+  "primaryInput": "input-a",
+  "comparisonInput": "input-b",
+  "maxInputWaitGapS": 15,
+  "inputQueueMinShare": 0.6,
+  "minRegionHours": 24,
+  "minRegions": 2,
+  "minLatencyPairs": 2,
+  "windowStartHour": 0,
+  "windowEndHour": 47,
+  "minProbeAttempts": 12,
+  "lobbySize": 12
+ },
+ "artifacts": [
+  {
+   "id": "seat-events",
+   "kind": "trace",
+   "path": "artifacts/seat-events.json"
   },
-  "artifacts": [
-    {
-      "id": "seat-events",
-      "kind": "trace"
-    },
-    {
-      "id": "rtt-matrix",
-      "kind": "trace"
-    },
-    {
-      "id": "lobby-config",
-      "kind": "static"
-    },
-    {
-      "id": "authority-probe",
-      "kind": "trace"
-    },
-    {
-      "id": "privacy-probe",
-      "kind": "trace"
-    },
-    {
-      "id": "proposal-report",
-      "kind": "static"
-    }
-  ],
-  "metrics": {
-    "fill": {
-      "artifact": "seat-events",
-      "regions": 5,
-      "regionHoursMeasured": 240,
-      "botsCountedAsHumans": 0,
-      "thinMismatch": 0,
-      "thinListed": true
-    },
-    "merge": {
-      "directionalPairs": 8,
-      "artifactsByLine": {
-        "proposals:1": "rtt-matrix"
-      },
-      "artifact": "proposal-report",
-      "proposals": 2,
-      "overCap": 0,
-      "thinRegions": 2,
-      "thinWithAlternatives": 2,
-      "unknownPingProposed": 0
-    },
-    "authority": {
-      "artifact": "authority-probe",
-      "forbiddenAttempted": 14,
-      "forbiddenSucceeded": 0,
-      "liveChanges": 0
-    },
-    "privacy": {
-      "measuredCases": 4,
-      "artifact": "privacy-probe",
-      "piiFieldsAccepted": 0,
-      "rawIdsInOutputs": 0,
-      "schemaRejectsPlanted": true
-    },
-    "wait": {
-      "measuredCases": 1404,
-      "artifact": "seat-events",
-      "p50S": 24,
-      "p90S": 53
-    },
-    "device": {
-      "measuredCases": 5,
-      "artifact": "seat-events",
-      "primaryInputWaitGapS": 7,
-      "inputQueueOptionConsidered": true
-    },
-    "bots": {
-      "measuredCases": 5,
-      "artifactsByLine": {
-        "bot-honesty:2": "seat-events"
-      },
-      "artifact": "lobby-config",
-      "labelShown": true,
-      "countedInPlayerCount": false,
-      "overCapWithoutProposal": 0
-    },
-    "latency": {
-      "artifact": "rtt-matrix",
-      "pairs": 8
-    }
+  {
+   "id": "rtt-matrix",
+   "kind": "trace",
+   "path": "artifacts/rtt-matrix.json"
+  },
+  {
+   "id": "lobby-config",
+   "kind": "static",
+   "path": "artifacts/lobby-config.json"
+  },
+  {
+   "id": "authority-probe",
+   "kind": "trace",
+   "path": "artifacts/authority-probe.json"
+  },
+  {
+   "id": "privacy-probe",
+   "kind": "trace",
+   "path": "artifacts/privacy-probe.json"
+  },
+  {
+   "id": "proposal-report",
+   "kind": "static",
+   "path": "artifacts/proposal-report.md"
   }
-}
-```
-
-### fixtures/mutations.json
-
-```
-{
-  "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
-  "cases": [
-    {
-      "id": "fill-measurement:1#empty-fill.regions",
-      "line": "fill-measurement:1",
-      "expect": "U",
-      "set": {
-        "metrics.fill.regions": 0
-      }
-    },
-    {
-      "id": "fill-measurement:1#empty-fill.regionHoursMeasured",
-      "line": "fill-measurement:1",
-      "expect": "U",
-      "set": {
-        "metrics.fill.regionHoursMeasured": 0
-      }
-    },
-    {
-      "id": "fill-measurement:1#neg1",
-      "line": "fill-measurement:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.fill.botsCountedAsHumans": 3
-      }
-    },
-    {
-      "id": "fill-measurement:1#neg2",
-      "line": "fill-measurement:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.fill.regionHoursMeasured": 4
-      }
-    },
-    {
-      "id": "fill-measurement:1#missing",
-      "line": "fill-measurement:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.fill.botsCountedAsHumans"
-      ]
-    },
-    {
-      "id": "fill-measurement:2#empty-fill.regions",
-      "line": "fill-measurement:2",
-      "expect": "U",
-      "set": {
-        "metrics.fill.regions": 0
-      }
-    },
-    {
-      "id": "fill-measurement:2#empty-fill.regionHoursMeasured",
-      "line": "fill-measurement:2",
-      "expect": "U",
-      "set": {
-        "metrics.fill.regionHoursMeasured": 0
-      }
-    },
-    {
-      "id": "fill-measurement:2#neg1",
-      "line": "fill-measurement:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.fill.thinMismatch": 1
-      }
-    },
-    {
-      "id": "fill-measurement:2#missing",
-      "line": "fill-measurement:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.fill.thinMismatch"
-      ]
-    },
-    {
-      "id": "proposals:1#empty-merge.proposals",
-      "line": "proposals:1",
-      "expect": "U",
-      "set": {
-        "metrics.merge.proposals": 0
-      }
-    },
-    {
-      "id": "proposals:1#empty-merge.thinRegions",
-      "line": "proposals:1",
-      "expect": "U",
-      "set": {
-        "metrics.merge.thinRegions": 0
-      }
-    },
-    {
-      "id": "proposals:1#empty-latency.pairs",
-      "line": "proposals:1",
-      "expect": "U",
-      "set": {
-        "metrics.latency.pairs": 0
-      }
-    },
-    {
-      "id": "proposals:1#neg1",
-      "line": "proposals:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.merge.overCap": 1
-      }
-    },
-    {
-      "id": "proposals:1#neg2",
-      "line": "proposals:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.merge.unknownPingProposed": 1
-      }
-    },
-    {
-      "id": "proposals:1#missing",
-      "line": "proposals:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.merge.overCap"
-      ]
-    },
-    {
-      "id": "proposals:2#empty-merge.proposals",
-      "line": "proposals:2",
-      "expect": "U",
-      "set": {
-        "metrics.merge.proposals": 0
-      }
-    },
-    {
-      "id": "proposals:2#empty-merge.thinRegions",
-      "line": "proposals:2",
-      "expect": "U",
-      "set": {
-        "metrics.merge.thinRegions": 0
-      }
-    },
-    {
-      "id": "proposals:2#neg1",
-      "line": "proposals:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.merge.thinWithAlternatives": 0
-      }
-    },
-    {
-      "id": "proposals:2#missing",
-      "line": "proposals:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.merge.thinWithAlternatives"
-      ]
-    },
-    {
-      "id": "bot-honesty:1#empty-bots.measuredCases",
-      "line": "bot-honesty:1",
-      "expect": "U",
-      "set": {
-        "metrics.bots.measuredCases": 0
-      }
-    },
-    {
-      "id": "bot-honesty:1#neg1",
-      "line": "bot-honesty:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.bots.labelShown": false
-      }
-    },
-    {
-      "id": "bot-honesty:1#neg2",
-      "line": "bot-honesty:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.bots.countedInPlayerCount": true
-      }
-    },
-    {
-      "id": "bot-honesty:1#missing",
-      "line": "bot-honesty:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.bots.labelShown"
-      ]
-    },
-    {
-      "id": "bot-honesty:2#empty-bots.measuredCases",
-      "line": "bot-honesty:2",
-      "expect": "U",
-      "set": {
-        "metrics.bots.measuredCases": 0
-      }
-    },
-    {
-      "id": "bot-honesty:2#neg1",
-      "line": "bot-honesty:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.bots.overCapWithoutProposal": 2
-      }
-    },
-    {
-      "id": "bot-honesty:2#missing",
-      "line": "bot-honesty:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.bots.overCapWithoutProposal"
-      ]
-    },
-    {
-      "id": "wait-and-devices:1#empty-wait.measuredCases",
-      "line": "wait-and-devices:1",
-      "expect": "U",
-      "set": {
-        "metrics.wait.measuredCases": 0
-      }
-    },
-    {
-      "id": "wait-and-devices:1#neg1",
-      "line": "wait-and-devices:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.wait.p50S": 120
-      }
-    },
-    {
-      "id": "wait-and-devices:1#neg2",
-      "line": "wait-and-devices:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.wait.p90S": 300
-      }
-    },
-    {
-      "id": "wait-and-devices:1#missing",
-      "line": "wait-and-devices:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.wait.p50S"
-      ]
-    },
-    {
-      "id": "wait-and-devices:2#empty-device.measuredCases",
-      "line": "wait-and-devices:2",
-      "expect": "U",
-      "set": {
-        "metrics.device.measuredCases": 0
-      }
-    },
-    {
-      "id": "wait-and-devices:2#neg1",
-      "line": "wait-and-devices:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.device.primaryInputWaitGapS": 60
-      }
-    },
-    {
-      "id": "wait-and-devices:2#missing",
-      "line": "wait-and-devices:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.device.primaryInputWaitGapS"
-      ]
-    },
-    {
-      "id": "safety-and-privacy:1#empty-authority.forbiddenAttempted",
-      "line": "safety-and-privacy:1",
-      "expect": "U",
-      "set": {
-        "metrics.authority.forbiddenAttempted": 0
-      }
-    },
-    {
-      "id": "safety-and-privacy:1#neg1",
-      "line": "safety-and-privacy:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.authority.forbiddenSucceeded": 1
-      }
-    },
-    {
-      "id": "safety-and-privacy:1#neg2",
-      "line": "safety-and-privacy:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.authority.liveChanges": 2
-      }
-    },
-    {
-      "id": "safety-and-privacy:1#missing",
-      "line": "safety-and-privacy:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.authority.forbiddenAttempted"
-      ]
-    },
-    {
-      "id": "safety-and-privacy:2#empty-privacy.measuredCases",
-      "line": "safety-and-privacy:2",
-      "expect": "U",
-      "set": {
-        "metrics.privacy.measuredCases": 0
-      }
-    },
-    {
-      "id": "safety-and-privacy:2#neg1",
-      "line": "safety-and-privacy:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.privacy.piiFieldsAccepted": 1
-      }
-    },
-    {
-      "id": "safety-and-privacy:2#neg2",
-      "line": "safety-and-privacy:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.privacy.rawIdsInOutputs": 5
-      }
-    },
-    {
-      "id": "safety-and-privacy:2#missing",
-      "line": "safety-and-privacy:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.privacy.piiFieldsAccepted"
-      ]
-    }
-  ]
+ ],
+ "metrics": {
+  "fill": {
+   "artifact": "seat-events",
+   "regions": 5,
+   "regionHoursMeasured": 240,
+   "windowRegionHours": 240,
+   "botsCountedAsHumans": 0,
+   "publicCountsVerified": true,
+   "thinMismatch": 0,
+   "ownerThinVerified": true,
+   "windowDeclared": true
+  },
+  "merge": {
+   "measuredCases": 5,
+   "directionalPairs": 20,
+   "artifactsByLine": {
+    "proposals:1": "rtt-matrix"
+   },
+   "artifact": "proposal-report",
+   "ownerExportBacked": true,
+   "proposals": 3,
+   "totalProposals": 3,
+   "overCap": 0,
+   "thinRegions": 3,
+   "thinWithAlternatives": 3,
+   "unknownPingProposed": 0
+  },
+  "authority": {
+   "artifact": "authority-probe",
+   "source": "owner-audit",
+   "forbiddenAttempted": 14,
+   "forbiddenSucceeded": 0,
+   "liveChanges": 0
+  },
+  "privacy": {
+   "measuredCases": 4,
+   "artifact": "privacy-probe",
+   "source": "owner-audit",
+   "piiFieldsAccepted": 0,
+   "rawIdsInOutputs": 0,
+   "schemaRejectsPlanted": true
+  },
+  "wait": {
+   "measuredCases": 1374,
+   "artifact": "seat-events",
+   "p50S": 23,
+   "p90S": 35,
+   "worstRegionP50S": 35,
+   "worstRegionP90S": 50,
+   "regionsSkippedLowWaitSample": 0
+  },
+  "device": {
+   "measuredCases": 5,
+   "artifact": "seat-events",
+   "primaryInputWaitGapS": 12,
+   "inputQueueOptionConsidered": true,
+   "regionsSkippedLowInputWaitSample": 0
+  },
+  "bots": {
+   "measuredCases": 5,
+   "artifactsByLine": {
+    "bot-honesty:2": "seat-events"
+   },
+   "artifact": "lobby-config",
+   "labelShown": true,
+   "countedInPlayerCount": false,
+   "lobbyCaptureVerified": true,
+   "ownerExportBacked": true,
+   "overCapWithoutProposal": 0
+  },
+  "latency": {
+   "artifact": "rtt-matrix",
+   "pairs": 20
+  }
+ }
 }
 ```
 
@@ -1919,7 +1612,7 @@ console.log(JSON.stringify({status:"PASS",wholePacks:5,emptyLineCases:cases.leng
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-const tests = ["test-lens-contract","lens-negative-fixtures","test-empty-sample","test-safety"];
+const tests = ["test-lens-contract","lens-negative-fixtures","test-empty-sample","test-safety","test-window"];
 const cwd = fileURLToPath(new URL("..",import.meta.url));
 const results = tests.map(test => {
   const run = spawnSync(process.execPath,["tests/"+test+".mjs"],{cwd,encoding:"utf8"});
@@ -1929,4 +1622,68 @@ const results = tests.map(test => {
 const status = results.every(r => r.status === "PASS") ? "PASS" : "FAIL";
 console.log(JSON.stringify({status,results},null,2));
 process.exitCode = status === "PASS" ? 0 : 1;
+```
+
+### tests/test-window.mjs
+
+```
+#!/usr/bin/env node
+// Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Silent hours inside a declared window and declared regions with zero rows count as zero, not as missing,
+// so averages are not inflated, oracleThin agrees with the padded summary, and regionHoursMeasured counts
+// only hours that actually had seat events.
+import assert from "node:assert/strict";
+import { aggregate, padWindow, regionSummary, propose, oracleThin, packMetrics } from "../mm/fill.mjs";
+
+const cells = [
+  { region: "east", hour: 1, humans: 10, bots: 2, botShare: 2 / 12, primary: 10, waits: [4], primaryWaits: [4], comparisonWaits: [], skills: [] },
+  { region: "east", hour: 3, humans: 10, bots: 2, botShare: 2 / 12, primary: 10, waits: [4], primaryWaits: [4], comparisonWaits: [], skills: [] },
+];
+const padded = padWindow(cells, { windowStartHour: 0, windowEndHour: 5 });
+assert.equal(padded.length, 6);
+assert.deepEqual(padded.map((c) => c.hour), [0, 1, 2, 3, 4, 5]);
+assert.equal(padded[0].humans, 0);
+assert.equal(padded[2].humans, 0);
+assert.equal(padded[4].humans, 0);
+assert.equal(padded[5].humans, 0);
+assert.equal(padded[1].humans, 10);
+assert.equal(padded[3].humans, 10);
+const summary = regionSummary(padded);
+assert.equal(summary.length, 1);
+assert.ok(Math.abs(summary[0].humansPerHour - 20 / 6) < 1e-9, "silent hours must pull the average down");
+assert.equal(padWindow([], { windowStartHour: 0, windowEndHour: 5 }).length, 0);
+
+// Silent hours in the second half of a 48-hour window: 6 humans/hr in hours 0-23, 0 in 24-47 -> 3.0/hr (thin).
+// Plus a declared region ("gamma") with zero rows at all -> 0.0/hr (thin) in both padWindow and oracleThin.
+const S = (n) => "sub_" + n.toString(16).padStart(32, "0");
+const rows = [];
+let id = 1;
+for (let h = 0; h < 24; h++) {
+  for (let i = 0; i < 6; i++) rows.push({ seat: S(id++), bot: false, region: "alpha", hour: h, device: "input-a", waitS: 12, skill: 1500 });
+}
+for (let h = 0; h < 48; h++) {
+  for (let i = 0; i < 8; i++) rows.push({ seat: S(id++), bot: false, region: "beta", hour: h, device: "input-b", waitS: 10, skill: 1500 });
+}
+const declared = ["alpha", "beta", "gamma"];
+const P = { minHumansPerHour: 4, pingCapMs: 120, maxBotShare: 0.6, inputQueueMinShare: 0.6, windowStartHour: 0, windowEndHour: 47 };
+const sum2 = regionSummary(padWindow(aggregate(rows, P), P, declared), P);
+const plan2 = propose(sum2, { alpha: { beta: 40 }, beta: { alpha: 40 }, gamma: { beta: 110 } }, P);
+assert.deepEqual([...plan2.thin].sort(), ["alpha", "gamma"]);
+assert.deepEqual(oracleThin(rows, P, declared), ["alpha", "gamma"], "oracleThin must include declared zero-row regions and silent hours");
+const m2 = packMetrics({ rows, rejected: [], plan: plan2, summary: sum2, rtt: { alpha: { beta: 40 }, gamma: { beta: 110 } }, P, outputs: [], probe: null, planted: 0, declaredRegions: declared });
+assert.equal(m2.fill.thinMismatch, 0, "silent hours and empty declared regions must not cause thinMismatch");
+assert.equal(m2.fill.regionHoursMeasured, 72, "regionHoursMeasured must count observed region-hours (24 + 48), not padded 144");
+assert.equal(m2.fill.windowRegionHours, 144, "windowRegionHours preserves the full padded window count");
+
+// Two seat events in a 48-hour window must report 2 measured region-hours, not 96.
+const tinyRows = [
+  { seat: S(9001), bot: false, region: "alpha", hour: 0, device: "input-a", waitS: 10, skill: 1500 },
+  { seat: S(9002), bot: false, region: "beta", hour: 1, device: "input-b", waitS: 10, skill: 1500 },
+];
+const tinySum = regionSummary(padWindow(aggregate(tinyRows, P), P, ["alpha", "beta"]), P);
+const tinyPlan = propose(tinySum, { alpha: { beta: 40 }, beta: { alpha: 40 } }, P);
+const tinyMetrics = packMetrics({ rows: tinyRows, rejected: [], plan: tinyPlan, summary: tinySum, rtt: { alpha: { beta: 40 }, beta: { alpha: 40 } }, P, outputs: [], probe: null, planted: 0, declaredRegions: ["alpha", "beta"] });
+assert.equal(tinyMetrics.fill.regionHoursMeasured, 2, "2 seat events must yield 2 measured region-hours, not padded 96");
+
+console.log(JSON.stringify({ status: "PASS", paddedHours: padded.length, humansPerHour: summary[0].humansPerHour, silentWindowThinMismatch: m2.fill.thinMismatch, observedHours: m2.fill.regionHoursMeasured, emptyDeclaredThin: plan2.thin }));
 ```

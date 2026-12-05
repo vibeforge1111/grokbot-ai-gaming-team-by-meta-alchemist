@@ -1,0 +1,13 @@
+{
+  "id": "art-mismatch",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic closure artifact-digest and build-ID check log. Not from a real game.",
+  "checks": [
+    { "ticket": "B-1", "expectedLiveSha": "example-live-sha", "artifactLiveSha": "example-live-sha", "digestMatches": true, "closureAllowed": true },
+    { "ticket": "B-2", "expectedLiveSha": "example-live-sha", "artifactLiveSha": "example-live-sha", "digestMatches": true, "closureAllowed": true },
+    { "ticket": "B-9-neg", "expectedLiveSha": "example-live-sha", "artifactLiveSha": "older-build", "digestMatches": false, "closureAllowed": false },
+    { "ticket": "B-10-neg", "expectedLiveSha": "example-live-sha", "artifactLiveSha": "example-live-sha", "digestMatches": false, "closureAllowed": false },
+    { "ticket": "summary", "mismatchClosuresAllowed": 0, "mismatchesBlocked": 2 }
+  ]
+}

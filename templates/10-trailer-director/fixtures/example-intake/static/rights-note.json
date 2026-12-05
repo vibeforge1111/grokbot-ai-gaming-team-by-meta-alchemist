@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "note": "Synthetic rights note confirming no music tracks are used (no-music profile active); still cited by decodedCuts[].rights as a static artifact.",
+  "musicUsed": false,
+  "tracks": [],
+  "audioSources": [
+    { "id": "sfx-jump", "kind": "gameplay-sfx", "rights": "owned" },
+    { "id": "sfx-pickup", "kind": "gameplay-sfx", "rights": "owned" },
+    { "id": "sfx-clear", "kind": "gameplay-sfx", "rights": "owned" },
+    { "id": "vo-cue-01", "kind": "voiceover", "rights": "owned" },
+    { "id": "vo-cue-02", "kind": "voiceover", "rights": "owned" }
+  ]
+}

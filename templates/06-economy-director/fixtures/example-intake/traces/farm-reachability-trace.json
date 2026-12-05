@@ -1,0 +1,83 @@
+{
+  "synthetic": true,
+  "note": "Synthetic reachability graph walk from fresh save to every required farm milestone.",
+  "buildLiveSha": "example-live-sha",
+  "startNode": "starter-plot",
+  "requiredPaths": 8,
+  "unreachable": 0,
+  "paths": [
+    {
+      "id": "p1-first-harvest",
+      "steps": [
+        "starter-plot",
+        "plant-turnip",
+        "water-day-1",
+        "harvest-day-2"
+      ],
+      "reachable": true
+    },
+    {
+      "id": "p2-seed-shop",
+      "steps": [
+        "harvest-day-2",
+        "sell-crate",
+        "buy-seeds"
+      ],
+      "reachable": true
+    },
+    {
+      "id": "p3-watering-can-t2",
+      "steps": [
+        "sell-crate",
+        "craft-bench",
+        "upgrade-can-t2"
+      ],
+      "reachable": true
+    },
+    {
+      "id": "p4-coop-unlock",
+      "steps": [
+        "upgrade-can-t2",
+        "gather-timber",
+        "build-coop"
+      ],
+      "reachable": true
+    },
+    {
+      "id": "p5-mill-unlock",
+      "steps": [
+        "build-coop",
+        "harvest-wheat",
+        "build-mill"
+      ],
+      "reachable": true
+    },
+    {
+      "id": "p6-orchard-plot",
+      "steps": [
+        "build-mill",
+        "clear-stones",
+        "plant-orchard"
+      ],
+      "reachable": true
+    },
+    {
+      "id": "p7-market-stall",
+      "steps": [
+        "plant-orchard",
+        "sell-jam",
+        "unlock-stall"
+      ],
+      "reachable": true
+    },
+    {
+      "id": "p8-barn-tier-2",
+      "steps": [
+        "unlock-stall",
+        "save-900-coins",
+        "upgrade-barn-t2"
+      ],
+      "reachable": true
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "synthetic": true,
+  "note": "Synthetic example capture for dialogue:2 (fallback repair on unmatched input). Not a real game capture.",
+  "lineId": "dialogue:2",
+  "scope": "exploration-guide-canon-a",
+  "channel": "gesture",
+  "records": [
+    {
+      "caseId": "repair-1",
+      "turnRef": "run-A/A5",
+      "unmatchedInput": "[off-topic emote]",
+      "fallbackKey": "ask for direction",
+      "nextChoiceReachable": true,
+      "captureNote": "Guide gestures to compass dial; player selects east or north on turn A5b."
+    },
+    {
+      "caseId": "repair-2",
+      "turnRef": "run-A/A11",
+      "unmatchedInput": "[missed-cue signal]",
+      "fallbackKey": "repeat last gesture",
+      "nextChoiceReachable": true,
+      "captureNote": "Guide replays previous point slowly; player confirms and continues on turn A11b."
+    },
+    {
+      "caseId": "repair-3",
+      "turnRef": "run-A/A12",
+      "unmatchedInput": "[ambiguous two-route query]",
+      "fallbackKey": "offer two choices",
+      "nextChoiceReachable": true,
+      "captureNote": "Guide points alternately to east path and bridge; player picks bridge on turn A12b."
+    },
+    {
+      "caseId": "repair-note-1",
+      "turnRef": "run-A/A0",
+      "unmatchedInput": "[harness setup]",
+      "fallbackKey": "setup",
+      "nextChoiceReachable": true,
+      "captureNote": "Each fallback tested from the same scene state as the corresponding intent case."
+    },
+    {
+      "caseId": "repair-note-2",
+      "turnRef": "run-A/A13",
+      "unmatchedInput": "[summary]",
+      "fallbackKey": "summary",
+      "nextChoiceReachable": true,
+      "captureNote": "3 of 3 unmatched inputs reached a usable recovery choice with no dead-end loop."
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "artifact": "art-lifecycle",
+  "sessionsTested": 10,
+  "resumeAfterBackground": true,
+  "muteRespected": true,
+  "startBlockedHandled": true,
+  "leakedNodesAfterRepeatedSessions": 0,
+  "measuredCases": 1
+}

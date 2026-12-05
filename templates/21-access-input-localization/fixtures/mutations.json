@@ -2,6 +2,22 @@
  "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
  "cases": [
   {
+   "id": "input:1#empty-journey.devicesTested",
+   "line": "input:1",
+   "expect": "U",
+   "set": {
+    "metrics.journey.devicesTested": []
+   }
+  },
+  {
+   "id": "input:1#empty-journey.tasksTested",
+   "line": "input:1",
+   "expect": "U",
+   "set": {
+    "metrics.journey.tasksTested": []
+   }
+  },
+  {
    "id": "input:1#empty-journey.devicesPassed",
    "line": "input:1",
    "expect": "U",
@@ -41,6 +57,20 @@
   },
   {
    "id": "input:1#neg2",
+   "line": "input:1",
+   "expect": "fail",
+   "areas": [
+    "input",
+    "input-devices"
+   ],
+   "set": {
+    "metrics.journey.tasksPassed": [
+     "title-screen"
+    ]
+   }
+  },
+  {
+   "id": "input:1#neg3",
    "line": "input:1",
    "expect": "fail",
    "areas": [
@@ -102,7 +132,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.journey.devicesPassed"
+    "metrics.journey.devicesTested"
    ]
   },
   {
@@ -123,6 +153,33 @@
    }
   },
   {
+   "id": "input:2#neg2",
+   "line": "input:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.remap.remapWorks": false
+   }
+  },
+  {
+   "id": "input:2#neg3",
+   "line": "input:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.remap.promptsSwitch": false
+   }
+  },
+  {
+   "id": "input:2#neg4",
+   "line": "input:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.remap.focusRecovers": false
+   }
+  },
+  {
    "id": "input:2#missing",
    "line": "input:2",
    "expect": "U",
@@ -140,6 +197,14 @@
    }
   },
   {
+   "id": "readability:1#empty-text.largePairs",
+   "line": "readability:1",
+   "expect": "U",
+   "set": {
+    "metrics.text.largePairs": []
+   }
+  },
+  {
    "id": "readability:1#neg1",
    "line": "readability:1",
    "expect": "fail",
@@ -148,6 +213,38 @@
    ],
    "set": {
     "metrics.text.minPx": 9
+   }
+  },
+  {
+   "id": "readability:1#neg2",
+   "line": "readability:1",
+   "expect": "fail",
+   "areas": [
+    "accessibility"
+   ],
+   "set": {
+    "metrics.text.pairs": [
+     [
+      "#777777",
+      "#888888"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "readability:1#neg3",
+   "line": "readability:1",
+   "expect": "fail",
+   "areas": [
+    "accessibility"
+   ],
+   "set": {
+    "metrics.text.largePairs": [
+     [
+      "#777777",
+      "#888888"
+     ]
+    ]
    }
   },
   {
@@ -177,6 +274,18 @@
    }
   },
   {
+   "id": "readability:2#neg2",
+   "line": "readability:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.colour.palette": [
+     "#d81b60",
+     "#d91c61"
+    ]
+   }
+  },
+  {
    "id": "readability:2#missing",
    "line": "readability:2",
    "expect": "U",
@@ -199,7 +308,7 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.captions.captionedCues": 20
+    "metrics.captions.captionedCues": 1
    }
   },
   {
@@ -225,6 +334,15 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.menus.navigableWithSupportedInputs": false
+   }
+  },
+  {
+   "id": "captions-and-assistive-info:2#neg2",
+   "line": "captions-and-assistive-info:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.menus.errorsUnderstandable": false
    }
   },
@@ -238,11 +356,11 @@
    ]
   },
   {
-   "id": "motion-and-flash-comfort:1#empty-motion.promisedReductions",
+   "id": "motion-and-flash-comfort:1#empty-motion.measuredCases",
    "line": "motion-and-flash-comfort:1",
    "expect": "U",
    "set": {
-    "metrics.motion.promisedReductions": 0
+    "metrics.motion.measuredCases": 0
    }
   },
   {
@@ -251,7 +369,17 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.motion.appliedInPairedCaptures": 3
+    "metrics.motion.promisedReductions": 0,
+    "metrics.motion.appliedInPairedCaptures": 0
+   }
+  },
+  {
+   "id": "motion-and-flash-comfort:1#neg2",
+   "line": "motion-and-flash-comfort:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.motion.appliedInPairedCaptures": 0
    }
   },
   {
@@ -262,6 +390,14 @@
    "del": [
     "metrics.motion.appliedInPairedCaptures"
    ]
+  },
+  {
+   "id": "motion-and-flash-comfort:2#empty-flash.luminanceSeries",
+   "line": "motion-and-flash-comfort:2",
+   "expect": "U",
+   "set": {
+    "metrics.flash.luminanceSeries": []
+   }
   },
   {
    "id": "motion-and-flash-comfort:2#empty-flash.measuredCases",
@@ -278,6 +414,44 @@
    "areas": [],
    "set": {
     "metrics.flash.maxFlashesPerSecond": 5
+   }
+  },
+  {
+   "id": "motion-and-flash-comfort:2#neg2",
+   "line": "motion-and-flash-comfort:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.flash.luminanceSeries": [
+     0.1,
+     0.6,
+     0.1,
+     0.6,
+     0.1,
+     0.6,
+     0.1,
+     0.6,
+     0.1,
+     0.6
+    ]
+   }
+  },
+  {
+   "id": "motion-and-flash-comfort:2#neg3",
+   "line": "motion-and-flash-comfort:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.flash.redFlashesPerSecond": 4
+   }
+  },
+  {
+   "id": "motion-and-flash-comfort:2#neg4",
+   "line": "motion-and-flash-comfort:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.flash.holdToggleAlternatives": false
    }
   },
   {
@@ -309,6 +483,17 @@
    }
   },
   {
+   "id": "localization-readiness:1#neg2",
+   "line": "localization-readiness:1",
+   "expect": "fail",
+   "areas": [
+    "localization"
+   ],
+   "set": {
+    "metrics.strings.hardcodedListed": false
+   }
+  },
+  {
    "id": "localization-readiness:1#missing",
    "line": "localization-readiness:1",
    "expect": "U",
@@ -335,12 +520,30 @@
    }
   },
   {
+   "id": "localization-readiness:2#neg2",
+   "line": "localization-readiness:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.locale.pseudoLocalePass": false
+   }
+  },
+  {
+   "id": "localization-readiness:2#neg3",
+   "line": "localization-readiness:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.locale.supportedLocalesPass": false
+   }
+  },
+  {
    "id": "localization-readiness:2#missing",
    "line": "localization-readiness:2",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.locale.pseudoLocalePass"
+    "metrics.locale.truncations"
    ]
   },
   {
@@ -350,13 +553,13 @@
    "set": {
     "receipts.navigationRecovery": [
      {
-      "id": "pad-match",
+      "id": "pad-core-play",
       "liveSha": "example-live-sha",
-      "artifact": "sample-navigationRecovery-pad-match",
+      "artifact": "sample-navigationRecovery-pad-core-play",
       "device": "gamepad",
       "task": "core-play",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "pass",
+      "recovered": "pass",
       "focusRestored": true
      },
      {
@@ -365,38 +568,38 @@
       "artifact": "sample-navigationRecovery-pad-results",
       "device": "gamepad",
       "task": "results",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "pass",
+      "recovered": "pass",
       "focusRestored": true
      },
      {
-      "id": "pad-rematch",
+      "id": "pad-play-again",
       "liveSha": "example-live-sha",
-      "artifact": "sample-navigationRecovery-pad-rematch",
+      "artifact": "sample-navigationRecovery-pad-play-again",
       "device": "gamepad",
       "task": "play-again",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "pass",
+      "recovered": "pass",
       "focusRestored": true
      },
      {
-      "id": "touch-lobby",
+      "id": "touch-title-screen",
       "liveSha": "example-live-sha",
-      "artifact": "sample-navigationRecovery-touch-lobby",
+      "artifact": "sample-navigationRecovery-touch-title-screen",
       "device": "touch",
       "task": "title-screen",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "na",
+      "recovered": "na",
       "focusRestored": true
      },
      {
-      "id": "touch-match",
+      "id": "touch-core-play",
       "liveSha": "example-live-sha",
-      "artifact": "sample-navigationRecovery-touch-match",
+      "artifact": "sample-navigationRecovery-touch-core-play",
       "device": "touch",
       "task": "core-play",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "na",
+      "recovered": "na",
       "focusRestored": true
      },
      {
@@ -405,38 +608,38 @@
       "artifact": "sample-navigationRecovery-touch-results",
       "device": "touch",
       "task": "results",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "na",
+      "recovered": "na",
       "focusRestored": true
      },
      {
-      "id": "touch-rematch",
+      "id": "touch-play-again",
       "liveSha": "example-live-sha",
-      "artifact": "sample-navigationRecovery-touch-rematch",
+      "artifact": "sample-navigationRecovery-touch-play-again",
       "device": "touch",
       "task": "play-again",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "na",
+      "recovered": "na",
       "focusRestored": true
      },
      {
-      "id": "mouse-lobby",
+      "id": "mouse-title-screen",
       "liveSha": "example-live-sha",
-      "artifact": "sample-navigationRecovery-mouse-lobby",
+      "artifact": "sample-navigationRecovery-mouse-title-screen",
       "device": "keyboard-mouse",
       "task": "title-screen",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "pass",
+      "recovered": "pass",
       "focusRestored": true
      },
      {
-      "id": "mouse-match",
+      "id": "mouse-core-play",
       "liveSha": "example-live-sha",
-      "artifact": "sample-navigationRecovery-mouse-match",
+      "artifact": "sample-navigationRecovery-mouse-core-play",
       "device": "keyboard-mouse",
       "task": "core-play",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "pass",
+      "recovered": "pass",
       "focusRestored": true
      },
      {
@@ -445,18 +648,18 @@
       "artifact": "sample-navigationRecovery-mouse-results",
       "device": "keyboard-mouse",
       "task": "results",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "pass",
+      "recovered": "pass",
       "focusRestored": true
      },
      {
-      "id": "mouse-rematch",
+      "id": "mouse-play-again",
       "liveSha": "example-live-sha",
-      "artifact": "sample-navigationRecovery-mouse-rematch",
+      "artifact": "sample-navigationRecovery-mouse-play-again",
       "device": "keyboard-mouse",
       "task": "play-again",
-      "remapped": true,
-      "recovered": true,
+      "remapped": "pass",
+      "recovered": "pass",
       "focusRestored": true
      }
     ]
@@ -488,10 +691,13 @@
       "id": "prompt",
       "liveSha": "example-live-sha",
       "artifact": "sample-cueMatches-prompt",
-      "event": "prompt",
-      "caption": "prompt",
-      "eventMs": 1000,
-      "captionMs": 1020
+      "event": "low-health-chime",
+      "caption": "[Warning chime] Health is low.",
+      "eventMs": 4200,
+      "captionMs": 4260,
+      "textPx": 16,
+      "backgroundPlate": true,
+      "speakerLabelled": true
      }
     ]
    }
@@ -510,6 +716,104 @@
    "id": "cueMatches#artifact",
    "set": {
     "receipts.cueMatches.0.artifact": "unknown-artifact"
+   }
+  },
+  {
+   "line": "captions-and-assistive-info:2",
+   "expect": "U",
+   "id": "menuChecks#missing-row",
+   "set": {
+    "receipts.menuChecks": [
+     {
+      "id": "touch-pause",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-menuChecks-touch-pause",
+      "menu": "pause",
+      "device": "touch",
+      "reachable": true
+     },
+     {
+      "id": "mouse-pause",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-menuChecks-mouse-pause",
+      "menu": "pause",
+      "device": "keyboard-mouse",
+      "reachable": true
+     },
+     {
+      "id": "pad-settings",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-menuChecks-pad-settings",
+      "menu": "settings",
+      "device": "gamepad",
+      "reachable": true
+     },
+     {
+      "id": "touch-settings",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-menuChecks-touch-settings",
+      "menu": "settings",
+      "device": "touch",
+      "reachable": true
+     },
+     {
+      "id": "mouse-settings",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-menuChecks-mouse-settings",
+      "menu": "settings",
+      "device": "keyboard-mouse",
+      "reachable": true
+     }
+    ]
+   }
+  },
+  {
+   "line": "captions-and-assistive-info:2",
+   "expect": "U",
+   "id": "menuChecks#stale",
+   "set": {
+    "receipts.menuChecks.0.liveSha": "other-build"
+   }
+  },
+  {
+   "line": "captions-and-assistive-info:2",
+   "expect": "U",
+   "id": "menuChecks#artifact",
+   "set": {
+    "receipts.menuChecks.0.artifact": "unknown-artifact"
+   }
+  },
+  {
+   "line": "captions-and-assistive-info:2",
+   "expect": "U",
+   "id": "errorChecks#missing-row",
+   "set": {
+    "receipts.errorChecks": [
+     {
+      "id": "connection-lost",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-errorChecks-connection-lost",
+      "errorId": "connection-lost",
+      "saysWhat": true,
+      "saysNext": true
+     }
+    ]
+   }
+  },
+  {
+   "line": "captions-and-assistive-info:2",
+   "expect": "U",
+   "id": "errorChecks#stale",
+   "set": {
+    "receipts.errorChecks.0.liveSha": "other-build"
+   }
+  },
+  {
+   "line": "captions-and-assistive-info:2",
+   "expect": "U",
+   "id": "errorChecks#artifact",
+   "set": {
+    "receipts.errorChecks.0.artifact": "unknown-artifact"
    }
   },
   {
@@ -599,7 +903,9 @@
       "viewport": "compact",
       "font": "sample-font",
       "truncations": 0,
-      "missingGlyphs": 0
+      "missingGlyphs": 0,
+      "expansionRatio": 0,
+      "rtlLayoutOk": true
      },
      {
       "id": "pseudo-wide",
@@ -609,7 +915,9 @@
       "viewport": "wide",
       "font": "sample-font",
       "truncations": 0,
-      "missingGlyphs": 0
+      "missingGlyphs": 0,
+      "expansionRatio": 0.35,
+      "rtlLayoutOk": true
      },
      {
       "id": "pseudo-compact",
@@ -619,7 +927,33 @@
       "viewport": "compact",
       "font": "sample-font",
       "truncations": 0,
-      "missingGlyphs": 0
+      "missingGlyphs": 0,
+      "expansionRatio": 0.35,
+      "rtlLayoutOk": true
+     },
+     {
+      "id": "de-wide",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-localeCaptures-de-wide",
+      "locale": "de",
+      "viewport": "wide",
+      "font": "sample-font",
+      "truncations": 0,
+      "missingGlyphs": 0,
+      "expansionRatio": 0,
+      "rtlLayoutOk": true
+     },
+     {
+      "id": "de-compact",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-localeCaptures-de-compact",
+      "locale": "de",
+      "viewport": "compact",
+      "font": "sample-font",
+      "truncations": 0,
+      "missingGlyphs": 0,
+      "expansionRatio": 0,
+      "rtlLayoutOk": true
      }
     ]
    }
@@ -641,12 +975,174 @@
    }
   },
   {
+   "id": "journey#untested-device",
+   "expect": "U",
+   "set": {
+    "metrics.journey.devicesTested": [
+     "gamepad",
+     "keyboard-mouse"
+    ],
+    "metrics.journey.devicesPassed": [
+     "gamepad",
+     "keyboard-mouse"
+    ]
+   },
+   "line": "input:1"
+  },
+  {
+   "id": "journey#untested-task",
+   "expect": "U",
+   "set": {
+    "metrics.journey.tasksTested": [
+     "title-screen",
+     "core-play",
+     "results"
+    ],
+    "metrics.journey.tasksPassed": [
+     "title-screen",
+     "core-play",
+     "results"
+    ]
+   },
+   "line": "input:1"
+  },
+  {
+   "id": "journey#passed-not-tested-device",
+   "expect": "U",
+   "set": {
+    "metrics.journey.devicesPassed": [
+     "gamepad",
+     "touch",
+     "keyboard-mouse",
+     "untested-pad"
+    ]
+   },
+   "line": "input:1"
+  },
+  {
+   "id": "journey#passed-not-tested-task",
+   "expect": "U",
+   "set": {
+    "metrics.journey.tasksPassed": [
+     "title-screen",
+     "core-play",
+     "results",
+     "play-again",
+     "untested-task"
+    ]
+   },
+   "line": "input:1"
+  },
+  {
+   "id": "journey#failed-device-zero",
+   "expect": 0,
+   "set": {
+    "metrics.journey.devicesPassed": [
+     "keyboard-mouse"
+    ]
+   },
+   "line": "input:1"
+  },
+  {
+   "id": "journey#failed-pair-zero",
+   "expect": 0,
+   "set": {
+    "metrics.journey.passedByDevice": [
+     {
+      "device": "gamepad",
+      "task": "title-screen"
+     },
+     {
+      "device": "gamepad",
+      "task": "core-play"
+     },
+     {
+      "device": "gamepad",
+      "task": "results"
+     },
+     {
+      "device": "gamepad",
+      "task": "play-again"
+     },
+     {
+      "device": "touch",
+      "task": "title-screen"
+     },
+     {
+      "device": "touch",
+      "task": "core-play"
+     },
+     {
+      "device": "touch",
+      "task": "results"
+     },
+     {
+      "device": "touch",
+      "task": "play-again"
+     },
+     {
+      "device": "keyboard-mouse",
+      "task": "title-screen"
+     },
+     {
+      "device": "keyboard-mouse",
+      "task": "core-play"
+     },
+     {
+      "device": "keyboard-mouse",
+      "task": "results"
+     }
+    ]
+   },
+   "line": "input:1"
+  },
+  {
    "id": "navigationRecovery#lost-focus",
    "expect": 1,
    "set": {
     "receipts.navigationRecovery.0.focusRestored": false
    },
    "line": "input:2"
+  },
+  {
+   "id": "navigationRecovery#remap-failed",
+   "expect": 1,
+   "set": {
+    "receipts.navigationRecovery.0.remapped": "fail"
+   },
+   "line": "input:2"
+  },
+  {
+   "id": "navigationRecovery#disconnect-failed",
+   "expect": 1,
+   "set": {
+    "receipts.navigationRecovery.0.recovered": "fail"
+   },
+   "line": "input:2"
+  },
+  {
+   "id": "text#nonpos-px",
+   "expect": "U",
+   "set": {
+    "metrics.text.minPx": 0
+   },
+   "line": "readability:1"
+  },
+  {
+   "id": "captions#neg-cues",
+   "expect": "U",
+   "set": {
+    "metrics.captions.captionedCues": -1
+   },
+   "line": "captions-and-assistive-info:1"
+  },
+  {
+   "id": "captions#cues-over-required",
+   "expect": "U",
+   "set": {
+    "metrics.captions.captionedCues": 9
+   },
+   "line": "captions-and-assistive-info:1"
   },
   {
    "id": "cueMatches#wrong-event",
@@ -665,6 +1161,87 @@
    "line": "captions-and-assistive-info:1"
   },
   {
+   "id": "cueMatches#small-caption",
+   "expect": 2,
+   "set": {
+    "receipts.cueMatches.0.textPx": 10
+   },
+   "line": "captions-and-assistive-info:1"
+  },
+  {
+   "id": "cueMatches#no-plate",
+   "expect": 2,
+   "set": {
+    "receipts.cueMatches.0.backgroundPlate": false
+   },
+   "line": "captions-and-assistive-info:1"
+  },
+  {
+   "id": "cueMatches#no-speaker",
+   "expect": 2,
+   "set": {
+    "receipts.cueMatches.0.speakerLabelled": false
+   },
+   "line": "captions-and-assistive-info:1"
+  },
+  {
+   "id": "menuChecks#unreachable",
+   "expect": 0,
+   "set": {
+    "receipts.menuChecks.0.reachable": false
+   },
+   "line": "captions-and-assistive-info:2"
+  },
+  {
+   "id": "menuChecks#swapped-device",
+   "expect": 1,
+   "set": {
+    "receipts.menuChecks.0.device": "touch",
+    "receipts.menuChecks.1.device": "gamepad"
+   },
+   "line": "captions-and-assistive-info:2"
+  },
+  {
+   "id": "errorChecks#wrong-id",
+   "expect": 1,
+   "set": {
+    "receipts.errorChecks.0.errorId": "other"
+   },
+   "line": "captions-and-assistive-info:2"
+  },
+  {
+   "id": "errorChecks#unclear-what",
+   "expect": 2,
+   "set": {
+    "receipts.errorChecks.0.saysWhat": false
+   },
+   "line": "captions-and-assistive-info:2"
+  },
+  {
+   "id": "errorChecks#unclear-next",
+   "expect": 2,
+   "set": {
+    "receipts.errorChecks.0.saysNext": false
+   },
+   "line": "captions-and-assistive-info:2"
+  },
+  {
+   "id": "motion#neg-applied",
+   "expect": "U",
+   "set": {
+    "metrics.motion.appliedInPairedCaptures": -1
+   },
+   "line": "motion-and-flash-comfort:1"
+  },
+  {
+   "id": "motion#applied-over-promised",
+   "expect": "U",
+   "set": {
+    "metrics.motion.appliedInPairedCaptures": 5
+   },
+   "line": "motion-and-flash-comfort:1"
+  },
+  {
    "id": "motionPairs#mismatched-device",
    "expect": 1,
    "set": {
@@ -681,12 +1258,61 @@
    "line": "motion-and-flash-comfort:1"
   },
   {
+   "id": "motionPairs#not-reduced-vs-normal",
+   "expect": 2,
+   "set": {
+    "receipts.motionPairs.0.normalAmplitude": 0.2,
+    "receipts.motionPairs.0.reducedAmplitude": 0.9
+   },
+   "line": "motion-and-flash-comfort:1"
+  },
+  {
+   "id": "flash#neg-rate",
+   "expect": "U",
+   "set": {
+    "metrics.flash.maxFlashesPerSecond": -1
+   },
+   "line": "motion-and-flash-comfort:2"
+  },
+  {
+   "id": "flash#nonpos-fps",
+   "expect": "U",
+   "set": {
+    "metrics.flash.fps": 0
+   },
+   "line": "motion-and-flash-comfort:2"
+  },
+  {
+   "id": "flash#neg-red-rate",
+   "expect": "U",
+   "set": {
+    "metrics.flash.redFlashesPerSecond": -1
+   },
+   "line": "motion-and-flash-comfort:2"
+  },
+  {
+   "id": "stringGuard#metric-not-rejected",
+   "expect": 3,
+   "set": {
+    "metrics.strings.newHardcodedStringRejected": false
+   },
+   "line": "localization-readiness:1"
+  },
+  {
    "id": "stringGuard#accepted-literal",
    "expect": 3,
    "set": {
     "receipts.stringGuard.0.rejected": false
    },
    "line": "localization-readiness:1"
+  },
+  {
+   "id": "locale#neg-truncations",
+   "expect": "U",
+   "set": {
+    "metrics.locale.truncations": -1
+   },
+   "line": "localization-readiness:2"
   },
   {
    "id": "localeCaptures#missing-glyph",
@@ -698,9 +1324,25 @@
   },
   {
    "id": "localeCaptures#truncated",
-   "expect": 2,
+   "expect": 0,
    "set": {
     "receipts.localeCaptures.0.truncations": 1
+   },
+   "line": "localization-readiness:2"
+  },
+  {
+   "id": "localeCaptures#low-expansion",
+   "expect": 2,
+   "set": {
+    "receipts.localeCaptures.2.expansionRatio": 0.1
+   },
+   "line": "localization-readiness:2"
+  },
+  {
+   "id": "localeCaptures#rtl-broken",
+   "expect": 2,
+   "set": {
+    "receipts.localeCaptures.0.rtlLayoutOk": false
    },
    "line": "localization-readiness:2"
   },
@@ -710,6 +1352,33 @@
    "expect": "BLOCKED",
    "set": {
     "metrics.flash.maxFlashesPerSecond": 5
+   }
+  },
+  {
+   "id": "luminance-flash-safety",
+   "line": "motion-and-flash-comfort:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.flash.luminanceSeries": [
+     0.1,
+     0.6,
+     0.1,
+     0.6,
+     0.1,
+     0.6,
+     0.1,
+     0.6,
+     0.1,
+     0.6
+    ]
+   }
+  },
+  {
+   "id": "red-flash-safety",
+   "line": "motion-and-flash-comfort:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.flash.redFlashesPerSecond": 4
    }
   }
  ]

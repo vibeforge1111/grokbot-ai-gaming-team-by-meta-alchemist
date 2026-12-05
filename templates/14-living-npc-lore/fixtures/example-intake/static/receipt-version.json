@@ -1,0 +1,50 @@
+{
+  "synthetic": true,
+  "note": "Synthetic example static canon export for canon:1 (active canon revision route-notes-a). Not a real game file.",
+  "lineId": "canon:1",
+  "scope": "exploration-guide-canon-a",
+  "canonRevision": "route-notes-a",
+  "precedenceRule": "Active canon sheet route-notes-a overrides earlier draft notes.",
+  "entries": [
+    {
+      "caseId": "version-1",
+      "turnRef": "run-A/A3",
+      "canonEntryId": "CANON-01",
+      "approvedKey": "inlet open",
+      "draftClaim": "inlet open",
+      "supersededNote": "Older draft saying inlet sealed ignored per precedence rule."
+    },
+    {
+      "caseId": "version-2",
+      "turnRef": "run-A/A7",
+      "canonEntryId": "CANON-02",
+      "approvedKey": "lantern on east post",
+      "draftClaim": "lantern on east post",
+      "supersededNote": "Matches canon sheet entry CANON-02."
+    },
+    {
+      "caseId": "version-3",
+      "turnRef": "run-A/A9",
+      "canonEntryId": "CANON-03",
+      "approvedKey": "bridge to the north",
+      "draftClaim": "bridge to the north",
+      "supersededNote": "Matches canon sheet entry CANON-03."
+    },
+    {
+      "caseId": "version-note-1",
+      "turnRef": "static/canon-sheet",
+      "canonEntryId": "META-01",
+      "approvedKey": "route-notes-a",
+      "draftClaim": "route-notes-a",
+      "supersededNote": "Snapshot frozen prior to evaluation; profile.canonKeys derived directly from this sheet."
+    },
+    {
+      "caseId": "version-note-2",
+      "turnRef": "static/summary",
+      "canonEntryId": "META-02",
+      "approvedKey": "3/3 matched",
+      "draftClaim": "3/3 matched",
+      "supersededNote": "No unresolved canon conflicts."
+    }
+  ]
+}

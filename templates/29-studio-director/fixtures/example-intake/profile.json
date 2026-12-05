@@ -1,0 +1,36 @@
+{
+  "note": "Synthetic example intake profile matching fixtures/board.example.md. Not a measurement of any game.",
+  "synthetic": true,
+  "packId": "example-intake-29-studio-director",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "requiredBeats": [
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B5"
+  ],
+  "checklist": [
+    "Explorer",
+    "Guide",
+    "Lantern",
+    "Gate Courtyard"
+  ],
+  "continuityBreaksMax": 0,
+  "continuityBreaksSevereMax": 2,
+  "missingBeatsMax": 0,
+  "missingBeatsSevereMax": 2,
+  "runtimeSMin": 15,
+  "runtimeSMax": 180,
+  "unplannedHoldsMax": 0,
+  "unplannedHoldsSevereMax": 2,
+  "axisBreaksMax": 0,
+  "axisBreaksSevereMax": 2,
+  "singleSizeBeatsMax": 1,
+  "singleSizeBeatsSevereMax": 3,
+  "maxShotS": 10,
+  "checklistSevereShare": 0.5,
+  "unsourcedSevereShare": 0.2,
+  "runtimeSevereShare": 0.1
+}

@@ -1,0 +1,30 @@
+{
+  "synthetic": true,
+  "note": "Synthetic displayed-vs-authoritative coin balance reconciliation trace across 25 earn/spend operations.",
+  "buildLiveSha": "example-live-sha",
+  "operations": 25,
+  "mismatches": 0,
+  "sampleChecks": [
+    {
+      "op": 1,
+      "action": "sell-turnips",
+      "delta": 120,
+      "displayed": 120,
+      "authoritative": 120
+    },
+    {
+      "op": 2,
+      "action": "buy-seeds",
+      "delta": -55,
+      "displayed": 65,
+      "authoritative": 65
+    },
+    {
+      "op": 25,
+      "action": "upgrade-barn-t2",
+      "delta": -900,
+      "displayed": 145,
+      "authoritative": 145
+    }
+  ]
+}

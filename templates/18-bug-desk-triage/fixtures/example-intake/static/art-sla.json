@@ -1,0 +1,14 @@
+{
+  "id": "art-sla",
+  "kind": "static",
+  "synthetic": true,
+  "note": "Synthetic open P0 response-time tracker export. Not from a real tracker.",
+  "p0ResponseHoursBudget": 24,
+  "rows": [
+    { "ticket": "B-1", "priority": "P0", "scope": "payments", "openHours": 20, "status": "in-progress" },
+    { "ticket": "B-0", "priority": "P0", "scope": "saved-state", "openHours": 6, "status": "verified-fixed" },
+    { "ticket": "B-2", "priority": "P2", "scope": "ui", "openHours": 48, "status": "open" },
+    { "ticket": "B-3", "priority": "P1", "scope": "gameplay", "openHours": 14, "status": "open" },
+    { "ticket": "B-4", "priority": "P3", "scope": "audio", "openHours": 72, "status": "open" }
+  ]
+}

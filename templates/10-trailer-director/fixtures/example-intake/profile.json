@@ -1,0 +1,126 @@
+{
+  "packId": "synthetic-wide-teaser-intake",
+  "synthetic": true,
+  "note": "Synthetic 15-second 30 fps wide-only, music-free teaser intake using wide-only and no-music profiles. Replace with captures from your own build and remove synthetic: true.",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "rubricProfile": [
+    "wide-only",
+    "no-music"
+  ],
+  "maxLengthS": 30,
+  "maxHookS": 5,
+  "endCardItems": [
+    "title",
+    "platforms",
+    "call-to-action"
+  ],
+  "targetLufs": -14,
+  "lufsTolerance": 1,
+  "maxTruePeakDb": -1,
+  "maxAvSyncMs": 45,
+  "minCaptionMatch": 0.95,
+  "deliveryCuts": [
+    "wide"
+  ],
+  "reviewChannels": [
+    "picture",
+    "audio",
+    "captions",
+    "title",
+    "filename",
+    "metadata"
+  ],
+  "cases": {
+    "finalReview": [
+      {
+        "id": "wide-picture",
+        "cut": "wide",
+        "channel": "picture",
+        "expectedUnits": 450
+      },
+      {
+        "id": "wide-audio",
+        "cut": "wide",
+        "channel": "audio",
+        "expectedUnits": 15
+      },
+      {
+        "id": "wide-captions",
+        "cut": "wide",
+        "channel": "captions",
+        "expectedUnits": 2
+      },
+      {
+        "id": "wide-title",
+        "cut": "wide",
+        "channel": "title",
+        "expectedUnits": 1
+      },
+      {
+        "id": "wide-filename",
+        "cut": "wide",
+        "channel": "filename",
+        "expectedUnits": 1
+      },
+      {
+        "id": "wide-metadata",
+        "cut": "wide",
+        "channel": "metadata",
+        "expectedUnits": 1
+      }
+    ],
+    "decodedCuts": [
+      {
+        "id": "wide",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30,
+        "codec": "h264",
+        "maxLengthS": 30
+      }
+    ],
+    "cutLoudness": [
+      {
+        "id": "wide",
+        "targetLufs": -14,
+        "lufsTolerance": 1,
+        "maxTruePeakDb": -1
+      }
+    ],
+    "captionAlignment": [
+      {
+        "id": "cue-01",
+        "cue": "cue-01",
+        "caption": "cue-01",
+        "maxOffsetMs": 90
+      },
+      {
+        "id": "cue-02",
+        "cue": "cue-02",
+        "caption": "cue-02",
+        "maxOffsetMs": 90
+      }
+    ],
+    "editDecisions": [
+      {
+        "id": "shot-01",
+        "shot": "opening-hook",
+        "expectedBuild": "example-live-sha",
+        "requireBuildLabel": false
+      },
+      {
+        "id": "shot-02",
+        "shot": "core-loop",
+        "expectedBuild": "example-live-sha",
+        "requireBuildLabel": false
+      },
+      {
+        "id": "shot-03",
+        "shot": "end-card",
+        "expectedBuild": "example-live-sha",
+        "requireBuildLabel": false
+      }
+    ]
+  }
+}

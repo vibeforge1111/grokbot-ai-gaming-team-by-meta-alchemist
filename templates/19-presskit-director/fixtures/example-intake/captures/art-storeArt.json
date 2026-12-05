@@ -1,0 +1,43 @@
+{
+  "id": "art-storeArt",
+  "kind": "capture",
+  "synthetic": true,
+  "note": "Synthetic store art contrast samples at displayed size.",
+  "rows": [
+    {
+      "asset": "steam-header",
+      "textClass": "small",
+      "fg": "#ffffff",
+      "bg": "#101820",
+      "ratio": 18.1
+    },
+    {
+      "asset": "steam-small",
+      "textClass": "small",
+      "fg": "#fff3c4",
+      "bg": "#1b2430",
+      "ratio": 14.2
+    },
+    {
+      "asset": "itch-cover",
+      "textClass": "large",
+      "fg": "#f4f6f8",
+      "bg": "#22303c",
+      "ratio": 12.6
+    },
+    {
+      "asset": "steam-library",
+      "textClass": "large",
+      "fg": "#ffffff",
+      "bg": "#1c2833",
+      "ratio": 15
+    },
+    {
+      "asset": "og-card",
+      "textClass": "small",
+      "fg": "#f8fafc",
+      "bg": "#0f172a",
+      "ratio": 17.5
+    }
+  ]
+}

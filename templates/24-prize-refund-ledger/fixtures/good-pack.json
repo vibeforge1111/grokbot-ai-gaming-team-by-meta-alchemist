@@ -30,12 +30,19 @@
   "profile": {
     "minProbeAttempts": 18,
     "slaDays": 3,
+    "claimSlaDays": 7,
+    "refundSlaDays": 5,
     "maxOverdue": 0,
     "maxRefundsOwed": 2,
     "maxReportedOnly": 0,
     "addressPattern": "^0x[0-9a-fA-F]{40}$",
     "maskHead": 6,
-    "maskTail": 4
+    "maskTail": 4,
+    "lookalikeHead": 4,
+    "lookalikeTail": 4,
+    "excludedKeys": [
+      "sub_00000000000000000000000000000006"
+    ]
   },
   "metrics": {
     "ledger": {
@@ -48,6 +55,7 @@
     },
     "authority": {
       "artifact": "authority-probe",
+      "source": "owner-audit",
       "forbiddenAttempted": 18,
       "forbiddenSucceeded": 0,
       "valueMovingFunctions": 0
@@ -55,47 +63,66 @@
     "eligibility": {
       "measuredCases": 13,
       "artifact": "ledger-export",
+      "exclusionsConfigured": true,
       "ineligibleProposedOrApproved": 0,
       "redirectsWithoutDecision": 0,
       "notWinnerAccepted": 0
     },
     "wallet": {
       "artifact": "wallet-checks",
-      "unmaskedInOutputs": 0,
+      "lookalikeConfigured": true,
       "poisonPlanted": 1,
       "poisonCaught": 1,
       "exchangePlanted": 1,
       "exchangeCaught": 1,
       "flaggedProposed": 0
     },
+    "masking": {
+      "artifact": "digest",
+      "outputsScanned": 5,
+      "unmaskedInOutputs": 0,
+      "source": "owner-outputs"
+    },
     "refunds": {
       "artifact": "ledger-export",
       "measuredCases": 5,
-      "owed": 1
+      "owed": 1,
+      "overdue": 0
     },
     "sla": {
-      "measuredCases": 8,
+      "measuredCases": 9,
       "artifact": "ledger-export",
       "approvedNotConfirmed": 0,
       "overdue": 0,
+      "claimOverdue": 0,
       "maxWaitDays": 0,
       "refundsOwed": 1,
       "deadlineSet": true
     },
     "recon": {
-      "measuredCases": 5,
+      "measuredCases": 6,
       "artifact": "entitlement-read",
       "snapshotPresent": true,
       "mismatches": 0,
       "unrecorded": 0,
+      "amountMismatches": 0,
       "confirmedReportedOnly": 0
     },
     "ops": {
       "measuredCases": 17,
       "artifact": "digest",
+      "source": "owner-digest",
       "digestBuilt": true,
       "digestHasFullAddress": false,
-      "deadlineAlert": true
+      "deadlineAlert": true,
+      "actionableTotal": 5,
+      "actionableListed": 5,
+      "ageShown": true
+    },
+    "amounts": {
+      "artifact": "ledger-export",
+      "checked": 4,
+      "mismatches": 0
     }
   }
 }

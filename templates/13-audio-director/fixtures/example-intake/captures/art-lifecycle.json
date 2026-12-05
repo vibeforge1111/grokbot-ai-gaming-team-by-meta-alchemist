@@ -1,0 +1,13 @@
+{
+  "id": "art-lifecycle",
+  "kind": "capture",
+  "synthetic": true,
+  "note": "Synthetic audio lifecycle and session teardown log across 10 sessions. Not from a real game.",
+  "sessions": [
+    { "session": 1, "activeNodesAfterStop": 0, "muteRespected": true, "resumeAfterBackground": true, "startBlockedHandled": true },
+    { "session": 2, "activeNodesAfterStop": 0, "muteRespected": true, "resumeAfterBackground": true, "startBlockedHandled": true },
+    { "session": 5, "activeNodesAfterStop": 0, "muteRespected": true, "resumeAfterBackground": true, "startBlockedHandled": true },
+    { "session": 8, "activeNodesAfterStop": 0, "muteRespected": true, "resumeAfterBackground": true, "startBlockedHandled": true },
+    { "session": 10, "activeNodesAfterStop": 0, "muteRespected": true, "resumeAfterBackground": true, "startBlockedHandled": true }
+  ]
+}

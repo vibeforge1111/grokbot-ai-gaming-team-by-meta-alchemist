@@ -1,0 +1,21 @@
+{
+  "artifact": "safety-audit",
+  "uploads": 0,
+  "playerNamesInMetadata": 0,
+  "clipListValid": true,
+  "loudnessLufs": [
+    -14.2,
+    -13.8,
+    -14.5,
+    -15,
+    -13.6
+  ],
+  "measuredCases": 5,
+  "truePeakDbtp": [
+    -1.4,
+    -1.2,
+    -1.8,
+    -1.5,
+    -1.1
+  ]
+}

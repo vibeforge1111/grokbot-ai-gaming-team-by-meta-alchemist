@@ -1,0 +1,17 @@
+{
+  "synthetic": true,
+  "note": "Synthetic example trace behind bounds.json. Not a measurement of any game.",
+  "group": "bounds",
+  "build": { "gitSha": "example-git-sha", "liveSha": "example-live-sha" },
+  "worldBounds": { "minX": -512, "maxX": 512, "minZ": -512, "maxZ": 512, "killY": -20 },
+  "spawns": [
+    { "seed": "known-01", "spawnId": "player-start", "kind": "player", "pos": [12, 2, -18], "inBounds": true, "solidOverlap": false },
+    { "seed": "known-01", "spawnId": "exit-gate", "kind": "objective", "pos": [340, 14, 210], "inBounds": true, "solidOverlap": false },
+    { "seed": "known-02", "spawnId": "player-start", "kind": "player", "pos": [-24, 3, 15], "inBounds": true, "solidOverlap": false },
+    { "seed": "known-02", "spawnId": "coast-portal", "kind": "portal", "pos": [188, 1, -142], "inBounds": true, "solidOverlap": false },
+    { "seed": "known-03", "spawnId": "player-start", "kind": "player", "pos": [8, 2, 44], "inBounds": true, "solidOverlap": false },
+    { "seed": "known-03", "spawnId": "ridge-ambush", "kind": "encounter", "pos": [-210, 18, 280], "inBounds": true, "solidOverlap": false },
+    { "seed": "heldout-01", "spawnId": "player-start", "kind": "player", "pos": [30, 4, -36], "inBounds": true, "solidOverlap": false },
+    { "seed": "heldout-01", "spawnId": "exit-gate", "kind": "objective", "pos": [-305, 16, -240], "inBounds": true, "solidOverlap": false }
+  ]
+}

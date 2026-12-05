@@ -4,9 +4,9 @@ description: "Check whether important objects and actions stay readable from the
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-11-environment-design v1.7.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
-> - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. Set the frame-time budget separately for each target device in your game profile.
+> - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
@@ -25,7 +25,7 @@ Ask how the player sees the world and which engine draws it, then use only the m
 
 ## 1. Pick the targets and routes
 
-Name the focal point and the cues the player must see at each decision point (from the owner's answer during setup). Record normal and extreme camera views along each approved route.
+Name the focal point and the cues the player must see at each decision point (from the owner's answer during setup). Record normal and extreme camera views along each approved route. If a `hud-capture-set` from HUD (09) is in the exchange folder, mark the screen areas the HUD covers and treat a cue hidden behind the HUD like a cue hidden behind scenery. If there is none, write "ASSUMPTION: no hud-capture-set available" in the report.
 
 Short examples (synthetic, for illustration only):
 
@@ -39,8 +39,8 @@ Short examples (synthetic, for illustration only):
 
 ## 2. Measure
 
-- `camera-occlusion:1`: export one versioned sightline trace (schema `sightline-v1`) per approved case, with the seed, route, camera, whether the target was visible by ray, whether it should be visible, and how many frames the cue was hidden. Store one row per case in `receipts.sightlines`. If another team or template also reads this trace (for example level design), record that use separately with its own artifact ID and build; if nobody else reads it yet, note the shared use as NOT_RUN.
-- `camera-occlusion:2`: count frames on each test route where scenery hides a needed cue (`occlusion.routes`, `occlusion.occludedCueFrames`).
+- `camera-occlusion:1`: record `occlusionProbe.probesRun` and `occlusionProbe.failedProbes` (compared against `profile.maxFailedProbes` for level 2 and `profile.hardFailedProbes` for level 0) from the probe run, and export one versioned sightline trace (schema `sightline-v1`) per approved case at player height using the gameplay camera, with the seed, route, camera, `captureFps` (matching `profile.captureFps`), whether the target was visible by ray, whether it should be visible, and how many frames the cue was hidden. Store one row per case in `receipts.sightlines`.
+- `camera-occlusion:2`: on each test route, count frames where scenery hides a needed cue at `profile.captureFps`. Record `occlusion.routes` (number of routes measured), `occlusion.captureFps` (the capture frame rate, which must equal `profile.captureFps` or the line returns U), and `occlusion.occludedCueFrames` as the worst-case (maximum) single-route occluded frame count across the measured routes (do not sum across routes). The engine compares this maximum against `profile.maxOccludedCueFrames` (level 2 if exceeded) and `profile.hardOccludedCueFrames` (level 0 if exceeded).
 - `scene-composition:1`: capture bright, dark and busy versions of the scene (for example a night level, a crowded market or a screen full of effects) and give them to the named judge. Compare outline separation, light and dark contrast, and time obscured with the art reference.
 
 If decorative geometry fades or cuts away, check that its collision still matches the design, so the player cannot walk through something that looks solid.
@@ -49,4 +49,10 @@ If decorative geometry fades or cuts away, check that its collision still matche
 
 Keep paired images with the focal point marked. In a test copy, place an object that blocks a required cue and confirm the check fails. Ask a reviewer to name the next action from a capture at the smallest intended display size.
 
-Gather evidence for `node engine/lens.mjs <pack.json>` (see `environment-design-lens-engine`). If the build or capture tool is not available, record NOT_RUN.
+## Stop conditions
+
+- If the build, route camera paths or sightline probe are unavailable, record NOT_RUN and leave `occlusionProbe`, `receipts.sightlines` or `occlusion` out of the pack so the affected lines read U.
+- If the game uses a fixed screen or board with no free camera routes, ask the owner to approve the `fixed-board` profile before scoring (`camera-occlusion:1` and `traversal-affordance:2` then read N/A) and focus `camera-occlusion:2` on foreground effects or props that could cover active board tiles.
+- Do not fabricate occluded-frame counts from a single screenshot; require a frame sequence or probe trace.
+
+Gather evidence for `node engine/lens.mjs <pack.json>` (see `environment-design-lens-engine`).

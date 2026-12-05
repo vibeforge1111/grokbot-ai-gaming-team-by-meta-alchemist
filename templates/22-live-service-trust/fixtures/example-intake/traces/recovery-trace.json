@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "note": "Synthetic example trace behind recovery.json. Not a measurement of any game.",
+  "group": "recovery",
+  "build": { "gitSha": "example-git-sha", "liveSha": "example-live-sha" },
+  "runs": [
+    { "caseId": "crash", "point": "mid-autosave-checkpoint-1", "startingDigest": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5", "recoveredDigest": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5", "recovered": true },
+    { "caseId": "crash", "point": "mid-autosave-checkpoint-2", "startingDigest": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5", "recoveredDigest": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5", "recovered": true },
+    { "caseId": "crash", "point": "scene-transition-load", "startingDigest": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5", "recoveredDigest": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5", "recovered": true },
+    { "caseId": "crash", "point": "inventory-commit-boundary", "startingDigest": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5", "recoveredDigest": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5", "recovered": true },
+    { "caseId": "crash", "point": "manual-quit-during-write", "startingDigest": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5", "recoveredDigest": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5", "recovered": true }
+  ]
+}

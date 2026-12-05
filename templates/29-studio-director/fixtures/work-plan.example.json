@@ -1,0 +1,54 @@
+{
+  "artifact": "work-plan",
+  "version": "1.0.0",
+  "producer": {
+    "id": "gbf-29-studio-director",
+    "version": "0.6.0"
+  },
+  "createdAt": "2026-12-02T00:00:00Z",
+  "synthetic": true,
+  "build": {
+    "gitSha": "example-git-sha",
+    "liveSha": "example-live-sha"
+  },
+  "items": [
+    {
+      "id": "wave-1",
+      "kind": "task",
+      "summary": "Capture Scene 1 shots S01 to S04 (beats B1 and B2, dusk lighting, 16s total).",
+      "wave": 1,
+      "role": "capture",
+      "dependsOn": []
+    },
+    {
+      "id": "wave-2",
+      "kind": "task",
+      "summary": "Capture Scene 2 shots S05 to S06 (Inner Arch, 9s), Scene 3 shots S07 to S08 (Stone Bridge, 11s), and Scene 4 title shots S09 to S10 (Overlook, 5s).",
+      "wave": 2,
+      "role": "capture",
+      "dependsOn": [
+        "wave-1"
+      ]
+    },
+    {
+      "id": "wave-3",
+      "kind": "task",
+      "summary": "Local export plan: assemble S01 to S11 into 45s 16:9 mp4 master for human review (bot exports nothing).",
+      "wave": 3,
+      "role": "edit",
+      "dependsOn": [
+        "wave-1",
+        "wave-2"
+      ]
+    },
+    {
+      "kind": "exception",
+      "summary": "Motivated within-scene jump cut from S02 (medium at gate) to S03 (same medium framing after a brief time skip to lighting the lantern) in Scene 1 approved by owner; not counted as an unmotivated continuity break."
+    },
+    {
+      "kind": "decision",
+      "summary": "All continuity, coverage, pace, rights and staging checks pass on synthetic example board; ready for human capture.",
+      "decision": "go"
+    }
+  ]
+}

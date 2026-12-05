@@ -1,0 +1,12 @@
+{
+  "artifact": "art-icons",
+  "urls": [
+    "favicon-32.png",
+    "icon-48.png",
+    "icon-96.png",
+    "icon-192.png",
+    "icon-512.png",
+    "apple-touch-icon.png"
+  ],
+  "decodedLive": 6
+}

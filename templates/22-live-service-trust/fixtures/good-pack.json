@@ -7,6 +7,11 @@
  "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
  "profile": {
   "maxRequestsPerMinute": 120,
+  "minAuthzProbes": 3,
+  "minCrossAccountProbes": 3,
+  "minReplayProbes": 3,
+  "maxDetectMinutes": 15,
+  "maxRestoreMinutes": 60,
   "storageCases": [
    "storage-failure",
    "corrupted",
@@ -31,6 +36,10 @@
     {
      "id": "reorder",
      "scenario": "reorder"
+    },
+    {
+     "id": "forged-receipt",
+     "scenario": "forged-receipt"
     }
    ],
    "storageOutcomes": [
@@ -292,6 +301,60 @@
    "kind": "static",
    "path": "receipts/rightsReview/support.json",
    "sha256": null
+  },
+  {
+   "id": "tx-failure-before",
+   "kind": "trace",
+   "path": "traces/tx-failure-before.json",
+   "sha256": null
+  },
+  {
+   "id": "tx-failure-after",
+   "kind": "trace",
+   "path": "traces/tx-failure-after.json",
+   "sha256": null
+  },
+  {
+   "id": "tx-duplicate-before",
+   "kind": "trace",
+   "path": "traces/tx-duplicate-before.json",
+   "sha256": null
+  },
+  {
+   "id": "tx-duplicate-after",
+   "kind": "trace",
+   "path": "traces/tx-duplicate-after.json",
+   "sha256": null
+  },
+  {
+   "id": "tx-reorder-before",
+   "kind": "trace",
+   "path": "traces/tx-reorder-before.json",
+   "sha256": null
+  },
+  {
+   "id": "tx-reorder-after",
+   "kind": "trace",
+   "path": "traces/tx-reorder-after.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-transactionOutcomes-forged-receipt",
+   "kind": "trace",
+   "path": "receipts/transactionOutcomes/forged-receipt.json",
+   "sha256": null
+  },
+  {
+   "id": "tx-forged-receipt-before",
+   "kind": "trace",
+   "path": "traces/tx-forged-receipt-before.json",
+   "sha256": null
+  },
+  {
+   "id": "tx-forged-receipt-after",
+   "kind": "trace",
+   "path": "traces/tx-forged-receipt-after.json",
+   "sha256": null
   }
  ],
  "metrics": {
@@ -301,7 +364,8 @@
    "injectedCases": [
     "failure",
     "duplicate",
-    "reorder"
+    "reorder",
+    "forged-receipt"
    ],
    "lostPaid": 0,
    "duplicatedPaid": 0
@@ -310,19 +374,22 @@
    "artifact": "art-restore",
    "restored": 6,
    "expected": 6,
+   "lostOnRestore": 0,
    "displayVsAuthoritativeMismatch": 0
   },
   "authz": {
    "artifact": "art-authz",
    "forbiddenTransitionsAttempted": 14,
    "forbiddenTransitionsSucceeded": 0,
+   "crossAccountReadsAttempted": 6,
    "crossAccountReads": 0
   },
   "replay": {
    "artifact": "art-replay",
    "replaysAttempted": 10,
    "replaysAccepted": 0,
-   "peakRequestsPerMinute": 90
+   "burstSent": 180,
+   "burstAcceptedPerMinute": 120
   },
   "storage": {
    "artifact": "art-storage",
@@ -354,6 +421,8 @@
    "artifact": "art-ops",
    "healthSignals": true,
    "incidentDrill": true,
+   "detectMinutes": 4,
+   "restoreMinutes": 18,
    "rollbackExercised": true,
    "measuredCases": 1
   },
@@ -399,8 +468,8 @@
     "isolated": true,
     "lostPaid": 0,
     "duplicatedPaid": 0,
-    "before": "art-tx",
-    "after": "art-restore"
+    "before": "tx-failure-before",
+    "after": "tx-failure-after"
    },
    {
     "id": "duplicate",
@@ -410,8 +479,8 @@
     "isolated": true,
     "lostPaid": 0,
     "duplicatedPaid": 0,
-    "before": "art-tx",
-    "after": "art-restore"
+    "before": "tx-duplicate-before",
+    "after": "tx-duplicate-after"
    },
    {
     "id": "reorder",
@@ -421,8 +490,19 @@
     "isolated": true,
     "lostPaid": 0,
     "duplicatedPaid": 0,
-    "before": "art-tx",
-    "after": "art-restore"
+    "before": "tx-reorder-before",
+    "after": "tx-reorder-after"
+   },
+   {
+    "id": "forged-receipt",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-transactionOutcomes-forged-receipt",
+    "scenario": "forged-receipt",
+    "isolated": true,
+    "lostPaid": 0,
+    "duplicatedPaid": 0,
+    "before": "tx-forged-receipt-before",
+    "after": "tx-forged-receipt-after"
    }
   ],
   "storageOutcomes": [
@@ -432,7 +512,8 @@
     "artifact": "sample-storageOutcomes-storage-failure",
     "scenario": "storage-failure",
     "expected": "d47b53ef49172e39e02ff6427a532d10bc7e77d85b60cbb01972896a3fc02bdd",
-    "recovered": "d47b53ef49172e39e02ff6427a532d10bc7e77d85b60cbb01972896a3fc02bdd"
+    "recovered": "d47b53ef49172e39e02ff6427a532d10bc7e77d85b60cbb01972896a3fc02bdd",
+    "stateLost": 0
    },
    {
     "id": "corrupted",
@@ -440,7 +521,8 @@
     "artifact": "sample-storageOutcomes-corrupted",
     "scenario": "corrupted",
     "expected": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920",
-    "recovered": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920"
+    "recovered": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920",
+    "stateLost": 0
    },
    {
     "id": "migration",
@@ -448,7 +530,8 @@
     "artifact": "sample-storageOutcomes-migration",
     "scenario": "migration",
     "expected": "8a6cead4385ed4394247b71692fb729b0563f8e1bd4818a8c6c82940e9e099ba",
-    "recovered": "8a6cead4385ed4394247b71692fb729b0563f8e1bd4818a8c6c82940e9e099ba"
+    "recovered": "8a6cead4385ed4394247b71692fb729b0563f8e1bd4818a8c6c82940e9e099ba",
+    "stateLost": 0
    },
    {
     "id": "memory-fallback",
@@ -456,7 +539,8 @@
     "artifact": "sample-storageOutcomes-memory-fallback",
     "scenario": "memory-fallback",
     "expected": "007cec0fae4ac618f7244b9ead90bfd18cef943278c45b842c323c7ec3ac1315",
-    "recovered": "007cec0fae4ac618f7244b9ead90bfd18cef943278c45b842c323c7ec3ac1315"
+    "recovered": "007cec0fae4ac618f7244b9ead90bfd18cef943278c45b842c323c7ec3ac1315",
+    "stateLost": 0
    }
   ],
   "recoveryOutcomes": [
@@ -466,7 +550,8 @@
     "artifact": "sample-recoveryOutcomes-crash",
     "scenario": "crash",
     "expected": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5",
-    "recovered": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5"
+    "recovered": "cdb2e0d0f873ce5326e87cf7dec48de8da3043cfc950a7eba05a059150e873f5",
+    "stateLost": 0
    },
    {
     "id": "concurrent-clients",
@@ -474,7 +559,8 @@
     "artifact": "sample-recoveryOutcomes-concurrent-clients",
     "scenario": "concurrent-clients",
     "expected": "e35864cf3e96157268712873f1be5c62f007f683c8b27c71f24216d4d09908f3",
-    "recovered": "e35864cf3e96157268712873f1be5c62f007f683c8b27c71f24216d4d09908f3"
+    "recovered": "e35864cf3e96157268712873f1be5c62f007f683c8b27c71f24216d4d09908f3",
+    "stateLost": 0
    },
    {
     "id": "deploy",
@@ -482,7 +568,8 @@
     "artifact": "sample-recoveryOutcomes-deploy",
     "scenario": "deploy",
     "expected": "b7bd55c11b781b0ccc43aa6e57f9dadf0660e9d1d4e27e0979ee43a407d454ae",
-    "recovered": "b7bd55c11b781b0ccc43aa6e57f9dadf0660e9d1d4e27e0979ee43a407d454ae"
+    "recovered": "b7bd55c11b781b0ccc43aa6e57f9dadf0660e9d1d4e27e0979ee43a407d454ae",
+    "stateLost": 0
    }
   ],
   "runningBuild": [

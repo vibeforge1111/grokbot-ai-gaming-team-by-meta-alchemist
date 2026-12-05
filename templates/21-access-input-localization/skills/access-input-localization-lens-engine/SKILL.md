@@ -8,701 +8,1041 @@ description: "Use before the first grade: write the Access, Input and Localizati
 
 # Access, Input and Localization QA: lens engine
 
-Write these four files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
+Write these six files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. The files come in three skills, so each paste stays under 64 KB: this one, `access-input-localization-lens-engine-part-2` and `access-input-localization-lens-engine-part-3`. Save all three. Each file starts with a heading that gives its path. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
 
 Run `node engine/lens.mjs --meta` for weights, metric fields and required populations. Record skipped captures as NOT_RUN.
 
-For a real pack set synthetic to false. Store artifact files under the pack directory with relative paths and bare hexadecimal SHA-256 digests. Include producerReceipt with schema game-evidence-v1, producer, profileId, packId, gitSha, liveSha, device, hook and gameplayArtifact (a capture or trace ID). Include artifactsSha256 for the artifact list, profileSha256 for the effective profile and observationsSha256 for the array [metrics, receipts, judgements, populations, openP0], using an empty object for absent collections and zero for an absent openP0. Hash compact UTF-8 JSON with object keys sorted recursively and array order preserved. The human verifies the producer and approves the profile before accepting a real grade.
+To build a real pack, put your files in an intake folder and run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. `node engine/build-pack.mjs --groups` lists the files this template reads. The producer writes the artifact files, their digests and the producer receipt, and it refuses a real pack whose evidence files are missing. If you write a pack by hand instead: set synthetic to false. Store artifact files under the pack directory with relative paths and bare hexadecimal SHA-256 digests. Include producerReceipt with schema game-evidence-v1, producer, profileId, packId, gitSha, liveSha, device, hook and gameplayArtifact (a capture or trace ID). Include artifactsSha256 for the artifact list, profileSha256 for the effective profile and observationsSha256 for the array [metrics, receipts, judgements, populations, openP0], using an empty object for absent collections and zero for an absent openP0. Hash compact UTF-8 JSON with object keys sorted recursively and array order preserved. The human verifies the producer and approves the profile before accepting a real grade.
 
-## engine/lens-kit.mjs
+## When to stop
 
-```js
-// lens-kit v1.3.1: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
-// Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
-
-export const KIT_VERSION = "1.3.1";
-const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
-
-// ---------- numeric and perceptual helpers (all pure) ----------
-const num = (a) => (Array.isArray(a) && a.every(Number.isFinite) ? a : []);
-const sorted = (a) => num(a).slice().sort((x, y) => x - y);
-export function pct(a, p) { const s = sorted(a); if (!s.length) return undefined; const i = Math.min(s.length - 1, Math.max(0, Math.ceil((p / 100) * s.length) - 1)); return s[i]; }
-export function slope(a) { const y = num(a), n = y.length; if (n < 2) return undefined; const mx = (n - 1) / 2, my = y.reduce((s, v) => s + v, 0) / n; let nu = 0, de = 0; y.forEach((v, i) => { nu += (i - mx) * (v - my); de += (i - mx) ** 2; }); return nu / de; }
-export function wilson(k, n, z = 1.96) { if (!(n > 0)) return undefined; const p = k / n, d = 1 + (z * z) / n, c = p + (z * z) / (2 * n), m = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n)); return [(c - m) / d, (c + m) / d]; }
-const hex = (h) => { const s = String(h).replace("#", ""); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255); };
-const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-export function relLum(h) { const [r, g, b] = hex(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
-export function contrast(a, b) { const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
-function toLab(rgbLin) { const [r, g, b] = rgbLin; let X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883; const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); [X, Y, Z] = [f(X), f(Y), f(Z)]; return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; }
-const dE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-// Machado et al. 2009 full-severity matrices, applied in linear RGB.
-const CVD = { protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]], tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]] };
-const mul = (m, v) => m.map((r) => Math.min(1, Math.max(0, r[0] * v[0] + r[1] * v[1] + r[2] * v[2])));
-export function cvdMinDeltaE(palette) { const P = (palette || []).map((h) => hex(h).map(lin)); if (P.length < 2) return undefined; let min = Infinity; for (const m of Object.values(CVD)) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) min = Math.min(min, dE(toLab(mul(m, P[i])), toLab(mul(m, P[j])))); return min; }
-export function deltaE(a, b) { return dE(toLab(hex(a).map(lin)), toLab(hex(b).map(lin))); }
-export function flashesPerSecondMax(lum, fps) { const L = num(lum); if (!L.length || !(fps > 0)) return undefined; const ev = []; for (let i = 1; i < L.length; i++) { const hi = Math.max(L[i], L[i - 1]), lo = Math.min(L[i], L[i - 1]); if (hi - lo >= 0.1 && lo < 0.8) ev.push(i); } let best = 0; for (let i = 0; i < ev.length; i++) { let j = i; while (j < ev.length && ev[j] - ev[i] < fps) j++; best = Math.max(best, Math.floor((j - i) / 2)); } return best; }
-export function knnOutliers(points, k = 4, mult = 2) { const P = points || []; if (P.length <= k) return undefined; const d = P.map((p, i) => { const ds = P.map((q, j) => (i === j ? Infinity : Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]))).sort((x, y) => x - y); return ds.slice(0, k).reduce((s, v) => s + v, 0) / k; }); const mu = d.reduce((s, v) => s + v, 0) / d.length, sd = Math.sqrt(d.reduce((s, v) => s + (v - mu) ** 2, 0) / d.length); return d.map((v, i) => (v > mu + mult * sd ? i : -1)).filter((i) => i >= 0); }
-export function multiAttackerMaxErr(examples, model = "simultaneous") {
-  if (!Array.isArray(examples) || !examples.length) return undefined;
-  let worst = 0;
-  for (const e of examples) {
-    if (!e || (e.model ?? "simultaneous") !== model || !Number.isFinite(e.hp) || e.hp <= 0 || !Number.isFinite(e.reportedTtkS) || e.reportedTtkS < 0) return undefined;
-    let predicted;
-    if (model === "simultaneous") {
-      if (!Number.isFinite(e.damage) || e.damage <= 0 || !Number.isSafeInteger(e.attackers) || e.attackers <= 0 || !Number.isFinite(e.intervalS) || e.intervalS <= 0) return undefined;
-      predicted = (Math.ceil(e.hp / (e.damage * e.attackers)) - 1) * e.intervalS;
-    } else if (model === "event-ledger" && Array.isArray(e.events)) {
-      let remaining = e.hp, previous = 0;
-      for (const event of e.events) {
-        if (!event || !Number.isFinite(event.timeS) || event.timeS < previous || !Number.isFinite(event.applied) || event.applied < 0) return undefined;
-        previous = event.timeS;
-        remaining -= event.applied;
-        if (remaining <= 0 && predicted === undefined) predicted = event.timeS;
-      }
-    }
-    if (!Number.isFinite(predicted)) return undefined;
-    worst = Math.max(worst, Math.abs(predicted - e.reportedTtkS));
-  }
-  return worst;
-}
-export function shingles(s, n = 3) { const t = String(s).toLowerCase().replace(/\d+/g, "#"); const out = new Set(); for (let i = 0; i + n <= t.length; i++) out.add(t.slice(i, i + n)); return out; }
-export function jaccard(a, b) { const A = shingles(a), B = shingles(b); let i = 0; for (const x of A) if (B.has(x)) i++; return i / (A.size + B.size - i || 1); }
-
-// ---------- case rows (used by rubrics with rowBinding or receiptPolicy) ----------
-const scalar = value => typeof value === "boolean" || Number.isFinite(value)
-  || (typeof value === "string" && value.trim().length > 0);
-const nonnegative = value => Number.isFinite(value) && value >= 0;
-function validRows(rows) {
-  return Array.isArray(rows) && rows.length > 0
-    && rows.every(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN")
-    && new Set(rows.map(row => row.caseId)).size === rows.length;
-}
-function boundRow(row, binding, profile) {
-  if (!row || !binding.fields.every(field => typeof row[field] === "string" && row[field].trim())) return false;
-  for (const [field, key] of Object.entries(binding.profile ?? {})) {
-    if (!scalar(profile[key]) || row[field] !== profile[key]) return false;
-  }
-  for (const [field, expected] of Object.entries(binding.values ?? {})) {
-    if (row[field] !== expected) return false;
-  }
-  return (binding.distinct ?? []).every(([a, b]) => row[a] !== row[b]);
-}
-function share(rows, predicate) {
-  if (!validRows(rows)) return undefined;
-  const results = rows.map(predicate);
-  if (results.includes(undefined)) return undefined;
-  return results.filter(result => result === true).length / rows.length;
-}
-function equalValue(a, b) {
-  if (scalar(a) && scalar(b) && typeof a === typeof b) return a === b;
-}
-// A witnessed failure remains blocking even if a separate outcome is unknown.
-function observedFailure(rows, key, value) {
-  if (!Array.isArray(rows) || !rows.length) return undefined;
-  if (rows.some(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN" && row[key] === value)) return true;
-  if (validRows(rows) && rows.every(row => equalValue(row[key], value) !== undefined)) return false;
-}
-
-export const FNS = {
-  equalShare: (rows, expected, actual) => share(rows, row => equalValue(row[expected], row[actual])),
-  valueShare: (rows, field, value) => share(rows, row => equalValue(row[field], value)),
-  elapsedShare: (rows, start, end, budget) => share(rows, row => {
-    if (nonnegative(budget) && nonnegative(row[start]) && nonnegative(row[end]) && row[end] >= row[start]) {
-      return row[end] - row[start] <= budget;
-    }
-  }),
-  withinShare: (rows, field, limits, roleField) => share(rows, row => {
-    const limit = roleField ? limits?.[row[roleField]] : limits;
-    if (nonnegative(row[field]) && nonnegative(limit)) return row[field] <= limit;
-  }),
-  observedFailure,
-  p50: (a) => pct(a, 50), p95: (a) => pct(a, 95), p99: (a) => pct(a, 99), max: (a) => (num(a).length ? Math.max(...num(a)) : undefined), min: (a) => (num(a).length ? Math.min(...num(a)) : undefined),
-  mean: (a) => (num(a).length ? num(a).reduce((s, v) => s + v, 0) / num(a).length : undefined), sum: (a) => num(a).reduce((s, v) => s + v, 0), len: (a) => (Array.isArray(a) ? a.length : a && typeof a === "object" ? Object.keys(a).length : undefined),
-  countTrue: (a) => (Array.isArray(a) ? a.filter(Boolean).length : undefined), countFalse: (a) => (Array.isArray(a) ? a.filter((x) => !x).length : undefined),
-  countEq: (a, v) => (Array.isArray(a) ? a.filter((x) => x === v).length : undefined), countGt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x > v).length : undefined), countLt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x < v).length : undefined),
-  absdiff: (a, b) => Math.abs(a - b), diff: (a, b) => a - b, ratio: (a, b) => (b ? a / b : undefined), slope, wilsonLow: (k, n) => wilson(k, n)?.[0], wilsonWidth: (k, n) => { const w = wilson(k, n); return w && w[1] - w[0]; },
-  contrastMin: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.min(...pairs.map(([f, b]) => contrast(f, b))) : undefined), cvdMinDeltaE, deltaEMax: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.max(...pairs.map(([a, b]) => deltaE(a, b))) : undefined),
-  flashesPerSecondMax, outlierCount: (pts, k, m) => knnOutliers(pts, k, m)?.length, injectedCaught: (pts, idx) => { const o = knnOutliers(pts); return o && (idx || []).every((i) => o.includes(i)); },
-  multiAttackerMaxErr, missing: (have, need) => (Array.isArray(have) && Array.isArray(need) ? need.filter((x) => !have.includes(x)).length : undefined),
-  extra: (have, allowed) => (Array.isArray(have) && Array.isArray(allowed) ? have.filter((x) => !allowed.includes(x)).length : undefined),
-  dupCount: (a) => (Array.isArray(a) ? a.length - new Set(a.map((x) => JSON.stringify(x))).size : undefined),
-  allEq: (a) => (Array.isArray(a) && a.length ? a.length >= 2 && a.every((x) => JSON.stringify(x) === JSON.stringify(a[0])) : undefined),
-  countWhere: (a, key) => (Array.isArray(a) ? a.filter((x) => x && x[key]).length : undefined), countWhereNot: (a, key) => (Array.isArray(a) ? a.filter((x) => !(x && x[key])).length : undefined),
-  maxOf: (a, key) => (Array.isArray(a) && a.length ? Math.max(...a.map((x) => Number(x?.[key]))) : undefined), minOf: (a, key) => (Array.isArray(a) && a.length ? Math.min(...a.map((x) => Number(x?.[key]))) : undefined),
-  countFieldsEq: (a, k1, k2) => (Array.isArray(a) ? a.filter((x) => x && x[k1] === x[k2]).length : undefined),
-  maxSimilarDistinct: (pairs) => (Array.isArray(pairs) ? pairs.filter((p) => !p.sameRoot && p.autoMerged).length : undefined),
-  coversTasks: (rows, devices, tasks) => devices.every(device =>
-    tasks.every(task => rows.some(row => row.device === device && row.task === task))),
-  creatorLogComplete: rows => {
-    if (!Array.isArray(rows) || rows.some(row => !row || !nonblank(row.observedOn) || !nonblank(row.sourceRef) || !nonblank(row.reason))) return undefined;
-    if (rows.some(row => row.sourceOpened !== true)) return undefined;
-    return rows.every(row => row.reviewed === true);
-  },
-  taggedLinks: (links, tag) => links.filter(link => {
-    try {
-      const url = new URL(link);
-      return ["http:", "https:"].includes(url.protocol) && url.searchParams.getAll(tag.replace(/=$/, "")).some(Boolean);
-    } catch { return false; }
-  }).length,
-  matchCount: (a, re) => (Array.isArray(a) ? a.filter((s) => new RegExp(re, "i").test(String(s))).length : undefined),
-};
-
-// ---------- pack access ----------
-export function getPath(o, p) { return String(p).split(".").reduce((a, k) => (a == null ? undefined : a[k]), o); }
-export function setPath(o, p, v) { const ks = String(p).split("."); let c = o; for (const k of ks.slice(0, -1)) { if (c[k] == null || typeof c[k] !== "object") c[k] = {}; c = c[k]; } if (v === "__DELETE__") delete c[ks.at(-1)]; else c[ks.at(-1)] = v; }
-export function validatePack(pack) {
-  if (!pack || typeof pack !== "object") return "evidence pack missing";
-  if (pack.status !== "VALID") return `evidence pack status is ${pack.status ?? "absent"}, not VALID`;
-  if (typeof pack.liveSha !== "string" || !pack.liveSha.trim()) return "no liveSha in the pack: no grade without live build identity";
-  if (typeof pack.gitSha !== "string" || !pack.gitSha.trim()) return "no gitSha in the pack";
-  if (typeof pack.packId !== "string" || !pack.packId.trim()) return "no packId in the pack";
-  if (!Array.isArray(pack.artifacts) || pack.artifacts.some(a => !a || typeof a.id !== "string" || !a.id.trim())) return "invalid artifacts list";
-  if (pack.openP0 != null && (!Number.isSafeInteger(pack.openP0) || pack.openP0 < 0)) return "invalid open P0 population";
-  if (new Set(pack.artifacts.map(a => a.id)).size !== pack.artifacts.length) return "duplicate artifact id";
-  return null;
-}
-const artifactIds = (pack) => new Set((pack.artifacts || []).map((a) => a.id));
-
-function observed(value) {
-  if (value == null || (typeof value === "number" && !Number.isFinite(value))) return false;
-  if (typeof value === "string") return value.trim().length > 0;
-  if (Array.isArray(value)) return value.length > 0 && value.every(observed);
-  if (typeof value === "object") return Object.keys(value).length > 0;
-  return true;
-}
-
-function resolveArg(tok, pack, profile, used) {
-  const t = tok.trim();
-  if (/^-?\d+(\.\d+)?(e-?\d+)?$/i.test(t)) return Number(t);
-  if (/^".*"$/.test(t) || /^'.*'$/.test(t)) return t.slice(1, -1);
-  if (/^\[.*\]$/.test(t)) return JSON.parse(t);
-  if (t === "true" || t === "false") return t === "true";
-  if (t.startsWith("P.")) { const v = getPath(profile, t.slice(2)); used.profile.push(t); return observed(v) ? v : undefined; }
-  used.groups.add(t.split(".")[0]); used.paths.push(t);
-  const value = getPath(pack.metrics || {}, t);
-  return observed(value) ? value : undefined;
-}
-function evalExpr(e, pack, profile, used) {
-  if (typeof e !== "string") return e;
-  const m = e.match(/^(\w+)\((.*)\)$/);
-  if (!m) return resolveArg(e, pack, profile, used);
-  const fn = FNS[m[1]]; if (!fn) throw new Error(`unknown lens function ${m[1]}`);
-  const parts = []; let depth = 0, cur = "";
-  for (const ch of m[2]) { if ((ch === "(" || ch === "[") && ++depth) cur += ch; else if ((ch === ")" || ch === "]") && depth--) cur += ch; else if (ch === "," && depth === 0) { parts.push(cur); cur = ""; } else cur += ch; }
-  parts.push(cur);
-  const args = parts.map((a) => (/^\s*\w+\(.*\)\s*$/.test(a) ? evalExpr(a.trim(), pack, profile, used) : resolveArg(a, pack, profile, used)));
-  if (args.some((a) => a === undefined)) return undefined;
-  try {
-    const value = fn(...args);
-    return observed(value) ? value : undefined;
-  } catch (error) {
-    if (!(error instanceof TypeError || error instanceof RangeError)) throw error;
-    return undefined;
-  }
-}
-const OPS = {
-  "<=": (a, b) => a <= b, "<": (a, b) => a < b, ">=": (a, b) => a >= b, ">": (a, b) => a > b, "==": (a, b) => JSON.stringify(a) === JSON.stringify(b), "!=": (a, b) => JSON.stringify(a) !== JSON.stringify(b),
-  in: (a, b) => Array.isArray(b) && b.includes(a), covers: (a, b) => Array.isArray(a) && Array.isArray(b) && b.every((x) => a.includes(x)),
-  all: (a) => Array.isArray(a) ? a.length > 0 && a.every(Boolean) : a && typeof a === "object" ? Object.values(a).length > 0 && Object.values(a).every(Boolean) : false,
-  none: (a) => Array.isArray(a) ? a.every((x) => !x) : a && typeof a === "object" ? Object.values(a).every((x) => !x) : false,
-  true: (a) => a === true, false: (a) => a === false, nonEmpty: (a) => (Array.isArray(a) ? a.length > 0 : typeof a === "string" ? a.length > 0 : a && typeof a === "object" ? Object.keys(a).length > 0 : false),
-};
-const UNARY = new Set(["all", "none", "true", "false", "nonEmpty"]);
-
-// Evaluates one computed spec (rubric line or growth check). Missing data gives U; never a defect.
-export function evalComputed(spec, pack, profile, sampleFields = {}, line, evidenceType, receiptPolicy, receiptFields = []) {
-  const used = { groups: new Set(), paths: [], profile: [] }, findings = [];
-  let level = 4, missing = spec.conds.length ? null : "no measured conditions";
-  if (spec.rowBinding) {
-    const binding = spec.rowBinding;
-    const rows = pack.metrics?.[binding.group]?.samples;
-    if (!validRows(rows) || !rows.every(row => boundRow(row, binding, profile))) {
-      missing = `metrics.${binding.group} needs the declared case provenance`;
-    }
-  }
-  for (const c of spec.conds) {
-    const [lhs, op, rhs, tier = "d"] = c;
-    const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
-    if (a === undefined || (!UNARY.has(op) && b === undefined)) { missing = missing || `${lhs}${UNARY.has(op) ? "" : ` or ${rhs}`} not in pack`; continue; }
-    if ((["<", "<=", ">", ">="].includes(op) && (!Number.isFinite(a) || !Number.isFinite(b))) ||
-        (["true", "false"].includes(op) && typeof a !== "boolean")) {
-      missing ||= `invalid measured type for ${lhs}`;
-      continue;
-    }
-    if (!OPS[op](a, b)) { findings.push(`${lhs} = ${JSON.stringify(a)} fails ${op}${UNARY.has(op) ? "" : ` ${rhs} (${JSON.stringify(b)})`}${c[4] ? `: ${c[4]}` : ""}`); level = Math.min(level, LEVEL_FOR_FAIL[tier] ?? 2); }
-  }
-  const ids = artifactIds(pack), ev = [];
-  for (const g of used.groups) {
-    const group = pack.metrics?.[g];
-    const fields = new Set(sampleFields[g] || ["measuredCases"]);
-    if (group && "measuredCases" in Object(group)) fields.add("measuredCases");
-    for (const field of fields) {
-      const value = group?.[field];
-      const count = Array.isArray(value) && observed(value) ? value.length : value;
-      if (!Number.isSafeInteger(count) || count <= 0) missing ||= `metrics.${g}.${field} needs a nonempty sample or positive case count`;
-      const minCases = profile?.bands?.minCases;
-      if (Number.isSafeInteger(minCases) && minCases >= 1) {
-        const observedCount = Array.isArray(value)
-          ? value.filter(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN").length
-          : (Number.isSafeInteger(count) ? count : 0);
-        if (observedCount < minCases) {
-          missing ||= `metrics.${g}.${field} has ${observedCount} observed case(s); profile.bands.minCases requires ${minCases}`;
-        }
-      }
-    }
-    const artifact = group?.artifactsByLine?.[line] ?? group?.artifact;
-    if (ids.has(artifact)) ev.push(artifact);
-    else missing ||= `metrics.${g} has no artifact id present in pack.artifacts`;
-    if (receiptPolicy === "build-scope-line-v1") {
-      const receipt = pack.artifacts.find(item => item.id === artifact);
-      const boundContext = receiptFields.every(field => scalar(profile[field])
-        && receipt?.context?.[field] === profile[field]);
-      if (!receipt || group?.status === "NOT_RUN" || receipt.status === "NOT_RUN" || !boundContext || typeof receipt.source !== "string" || !receipt.source.trim()
-          || receipt.gitSha !== pack.gitSha || receipt.liveSha !== pack.liveSha
-          || typeof profile.scope !== "string" || !profile.scope.trim()
-          || receipt.scope !== profile.scope || receipt.lineId !== line) {
-        missing ||= `metrics.${g} needs a receipt for this build, scope and line`;
-      }
-    }
-  }
-  if (evidenceType && !pack.artifacts.some(a => ev.includes(a.id) && a.kind === evidenceType)) missing ||= `line needs ${evidenceType} evidence`;
-  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared" };
-  return { level, evidenceIds: [...new Set(ev)], findings, evidenceMode: "pack-declared" };
-}
-// Judged lines: a human or model judgement is accepted only with evidence that exists in this pack and matches the line's evidence type.
-export function evalJudged(id, evidenceType, pack) {
-  const j = pack.judgements?.[id];
-  if (!j) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no judgement recorded" };
-  const ids = artifactIds(pack), kinds = Object.fromEntries((pack.artifacts || []).map((a) => [a.id, a.kind]));
-  if (![0, 1, 2, 3, 4].includes(j.level)) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement level not 0 to 4" };
-  if (typeof j.judge !== "string" || !j.judge.trim()) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement has no named judge" };
-  if (!Array.isArray(j.evidenceIds) || !j.evidenceIds.length || !j.evidenceIds.every((e) => ids.has(e))) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement cites evidence that is not in this pack" };
-  if (evidenceType && !j.evidenceIds.some((e) => kinds[e] === evidenceType)) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: line needs ${evidenceType} evidence` };
-  return { level: j.level, evidenceIds: j.evidenceIds, findings: j.level < 3 ? [j.note || "judged below pass"] : [], judge: j.judge };
-}
-
-// Contribution = weight * level / 4.
-export function scoreLevels(rubric, levels, applicable = true, openP0 = 0) {
-  let supported = 0, evaluated = 0, belowPass = 0;
-  for (const l of rubric.lines) { const lv = levels[l.id]; if (lv !== undefined && lv !== "U" && lv !== "NA") { supported += (l.weight * lv) / 4; evaluated += l.weight; if (lv < l.passAt) belowPass++; } }
-  const coverage = evaluated / 100;
-  return { supportedPoints: +supported.toFixed(2), coverage: +coverage.toFixed(2), grade: +supported.toFixed(2), verdict: openP0 > 0 ? "BLOCKED" : belowPass > 0 || coverage < 1 ? "CONDITIONAL" : "PASS",
-    interval: { low: +supported.toFixed(2), high: +(supported + (100 - evaluated)).toFixed(2), note: "low treats UNMEASURED as 0, high as full credit" } };
-}
-const key = (...p) => crypto.createHash("sha256").update(p.join("|")).digest("hex").slice(0, 16);
-
-// A case inventory belongs to the approved profile. Each observation cites the live build
-// and an artifact of the line's declared kind. Incomplete coverage earns U.
-const nonblank = value => typeof value === "string" && value.trim().length > 0;
-const receiptTypes = {
-  ids: value => Array.isArray(value) && value.length > 0 && value.every(nonblank) && new Set(value).size === value.length,
-  samples: value => Array.isArray(value) && value.length > 0 && value.every(x => Number.isFinite(x) && x >= 0),
-  text: nonblank, count: value => Number.isSafeInteger(value) && value >= 0,
-  positive: value => Number.isSafeInteger(value) && value > 0,
-  number: Number.isFinite, bool: value => typeof value === "boolean",
-  sha256: value => typeof value === "string" && /^[a-f0-9]{64}$/i.test(value),
-  color: value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)
-};
-function receiptLevel(rule, line, pack, profile, previous) {
-  const inventory = profile.cases?.[rule.name], rows = pack.receipts?.[rule.name];
-  const missing = reason => ({ level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: " + rule.name + " " + reason });
-  if (rule.inventorySource) {
-    const exportRecord = pack.populations?.[rule.name];
-    if (exportRecord?.source !== "read-only-export" || exportRecord.liveSha !== pack.liveSha ||
-        !pack.artifacts.some(a => a.id === exportRecord.artifact && a.kind === rule.inventorySource) ||
-        !Number.isSafeInteger(exportRecord.count) || exportRecord.count < 0) return missing("needs the reviewed intake export");
-    if (!Array.isArray(inventory) || exportRecord.count !== inventory.length) return missing("case list disagrees with intake export");
-    const memberRows = getPath({ metrics: pack.metrics }, rule.members.path);
-    if (!exportRecord.count && Array.isArray(rows) && rows.length === 0 && Array.isArray(memberRows) && memberRows.length === 0) {
-      return missing("has a verified empty intake export; zero executed cases");
-    }
-  }
-  const keyed = entries => Array.isArray(entries) && entries.length > 0 &&
-    entries.every(e => nonblank(e?.id)) && new Set(entries.map(e => e.id)).size === entries.length;
-  if (!keyed(inventory) || !keyed(rows) || rows.length !== inventory.length) return missing("needs one row for each approved case");
-  const context = { profile, metrics: pack.metrics };
-  if (rule.population) {
-    const source = getPath(context, rule.population);
-    if (rows.length !== (Array.isArray(source) ? source.length : source)) return missing("does not match the measured population");
-  }
-  if (rule.members) {
-    const { path, field, caseField } = rule.members;
-    const source = getPath(context, path);
-    const keys = inventory.map(c => c[caseField]);
-    if (!Array.isArray(source) || source.length !== keys.length || new Set(keys).size !== keys.length ||
-        !keys.every(k => source.some(record => record?.[field] === k))) return missing("does not match the source case IDs");
-  }
-  if (rule.axes) {
-    const axes = Object.entries(rule.axes);
-    let size = 1;
-    for (const [field, source] of axes) {
-      const axis = getPath(context, source);
-      if (!Array.isArray(axis) || !axis.length || new Set(axis).size !== axis.length ||
-          !rows.every(row => axis.includes(row[field]))) return missing("needs the approved " + field + " axis");
-      size *= axis.length;
-    }
-    const combinations = rows.map(row => JSON.stringify(axes.map(([field]) => row[field])));
-    if (rows.length !== size || new Set(combinations).size !== size) return missing("needs the complete case matrix");
-  }
-  if (previous.level === "U") return previous;
-  const cases = new Map(inventory.map(e => [e.id, e]));
-  const artifacts = new Map(pack.artifacts.map(a => [a.id, a.kind]));
-  const evidenceIds = new Set(previous.evidenceIds);
-  if (rule.inventorySource) evidenceIds.add(pack.populations[rule.name].artifact);
-  const findings = [...previous.findings];
-  let level = previous.level;
-  const mismatched = new Set();
-  let mismatchCap = 3;
-  for (const entry of rows) {
-    const row = { ...entry };
-    const target = cases.get(row.id);
-    if (!target || row.liveSha !== pack.liveSha || (row.status !== undefined && row.status !== "RUN") || artifacts.get(row.artifact) !== line.evidence) return missing("needs a current " + line.evidence + " for " + row.id);
-    evidenceIds.add(row.artifact);
-    for (const [field, type] of Object.entries(rule.fields)) {
-      const valid = type.startsWith("artifact:") ? artifacts.get(row[field]) === type.slice(9) : receiptTypes[type](row[field]);
-      if (!valid) return missing(row.id + " needs " + field + " (" + type + ")");
-      if (type.startsWith("artifact:")) evidenceIds.add(row[field]);
-    }
-    for (const [field, [fn, left, right]] of Object.entries(rule.derive || {})) {
-      const operations = { last: list => list.at(-1), ancestorBehind: (chain, live) => chain.includes(live) ? live !== chain.at(-1) : undefined, p95: FNS.p95, length: a => a.length, contrast, deltaE, diff: FNS.diff, ratio: FNS.ratio, absdiff: FNS.absdiff, different: (a, b) => a !== b };
-      row[field] = operations[fn](row[left], row[right]);
-    }
-    for (const [field, op, targetValue, cap] of rule.tests) {
-      const match = typeof targetValue === "string" && /^(case|row|profile|pack)\.(.+)$/.exec(targetValue);
-      const expected = match ? getPath({case: target, row, profile, pack}, targetValue) : targetValue;
-      const actual = row[field];
-      if (typeof actual !== typeof expected || !observed(expected)) return missing(row.id + " needs a comparable " + targetValue);
-      if (!OPS[op](actual, expected)) {
-        findings.push(rule.name + "/" + row.id + ": " + field + " fails " + op + " " + targetValue);
-        if (rule.matchRate?.fields.includes(field)) {
-          mismatched.add(row.id);
-          mismatchCap = Math.min(mismatchCap, cap);
-        } else level = Math.min(level, cap);
-      }
-    }
-  }
-  if (rule.matchRate) {
-    const minimum = getPath(context, rule.matchRate.minimum), matched = rows.length - mismatched.size;
-    if (!Number.isFinite(minimum) || minimum < 0 || minimum > 1) return missing("needs a match rate between zero and one");
-    if (getPath(context, rule.matchRate.matched) !== matched) {
-      findings.push(rule.name + ": reported matches disagree with decoded events");
-      level = Math.min(level, 1);
-    } else if (mismatched.size) level = Math.min(level, matched / rows.length >= minimum ? 3 : mismatchCap);
-  }
-  if (rule.spread) {
-    const maximum = getPath(context, rule.spread.maximum);
-    if (rows.length < 2 || !Number.isFinite(maximum)) return missing("needs two devices and an approved spread");
-    const values = rows.map(row => row[rule.spread.field]);
-    if (Math.max(...values) - Math.min(...values) > maximum) {
-      findings.push(rule.name + ": measured device spread exceeds the approved maximum");
-      level = Math.min(level, 1);
-    }
-  }
-  return { ...previous, level, findings, evidenceIds: [...evidenceIds] };
-}
-
-
-// Non-synthetic packs identify a producer's reviewed profile and the local artifact bytes.
-function canonical(value) {
-  if (Array.isArray(value)) return value.map(canonical);
-  if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])]));
-  return value;
-}
-function hashFile(file) {
-  const hash = crypto.createHash("sha256");
-  const fd = fs.openSync(file, "r"), buffer = Buffer.alloc(65536);
-  try {
-    let length;
-    while ((length = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, length));
-    return hash.digest("hex");
-  } finally { fs.closeSync(fd); }
-}
-function verifyLive(pack, profile, directory) {
-  if (pack.synthetic === true) return null;
-  const r = pack.producerReceipt;
-  if (!r || r.schema !== "game-evidence-v1" || !nonblank(r.producer) || !nonblank(r.profileId) ||
-      r.packId !== pack.packId || r.gitSha !== pack.gitSha || r.liveSha !== pack.liveSha) return "missing or incompatible producer receipt";
-  if (!directory) return "local evidence directory required to verify artifact bytes";
-  const digest = value => crypto.createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
-  if (r.artifactsSha256 !== digest(pack.artifacts)) return "artifact manifest differs from producer receipt";
-  if (r.profileSha256 !== digest(profile)) return "profile differs from producer receipt";
-  if (r.observationsSha256 !== digest([pack.metrics ?? {}, pack.receipts ?? {}, pack.judgements ?? {}, pack.populations ?? {}, pack.openP0 ?? 0])) return "observations differ from producer receipt";
-  if (!nonblank(r.device) || !nonblank(r.hook) || !pack.artifacts.some(a => a.id === r.gameplayArtifact && ["capture", "trace"].includes(a.kind))) return "missing gameplay sample, hook or device";
-  try {
-    const root = fs.realpathSync(directory);
-    for (const a of pack.artifacts) {
-      if (!nonblank(a.path) || path.isAbsolute(a.path) || !/^[a-f0-9]{64}$/i.test(a.sha256 || "")) return "missing artifact path or SHA-256";
-      const file = fs.realpathSync(path.resolve(root, a.path));
-      const rel = path.relative(root, file);
-      if (!rel || rel.startsWith(".." + path.sep) || rel === ".." || path.isAbsolute(rel) || !fs.statSync(file).isFile()) return "artifact outside local evidence files";
-      if (hashFile(file) !== a.sha256.toLowerCase()) return "artifact bytes differ from producer receipt";
-    }
-  } catch { return "artifact file unavailable"; }
-  return null;
-}
-
-
-// Approved rubric profiles mark lines (and, optionally, release blockers) not applicable before scoring.
-// Rule: inside a pillar, the applicable line takes the pillar's points; when a whole pillar is not applicable,
-// its points are shared out over the remaining lines in proportion to their weights. A single profile keeps
-// the weights written in the rubric (the validator checks they follow this rule).
-export function ruleWeights(R, notApplicable) {
-  const w = Object.fromEntries(R.lines.map((l) => [l.id, l.weight]));
-  let freed = 0;
-  // Group by pillar; the engine's embedded rubric has no pillar names, and line ids are always "<pillar-slug>:<n>".
-  const pillars = new Map();
-  for (const l of R.lines) { const k = l.pillar ?? String(l.id).split(":")[0]; if (!pillars.has(k)) pillars.set(k, []); pillars.get(k).push(l); }
-  for (const lines of pillars.values()) {
-    const open = lines.filter((l) => !notApplicable.has(l.id));
-    const total = lines.reduce((t, l) => t + l.weight, 0), current = open.reduce((t, l) => t + l.weight, 0);
-    for (const l of lines) w[l.id] = notApplicable.has(l.id) ? 0 : current ? (l.weight * total) / current : 0;
-    if (!open.length) freed += total;
-  }
-  const open = R.lines.filter((l) => w[l.id] > 0), current = open.reduce((t, l) => t + w[l.id], 0);
-  if (!open.length) return null;
-  if (freed) for (const l of open) w[l.id] = (w[l.id] * (current + freed)) / current;
-  return w;
-}
-export function profileWeights(R, pname) {
-  if (pname == null || pname === "" || (Array.isArray(pname) && !pname.length)) return { weights: null, names: [], offBlockers: new Set() };
-  const names = [].concat(pname);
-  const unknown = names.find((n) => typeof n !== "string" || !R.profiles?.[n]);
-  if (unknown !== undefined) return { error: `unknown rubric profile ${unknown}` };
-  const offBlockers = new Set(names.flatMap((n) => R.profiles[n].blockersNotApplicable || []));
-  if (names.length === 1) return { weights: R.profiles[names[0]].weights, names, offBlockers };
-  const na = new Set(names.flatMap((n) => Object.entries(R.profiles[n].weights).filter(([, w]) => w === 0).map(([id]) => id)));
-  const weights = ruleWeights(R, na);
-  return weights ? { weights, names, offBlockers } : { error: `rubric profiles ${names.join(", ")} leave no line to score` };
-}
-
-export function grade(LENS, pack, profileOverride, directory) {
-  const profile = { ...(pack?.profile || {}), ...(profileOverride || {}) };
-  const R = LENS.rubric, bad = validatePack(pack) || verifyLive(pack, profile, directory);
-  const head = { templateId: R.id, rubricVersion: R.version, rubricHash: R.hash, engine: { kit: KIT_VERSION, lens: LENS.lensVersion }, evidenceNote: "Synthetic examples use declared artifacts. For a real pack the engine checks local artifact bytes and the producer receipt. Measurements and producer identity still require owner review." };
-  if (bad) return { ...head, packId: pack?.packId ?? null, gitSha: pack?.gitSha ?? null, liveSha: pack?.liveSha ?? null, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: bad };
-  const base = { ...head, packId: pack.packId, gitSha: pack.gitSha, liveSha: pack.liveSha, synthetic: !!pack.synthetic };
-  if (LENS.applicability) { const v = getPath(pack.metrics || {}, LENS.applicability.path); if (v === false || v === undefined || v === null) return { ...base, applicable: false, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "PASS", reason: `N/A: ${LENS.applicability.gate}` }; }
-  if (R.receiptPolicy === "build-scope-line-v1" && profile.bands != null) {
-    const { floor, pass, target } = profile.bands;
-    if ([floor, pass, target].some(value => !Number.isFinite(value)) || !(0 < floor && floor < pass && pass < target && target <= 1)) {
-      return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null,
-        verdict: "INVALID", reason: "profile.bands requires 0 < floor < pass < target <= 1" };
-    }
-  }
-  // Optional. When set, a line with fewer observed cases than minCases reads U.
-  if (profile.bands != null && profile.bands.minCases != null) {
-    const minCases = profile.bands.minCases;
-    if (!Number.isSafeInteger(minCases) || minCases < 1) {
-      return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null,
-        verdict: "INVALID", reason: "profile.bands.minCases must be a positive integer when set" };
-    }
-  }
-  const levels = {}, lines = [], tickets = [];
-  // Approved rubric profile (for example single-language): reweights lines; a weight-0 line is N/A by profile and never a defect.
-  // Several profiles may be combined (for example ["no-aiming", "offline-only"]); see profileWeights.
-  const pname = profile.rubricProfile, applied = profileWeights(R, pname), pw = applied.weights;
-  if (applied.error) return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: applied.error };
-  const RL = R.lines.map((l) => (pw && l.id in pw ? { ...l, weight: pw[l.id] } : l)), RW = { ...R, lines: RL };
-  for (const rl of RL) {
-    if (rl.weight === 0) { levels[rl.id] = "NA"; lines.push({ id: rl.id, kind: "profile", level: "NA", evidenceIds: [], findings: [], reason: `N/A by approved rubric profile ${applied.names.join(", ")}` }); continue; }
-    const spec = LENS.lines[rl.id];
-    let r = !spec ? { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no lens for this line" } : spec.kind === "judged" ? evalJudged(rl.id, rl.evidence, pack) : evalComputed(spec, pack, profile, R.sampleFields, rl.id, rl.evidence, R.receiptPolicy, R.receiptFields);
-    for (const rule of rl.receipts || []) {
-      if (r.level === "U" && !rule.inventorySource) break;
-      r = receiptLevel(rule, rl, pack, profile, r);
-    }
-    levels[rl.id] = r.level; lines.push({ id: rl.id, kind: spec?.kind ?? "none", ...r });
-    if (typeof r.level === "number" && r.level < rl.passAt) tickets.push({ key: key(R.id, rl.id, r.findings[0] || ""), lineId: rl.id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" });
-  }
-  const checks = Object.entries(LENS.checks || {}).map(([id, spec]) => { const r = evalComputed(spec, pack, profile, R.sampleFields); if (typeof r.level === "number" && r.level < 3) tickets.push({ key: key(R.id, id, r.findings[0] || ""), checkId: id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" }); return { id, areas: spec.areas || [], pass: typeof r.level === "number" ? r.level >= 3 : null, ...r }; });
-  const blocking = [], unmeasuredBlockers = [];
-  // A blocker on a line that the approved rubric profile marks not applicable (weight 0) does not apply.
-  for (const rule of (R.releaseBlockers || []).filter((b) => RL.find((l) => l.id === b.line)?.weight !== 0 && !applied.offBlockers.has(b.id))) {
-    // Evaluate the safety evidence independently. A missing sibling metric cannot hide measured loss.
-    const result = evalComputed({ conds: [rule.condition] }, pack, profile, R.sampleFields, rule.line, rule.evidence, R.receiptPolicy, R.receiptFields);
-    if (result.level === "U") unmeasuredBlockers.push(rule.id);
-    else if (result.findings.length) blocking.push({ id: rule.id, reason: rule.reason, evidenceIds: result.evidenceIds });
-  }
-  for (const line of RL) for (const rule of line.receipts || []) {
-    if (!rule.blockOn || line.weight === 0) continue;
-    const rows = pack.receipts?.[rule.name], cases = profile.cases?.[rule.name];
-    if (!Array.isArray(rows) || !Array.isArray(cases)) continue;
-    for (const row of rows) {
-      if (!row || (row.status !== undefined && row.status !== "RUN") || row.liveSha !== pack.liveSha || !cases.some(c => c?.id === row.id) ||
-          !pack.artifacts.some(a => a.id === row.artifact && a.kind === line.evidence)) continue;
-      for (const [field, op, target] of rule.tests.filter(([field]) => rule.blockOn.includes(field))) {
-        const expected = typeof target === "string" && target.startsWith("profile.") ? getPath(profile, target.slice(8)) : target;
-        if (receiptTypes[rule.fields[field]](row[field]) && typeof row[field] === typeof expected && !OPS[op](row[field], expected)) {
-          blocking.push({ id: rule.name + "/" + row.id + "/" + field, reason: rule.description, evidenceIds: [row.artifact] });
-        }
-      }
-    }
-  }
-  if (R.receiptPolicy === "build-scope-line-v1" && pack.openP0 > 0) {
-    blocking.push({ id: "open-p0", reason: "The pack reports an unresolved P0.", evidenceIds: [] });
-  }
-  const score = scoreLevels(RW, levels, true, pack.openP0 || 0);
-  if (blocking.length) { score.verdict = "BLOCKED"; score.grade = 0; }
-  else if (unmeasuredBlockers.length && score.verdict === "PASS") score.verdict = "CONDITIONAL";
-  return { ...base, applicable: true, lines, ...(pname ? { rubricProfile: pname } : {}), ...score, ...(blocking.length || R.releaseBlockers?.length ? { blocking, unmeasuredBlockers } : {}), checks, tickets };
-}
-
-// ---------- fixtures ----------
-// When a pack sets minCases, a one-row failure would read U. Repeat the provided rows so the fixture stays a measured miss.
-function padMutationSet(set, minCases) {
-  if (!(minCases >= 1) || !set) return set;
-  const out = { ...set };
-  for (const [key, value] of Object.entries(out)) {
-    if (!Array.isArray(value) || value.length === 0 || value.length >= minCases) continue;
-    if (!value.every(row => row && typeof row.caseId === "string" && row.caseId.trim())) continue;
-    const padded = [...value];
-    let i = 0;
-    while (padded.length < minCases) {
-      const src = value[i % value.length];
-      i += 1;
-      const row = { ...src, caseId: `${src.caseId}-x${padded.length + 1}` };
-      if (typeof src.offerRef === "string" && src.offerRef) row.offerRef = `${src.offerRef}-x${padded.length + 1}`;
-      padded.push(row);
-    }
-    out[key] = padded;
-  }
-  return out;
-}
-
-export function mutations(LENS, good) {
-  const cases = [];
-  const minCases = good?.profile?.bands?.minCases;
-  const all = [...Object.entries(LENS.lines).map(([id, s]) => [id, s]), ...Object.entries(LENS.checks || {}).map(([id, s]) => [id, s])];
-  for (const [id, s] of all) {
-    if (s.kind === "judged") {
-      cases.push({ id: `${id}#empty`, line: id, expect: "U", set: { [`judgements.${id}.evidenceIds`]: [] } });
-      continue;
-    }
-    const { groups, paths } = inputs(s);
-    const empty = new Map();
-    for (const path of paths) if (Array.isArray(getPath(good.metrics, path))) empty.set(path, []);
-    for (const group of groups) for (const field of LENS.rubric.sampleFields?.[group] || ["measuredCases"]) {
-      const path = `${group}.${field}`;
-      empty.set(path, Array.isArray(getPath(good.metrics, path)) ? [] : 0);
-    }
-    for (const [path, value] of empty) cases.push({ id: `${id}#empty-${path}`, line: id, expect: "U", set: { [`metrics.${path}`]: value } });
-    for (const [i, n] of (s.neg || []).entries()) cases.push({ id: `${id}#neg${i + 1}`, line: id, expect: "fail", areas: s.areas || [], set: padMutationSet(n, minCases) });
-    const first = s.miss || s.conds.map((c) => String(c[0]).match(/(?<![\w.])(?!P\.)[a-zA-Z]\w*\.[\w.]+/)?.[0]).find(Boolean);
-    if (first) cases.push({ id: `${id}#missing`, line: id, expect: "U", areas: [], del: [`metrics.${first}`] });
-  }
-  for (const line of LENS.rubric.lines) for (const rule of line.receipts || []) {
-    const path = "receipts." + rule.name;
-    const common = { line: line.id, expect: "U" };
-    cases.push({ ...common, id: rule.name + "#missing-row", set: { [path]: good.receipts[rule.name].slice(1) } });
-    cases.push({ ...common, id: rule.name + "#stale", set: { [path + ".0.liveSha"]: "other-build" } });
-    cases.push({ ...common, id: rule.name + "#artifact", set: { [path + ".0.artifact"]: "unknown-artifact" } });
-  }
-  for (const line of Object.keys(LENS.lines)) for (const fixture of LENS.lines[line].cases || []) cases.push({ ...fixture, line });
-  for (const rule of LENS.rubric.releaseBlockers || []) {
-    cases.push({ id: rule.id, line: rule.line, expect: "BLOCKED", set: padMutationSet(rule.fixture, minCases) });
-  }
-  if (LENS.rubric.receiptPolicy === "build-scope-line-v1") {
-    cases.push({ id: "open-p0", line: null, expect: "BLOCKED", set: { openP0: 1 } });
-  }
-  return { note: "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.", cases };
-}
-export function applyCase(good, c) { const p = JSON.parse(JSON.stringify(good)); for (const [k, v] of Object.entries(c.set || {})) setPath(p, k, v); for (const k of c.del || []) setPath(p, k, "__DELETE__"); return p; }
-export function runFixtures(LENS, good, { line = null } = {}) {
-  const fails = [], lv = (rec, id) => (rec.lines.find((l) => l.id === id) || rec.checks?.find((c) => c.id === id))?.level;
-  const base = grade(LENS, good);
-  if (base.verdict !== "PASS") fails.push(`good pack refused: ${base.reason}`);
-  for (const [id, s] of Object.entries(LENS.lines)) if (line === null || line === id) { const v = lv(base, id); if (s.kind !== "judged" && v !== "NA" && !(typeof v === "number" && v >= 3)) fails.push(`good pack should pass ${id}, got ${v}`); }
-  const cases = mutations(LENS, good).cases.filter((c) => line === null || c.line === line);
-  if (!cases.length) fails.push(`no fixtures for ${line ?? "suite"}`);
-  for (const c of cases) {
-    const result = grade(LENS, applyCase(good, c));
-    if (c.expect === "BLOCKED") {
-      if (result.verdict !== "BLOCKED" || result.grade !== 0 || !result.blocking?.some(b => b.id === c.id)) {
-        fails.push(`${c.id}: measured safety failure must block with grade 0`);
-      }
-      continue;
-    }
-    const got = lv(result, c.line);
-    const ok = c.expect === "fail" ? typeof got === "number" && got < 3 : got === c.expect;
-    if (!ok) fails.push(`${c.id}: expected ${c.expect}, got ${got}`);
-  }
-  for (const [label, mut] of [["INVALID status", { status: "INVALID" }], ["no liveSha", { liveSha: null }], ["no pack id", { packId: null }]]) { const r = grade(LENS, { ...good, ...mut }); if (r.verdict !== "INVALID" || r.grade !== null) fails.push(`NEGATIVE: ${label} must be refused`); }
-  for (const [id, s] of Object.entries(LENS.lines)) if (s.kind === "judged" && (!line || line === id)) { const p = JSON.parse(JSON.stringify(good)); p.judgements = p.judgements || {}; p.judgements[id] = { level: 4, judge: "fixture", evidenceIds: ["made-up-artifact-id"] }; if (lv(grade(LENS, p), id) !== "U") fails.push(`NEGATIVE: judged ${id} accepted an evidence id not in the pack`); }
-  for (const [pn, pd] of Object.entries(LENS.rubric.profiles || {})) if (!line) {
-    const r = grade(LENS, { ...good, profile: { ...(good.profile || {}), rubricProfile: pn } }); const zero = Object.entries(pd.weights).filter(([, w]) => w === 0).map(([k]) => k);
-    if (r.verdict === "INVALID" || !zero.every((z) => r.lines.find((l) => l.id === z)?.level === "NA")) fails.push(`NEGATIVE: rubric profile ${pn} must mark ${zero.join(", ")} N/A`);
-    for (const rule of LENS.rubric.releaseBlockers || []) {
-      if (!zero.includes(rule.line) && !(pd.blockersNotApplicable || []).includes(rule.id)) continue;
-      const mutated = applyCase(good, { set: rule.fixture });
-      const blocked = grade(LENS, { ...mutated, profile: { ...(mutated.profile || {}), rubricProfile: pn } });
-      if (blocked.blocking?.some((b) => b.id === rule.id)) fails.push(`NEGATIVE: release blocker ${rule.id} must not apply under rubric profile ${pn}`);
-    }
-  }
-  if (LENS.applicability && !line) { const p = JSON.parse(JSON.stringify(good)); setPath(p.metrics, LENS.applicability.path, "__DELETE__"); const r = grade(LENS, p); if (r.applicable !== false || r.grade !== null) fails.push("NEGATIVE: absent applicability input must give N/A with grade null"); }
-  return { status: fails.length ? "FAIL" : "PASS", cases: cases.length, fails };
-}
-
-
-function inputs(spec) {
-  const used = { groups: new Set(), paths: [], profile: [] };
-  for (const [lhs, op, rhs] of spec.conds || []) {
-    evalExpr(lhs, {}, {}, used);
-    if (!UNARY.has(op)) evalExpr(rhs, {}, {}, used);
-  }
-  return used;
-}
-
-// ---------- CLI ----------
-export function cli(LENS, metaUrl) {
-  // Resolve both sides so spaces, Windows drive letters, and symlinks compare equal.
-  if (path.resolve(process.argv[1] || "") !== fileURLToPath(metaUrl)) return;
-  const a = process.argv.slice(2), get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
-  if (a[0] === "--meta") {
-    const lines = Object.fromEntries(Object.entries(LENS.lines).map(([k, v]) => {
-      const rl = (LENS.rubric.lines || []).find((l) => l.id === k) || {};
-      const { groups, paths, profile } = inputs(v);
-      const populations = [...groups].flatMap(g => (LENS.rubric.sampleFields?.[g] || ["measuredCases"]).map(f => g + "." + f));
-      return [k, { ...(rl.receipts ? { receipts: rl.receipts } : {}), weight: rl.weight, fields: [...new Set([...paths, ...populations])], profile: [...new Set(profile)], kind: v.kind, ...(v.rowBinding ? { rowBinding: v.rowBinding } : {}), areas: v.areas || [], why: v.why || "", name: rl.name || "", level4: rl.level4 || "", level0: rl.level0 || "" }];
-    }));
-    console.log(JSON.stringify({ templateId: LENS.rubric.id, lensVersion: LENS.lensVersion, ...(LENS.rubric.receiptFields ? { receiptFields: LENS.rubric.receiptFields } : {}), lines, checks: Object.fromEntries(Object.entries(LENS.checks || {}).map(([k, v]) => {
-      const { groups, paths, profile } = inputs(v);
-      const populations = [...groups].flatMap(g => (LENS.rubric.sampleFields?.[g] || ["measuredCases"]).map(f => g + "." + f));
-      return [k, { areas: v.areas || [], why: v.why || "", fields: [...new Set([...paths, ...populations])], profile: [...new Set(profile)] }];
-    })) }, null, 1));
-    return;
-  }
-  if (a[0] === "--mutations") { console.log(JSON.stringify(mutations(LENS, JSON.parse(fs.readFileSync(a[1], "utf8"))), null, 1)); return; }
-  if (a[0] === "--fixtures" || a[0] === "--selftest") {
-    if (a.length !== 2 || !a[1]) { console.error("usage: node engine/lens.mjs --fixtures <good-pack.json>"); process.exit(2); }
-    const r = runFixtures(LENS, JSON.parse(fs.readFileSync(a[1], "utf8")));
-    console.log(JSON.stringify(r, null, 1));
-    if (r.status !== "PASS") process.exit(1);
-    return;
-  }
-  if (!a[0]) { console.error("usage: node engine/lens.mjs <pack.json> [--profile profile.json] | --meta | --mutations <good-pack.json> | --fixtures <good-pack.json>"); process.exit(2); }
-  try {
-    const pack = JSON.parse(fs.readFileSync(a[0], "utf8"));
-    const prof = get("--profile") ? JSON.parse(fs.readFileSync(get("--profile"), "utf8")) : null;
-    console.log(JSON.stringify(grade(LENS, pack, prof, path.dirname(path.resolve(a[0]))), null, 1));
-  } catch (error) {
-    console.log(JSON.stringify({ ...grade(LENS, null), reason: error.message }, null, 1));
-    process.exitCode = 1;
-  }
-}
-```
+- A part is missing, or one of the six files is in no part you have: stop, say which, and grade nothing.
+- A file cannot be written exactly as shown, or `node engine/lens.mjs fixtures/good-pack.json` does not print verdict PASS and grade 100 (coverage 1): stop, say which file, and grade nothing.
+- `node tests/test-lens-contract.mjs` or `node tests/lens-negative-fixtures.mjs` fails, when you have those files: stop and report the failure. A grade from a broken engine is not a grade.
+- Node is not available: say so, record the grade as NOT_RUN, and do not estimate one.
 
 ## engine/lens.mjs
 
 ```js
-// Access, Input and Localization QA lens 1.1.0 for rubric gbf-21-access-input-localization v1.2.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Access, Input and Localization QA lens 1.6.0 for rubric gbf-21-access-input-localization v1.6.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.1.0","rubric":{"id":"gbf-21-access-input-localization","version":"1.2.0","hash":"sha256:6f75de48ce38d716710d749e86779f290245f33b76e9800faf86ad9a8bf8f593","sampleFields":{"journey":["devicesPassed"],"text":["pairs"],"colour":["palette"],"captions":["requiredCues"],"motion":["promisedReductions"]},"releaseBlockers":[{"id":"flash-safety","line":"motion-and-flash-comfort:2","condition":["flash.maxFlashesPerSecond","<=","P.maxFlashesPerSecond"],"reason":"Flashing above the approved safety limit blocks release.","fixture":{"metrics.flash.maxFlashesPerSecond":5},"evidence":"capture"}],"lines":[{"id":"input:1","weight":10,"passAt":3,"evidence":"capture","name":"Required tasks across supported inputs","level4":"Captures show the profile's tasks completed with the supported inputs","level0":"A mandatory action is unreachable on a supported device"},{"receipts":[{"name":"navigationRecovery","description":"Run each approved task and device through remapping, disconnect recovery and focus restoration.","fields":{"device":"text","task":"text","remapped":"bool","recovered":"bool","focusRestored":"bool"},"tests":[["device","==","case.device",1],["task","==","case.task",1],["remapped","==",true,1],["recovered","==",true,1],["focusRestored","==",true,1]],"axes":{"device":"profile.devices","task":"profile.journeyTasks"}}],"id":"input:2","weight":10,"passAt":3,"evidence":"capture","name":"Remapping, prompts and device switching","level4":"Remapping works, prompts switch with the device, disconnect and focus recover. Every approved navigationRecovery case passes.","level0":"Prompts wrong or no remapping"},{"id":"readability:1","weight":10,"passAt":3,"evidence":"capture","name":"Text size and contrast over real scenes","level4":"Captured text sizes and contrast meet the game profile on its supported viewports","level0":"Text below floor, or contrast taken from style values instead of the rendered frame"},{"id":"readability:2","weight":10,"passAt":3,"evidence":"capture","name":"Meaning without colour","level4":"Essential states remain distinguishable with colour removed","level0":"Meaning relies on colour alone"},{"receipts":[{"name":"cueMatches","description":"Compare each required event and caption identity and measure their absolute onset difference.","fields":{"event":"text","caption":"text","eventMs":"count","captionMs":"count"},"tests":[["event","==","case.event",1],["caption","==","case.caption",0],["offsetMs","<=","profile.maxCaptionOffsetMs",2]],"derive":{"offsetMs":["absdiff","eventMs","captionMs"]},"population":"metrics.captions.requiredCues"}],"id":"captions-and-assistive-info:1","weight":10,"passAt":3,"evidence":"trace","name":"Caption event log","level4":"Every required sound cue has a caption, checked event by event. All approved `cueMatches` cases pass on the reviewed build.","level0":"An observed event is paired with a different caption."},{"id":"captions-and-assistive-info:2","weight":10,"passAt":3,"evidence":"capture","name":"Menus and error messages","level4":"Menus are navigable and errors understandable","level0":"A menu cannot be used with one of the supported inputs"},{"receipts":[{"name":"motionPairs","description":"Pair normal and reduced recordings of the same scenario and device. Compare the promised effect with its approved limit.","fields":{"scenario":"text","normalDevice":"text","reducedDevice":"text","normalScenario":"text","reducedArtifact":"artifact:capture","normalAmplitude":"number","reducedAmplitude":"number"},"tests":[["scenario","==","case.scenario",1],["normalDevice","==","case.device",1],["reducedDevice","==","row.normalDevice",1],["normalScenario","==","row.scenario",1],["reducedAmplitude","<=","case.maxAmplitude",2]],"axes":{"normalDevice":"profile.devices","scenario":"profile.motionScenarios"}}],"id":"motion-and-flash-comfort:1","weight":10,"passAt":3,"evidence":"capture","name":"Reduced motion respected everywhere","level4":"Every promised reduction applies in paired captures. All approved `motionPairs` cases pass on the reviewed build.","level0":"A reduction is ignored"},{"id":"motion-and-flash-comfort:2","weight":10,"passAt":3,"evidence":"capture","name":"Flash safety and hold/toggle alternatives","level4":"No dangerous flashing; hold and toggle alternatives exist","level0":"Dangerous flash confirmed (blocks release)"},{"receipts":[{"name":"stringGuard","description":"Retain the build guard output for the planted hard-coded string. An executed guard accepting the string limits the complete inventory to level 3.","fields":{"planted":"text","rejected":"bool","guardOutput":"artifact:static"},"tests":[["rejected","==",true,3]]}],"id":"localization-readiness:1","weight":10,"passAt":3,"evidence":"static","name":"String inventory","level4":"Complete inventory with hard-coded strings listed and a recorded guard run rejecting a newly introduced string. All approved `stringGuard` cases pass on the reviewed build.","level0":"No inventory"},{"receipts":[{"name":"localeCaptures","description":"Record essential-string truncation, glyph misses and the font for each approved locale and viewport.","fields":{"locale":"text","viewport":"text","font":"text","truncations":"count","missingGlyphs":"count"},"tests":[["locale","==","case.locale",1],["viewport","==","case.viewport",1],["truncations","==",0,2],["missingGlyphs","==",0,2]],"axes":{"locale":"profile.reviewLocales","viewport":"profile.localeViewports"}}],"id":"localization-readiness:2","weight":10,"passAt":3,"evidence":"capture","name":"Locale tests (N/A under the single-language profile)","level4":"Pseudo-locale and supported-locale captures pass; this line is N/A under the single-language profile. All approved `localeCaptures` cases pass on the reviewed build.","level0":"Truncation or broken layout in a supported locale"}],"profiles":{"single-language":{"reason":"For a single-language release, score the string inventory. Use the default profile when additional locales enter scope.","weights":{"localization-readiness:1":20,"localization-readiness:2":0}},"single-input":{"reason":"The game supports one input method, so there is nothing to remap or switch. Select only after the owner approves it, before scoring.","weights":{"input:1":20,"input:2":0}}}},"lines":{"input:1":{"kind":"computed","areas":["input","input-devices"],"why":"configured tasks pass on the supported input devices","conds":[["journey.devicesPassed","covers","P.devices","h"],["journey.tasksPassed","covers","P.journeyTasks"],["coversTasks(journey.passedByDevice,P.devices,P.journeyTasks)","true",null,"h"]],"neg":[{"metrics.journey.devicesPassed":["keyboard-mouse"]},{"metrics.journey.passedByDevice":[{"device":"gamepad","task":"title-screen"},{"device":"gamepad","task":"core-play"},{"device":"gamepad","task":"results"},{"device":"gamepad","task":"play-again"},{"device":"touch","task":"title-screen"},{"device":"touch","task":"core-play"},{"device":"touch","task":"results"},{"device":"touch","task":"play-again"},{"device":"keyboard-mouse","task":"title-screen"},{"device":"keyboard-mouse","task":"core-play"},{"device":"keyboard-mouse","task":"results"}]}]},"input:2":{"kind":"computed","why":"remapping, prompt switching and recovery","conds":[["remap.remapWorks","true",null],["remap.promptsSwitch","true",null],["remap.disconnectRecovers","true",null,"h"],["remap.focusRecovers","true",null]],"neg":[{"metrics.remap.disconnectRecovers":false}],"cases":[{"id":"navigationRecovery#lost-focus","expect":1,"set":{"receipts.navigationRecovery.0.focusRestored":false}}]},"readability:1":{"kind":"computed","why":"text size floor and contrast over real scenes","conds":[["text.minPx",">=","P.minTextPx"],["contrastMin(text.pairs)",">=","P.minContrast"]],"neg":[{"metrics.text.minPx":9}],"areas":["accessibility"]},"readability:2":{"kind":"computed","why":"meaning survives colour removal","conds":[["cvdMinDeltaE(colour.palette)",">=","P.minCvdDeltaE"],["colour.shapeOrLabelBacked","true",null]],"neg":[{"metrics.colour.shapeOrLabelBacked":false}]},"captions-and-assistive-info:1":{"kind":"computed","why":"every required cue captioned, event by event","conds":[["captions.captionedCues","==","captions.requiredCues"]],"neg":[{"metrics.captions.captionedCues":20}],"cases":[{"id":"cueMatches#wrong-event","expect":0,"set":{"receipts.cueMatches.0.caption":"other"}},{"id":"cueMatches#late","expect":2,"set":{"receipts.cueMatches.0.captionMs":1500}}]},"captions-and-assistive-info:2":{"kind":"computed","why":"menus navigable and errors understandable","conds":[["menus.navigableWithSupportedInputs","true",null],["menus.errorsUnderstandable","true",null]],"neg":[{"metrics.menus.errorsUnderstandable":false}]},"motion-and-flash-comfort:1":{"kind":"computed","why":"every promised reduction applies","conds":[["motion.appliedInPairedCaptures","==","motion.promisedReductions"]],"neg":[{"metrics.motion.appliedInPairedCaptures":3}],"cases":[{"id":"motionPairs#mismatched-device","expect":1,"set":{"receipts.motionPairs.0.reducedDevice":"other"}},{"id":"motionPairs#unreduced","expect":2,"set":{"receipts.motionPairs.0.reducedAmplitude":4}}]},"motion-and-flash-comfort:2":{"kind":"computed","why":"flash rate under the safety limit; hold/toggle alternatives","conds":[["flash.maxFlashesPerSecond","<=","P.maxFlashesPerSecond","h"],["flash.holdToggleAlternatives","true",null]],"neg":[{"metrics.flash.maxFlashesPerSecond":5}]},"localization-readiness:1":{"kind":"computed","why":"complete string inventory","conds":[["strings.inventoryComplete","true",null],["strings.hardcodedListed","true",null],["strings.newHardcodedStringRejected","true",null,"4"]],"neg":[{"metrics.strings.inventoryComplete":false}],"areas":["localization"],"cases":[{"id":"stringGuard#accepted-literal","expect":3,"set":{"receipts.stringGuard.0.rejected":false}}]},"localization-readiness:2":{"kind":"computed","why":"pseudo-locale and supported locale captures; N/A by the single-language profile","conds":[["locale.pseudoLocalePass","true",null],["locale.supportedLocalesPass","true",null],["locale.truncations","==",0]],"neg":[{"metrics.locale.truncations":3}],"cases":[{"id":"localeCaptures#missing-glyph","expect":2,"set":{"receipts.localeCaptures.0.missingGlyphs":1}},{"id":"localeCaptures#truncated","expect":2,"set":{"receipts.localeCaptures.0.truncations":1}}]}},"checks":{}};
+export const LENS = {"lensVersion":"1.6.0","rubric":{"id":"gbf-21-access-input-localization","version":"1.6.0","hash":"sha256:5a3878a59911b48677030969dc0a538ba09f6ae8c836cdeabde7133aaa81d3d2","sampleFields":{"journey":["devicesTested"],"text":["pairs","largePairs"],"colour":["palette"],"captions":["requiredCues"],"motion":["measuredCases"]},"releaseBlockers":[{"id":"flash-safety","line":"motion-and-flash-comfort:2","condition":["flash.maxFlashesPerSecond","<=","P.maxFlashesPerSecond"],"reason":"Flashing above the approved safety limit blocks release.","fixture":{"metrics.flash.maxFlashesPerSecond":5},"evidence":"capture"},{"id":"luminance-flash-safety","line":"motion-and-flash-comfort:2","condition":["flashesPerSecondMax(flash.luminanceSeries,flash.fps)","<=","P.maxFlashesPerSecond"],"reason":"Captured luminance transitions above the approved safety limit block release.","fixture":{"metrics.flash.luminanceSeries":[0.1,0.6,0.1,0.6,0.1,0.6,0.1,0.6,0.1,0.6]},"evidence":"capture"},{"id":"red-flash-safety","line":"motion-and-flash-comfort:2","condition":["flash.redFlashesPerSecond","<=","P.maxRedFlashesPerSecond"],"reason":"Saturated-red flashing above the approved safety limit blocks release.","fixture":{"metrics.flash.redFlashesPerSecond":4},"evidence":"capture"}],"lines":[{"id":"input:1","weight":10,"passAt":3,"evidence":"capture","name":"Required tasks across supported inputs","level4":"Captures show every required task in profile.journeyTasks tested and completed on every supported device in profile.devices.","level0":"A tested input device in profile.devices fails the required journey, or a required device-task pair is missing from passedByDevice."},{"receipts":[{"name":"navigationRecovery","description":"Run each approved task and device through remapping, disconnect recovery (pass or na per case, for example na on built-in touch screens) and focus restoration.","fields":{"device":"text","task":"text","remapped":"text","recovered":"text","focusRestored":"bool"},"tests":[["device","==","case.device",1],["task","==","case.task",1],["remapped","==","case.expectRemapped",1],["recovered","==","case.expectRecovered",1],["focusRestored","==",true,1]],"axes":{"device":"profile.devices","task":"profile.journeyTasks"}}],"id":"input:2","weight":10,"passAt":3,"evidence":"capture","name":"Remapping, prompts and device switching","level4":"Remapping works, prompts switch with the device, disconnects and focus recover, and every approved navigationRecovery case passes.","level0":"Controller or device disconnect does not recover safely."},{"id":"readability:1","weight":10,"passAt":3,"evidence":"capture","name":"Text size and contrast over real scenes","level4":"Captured text sizes and rendered contrast over real scenes meet profile.minTextPx, profile.minContrast (normal text) and profile.minContrastLarge (large text).","level0":"Smallest captured text falls below profile.minTextPx over real scenes."},{"id":"readability:2","weight":10,"passAt":3,"evidence":"capture","name":"Meaning without colour","level4":"Essential states stay distinguishable under colour-vision simulation (at or above profile.minCvdDeltaE) and carry shape, label or pattern backups.","level0":"Essential gameplay or UI meaning relies on colour alone without a shape, label, pattern or sound backup."},{"receipts":[{"name":"cueMatches","description":"Compare each required event and caption identity, measure onset delay, and verify caption size, backing plate and speaker label.","fields":{"event":"text","caption":"text","eventMs":"count","captionMs":"count","textPx":"positive","backgroundPlate":"bool","speakerLabelled":"bool"},"tests":[["event","==","case.event",1],["caption","==","case.caption",0],["offsetMs","<=","profile.maxCaptionOffsetMs",2],["textPx",">=","profile.minCaptionPx",2],["backgroundPlate","==",true,2],["speakerLabelled","==",true,2]],"derive":{"offsetMs":["absdiff","eventMs","captionMs"]},"population":"metrics.captions.requiredCues"}],"id":"captions-and-assistive-info:1","weight":10,"passAt":3,"evidence":"trace","name":"Caption event log","level4":"Every required sound cue has a matching on-time, legible caption (size, backing plate, speaker label) and all approved cueMatches cases pass.","level0":"An observed cue is paired with the wrong caption, or fewer required cues are captioned than captions.requiredCues."},{"receipts":[{"name":"menuChecks","description":"Operate each approved menu with every supported input device in profile.devices and confirm every control is reachable.","fields":{"menu":"text","device":"text","reachable":"bool"},"tests":[["menu","==","case.menu",1],["device","==","case.device",1],["reachable","==",true,0]],"axes":{"menu":"profile.menus","device":"profile.devices"}},{"name":"errorChecks","description":"Review each approved error state and confirm the message states both what went wrong and what to do next.","fields":{"errorId":"text","saysWhat":"bool","saysNext":"bool"},"tests":[["errorId","==","case.errorId",1],["saysWhat","==",true,2],["saysNext","==",true,2]]}],"id":"captions-and-assistive-info:2","weight":10,"passAt":3,"evidence":"capture","name":"Menus and error messages","level4":"Every menu is navigable with every supported input device, error messages clearly explain what happened and what to do next, and all approved menuChecks and errorChecks cases pass.","level0":"A menu cannot be operated with one of the supported input devices, or an approved menuChecks receipt records reachable false."},{"receipts":[{"name":"motionPairs","description":"Pair normal and reduced recordings of the same scenario and device. Compare the promised effect with its approved limit.","fields":{"scenario":"text","normalDevice":"text","reducedDevice":"text","normalScenario":"text","reducedArtifact":"artifact:capture","normalAmplitude":"number","reducedAmplitude":"number"},"tests":[["scenario","==","case.scenario",1],["normalDevice","==","case.device",1],["reducedDevice","==","row.normalDevice",1],["normalScenario","==","row.scenario",1],["reducedAmplitude","<","row.normalAmplitude",2],["reducedAmplitude","<=","case.maxAmplitude",2]],"axes":{"normalDevice":"profile.devices","scenario":"profile.motionScenarios"}}],"id":"motion-and-flash-comfort:1","weight":10,"passAt":3,"evidence":"capture","name":"Reduced motion respected everywhere","level4":"Every motion scenario in profile.motionScenarios has a promised reduction that applies in paired captures and all motionPairs cases pass.","level0":"One or more promised motion reductions fail to apply in paired captures."},{"id":"motion-and-flash-comfort:2","weight":10,"passAt":3,"evidence":"capture","name":"Flash safety and hold/toggle alternatives","level4":"Peak general flash rate and captured luminance series (measured over the whole frame or qualifying flash area per the safety guideline) stay within profile.maxFlashesPerSecond, saturated-red flashing stays within profile.maxRedFlashesPerSecond, and hold/toggle alternatives exist.","level0":"General luminance flashing (maxFlashesPerSecond or luminanceSeries at fps, measured over the whole frame or qualifying flash area per the safety guideline) exceeds profile.maxFlashesPerSecond, or saturated-red flashing (redFlashesPerSecond) exceeds profile.maxRedFlashesPerSecond; blocks release under every profile."},{"receipts":[{"name":"stringGuard","description":"Retain the build guard output for the planted hard-coded string. An executed guard accepting the string limits the complete inventory to level 3.","fields":{"planted":"text","rejected":"bool","guardOutput":"artifact:static"},"tests":[["rejected","==",true,3]]}],"id":"localization-readiness:1","weight":10,"passAt":3,"evidence":"static","name":"String inventory","level4":"Complete string inventory with hard-coded strings listed and a recorded build guard run rejecting a planted hard-coded string.","level0":"No complete string inventory exists for player-facing text."},{"receipts":[{"name":"localeCaptures","description":"Record essential-string truncation, glyph misses, pseudo-locale expansion ratio, RTL/bidi layout status and font for each approved locale and viewport.","fields":{"locale":"text","viewport":"text","font":"text","expansionRatio":"number","rtlLayoutOk":"bool","truncations":"count","missingGlyphs":"count"},"tests":[["locale","==","case.locale",1],["viewport","==","case.viewport",1],["expansionRatio",">=","case.minExpansion",2],["rtlLayoutOk","==",true,2],["truncations","==",0,0],["missingGlyphs","==",0,2]],"axes":{"locale":"profile.reviewLocales","viewport":"profile.localeViewports"}}],"id":"localization-readiness:2","weight":10,"passAt":3,"evidence":"capture","name":"Locale tests (N/A under the single-language profile)","level4":"Pseudo-locale and supported-locale captures pass with zero truncations or missing glyphs; N/A under the single-language profile.","level0":"Essential text is truncated in a supported or pseudo-locale capture (locale.truncations > 0 or a localeCaptures receipt records truncations > 0)."}],"profiles":{"single-language":{"reason":"For a single-language release, score the string inventory. Use the default profile when additional locales enter scope.","weights":{"localization-readiness:1":20,"localization-readiness:2":0}},"single-input":{"reason":"The game supports one input method, so there is nothing to remap or switch. Select only after the owner approves it, before scoring.","weights":{"input:1":20,"input:2":0}},"no-information-sound":{"reason":"No sound in the game carries information the player needs; owner approves this before scoring so captions-and-assistive-info:2 takes the pillar points.","weights":{"captions-and-assistive-info:1":0,"captions-and-assistive-info:2":20}},"no-motion-effects":{"reason":"The game has no camera shake, pans, zooms or motion effects needing reduced motion; owner approves this before scoring. Flash safety still applies and blocks release.","weights":{"motion-and-flash-comfort:1":0,"motion-and-flash-comfort:2":20}}}},"lines":{"input:1":{"kind":"computed","areas":["input","input-devices"],"why":"configured tasks pass on every supported input device; untested devices or tasks read U","conds":[["journey.devicesTested","covers","P.devices","u"],["journey.tasksTested","covers","P.journeyTasks","u"],["journey.devicesTested","covers","journey.devicesPassed","u"],["journey.tasksTested","covers","journey.tasksPassed","u"],["journey.devicesPassed","covers","P.devices","zero"],["journey.tasksPassed","covers","P.journeyTasks","d"],["coversTasks(journey.passedByDevice,P.devices,P.journeyTasks)","true",null,"zero"]],"neg":[{"metrics.journey.devicesPassed":["keyboard-mouse"]},{"metrics.journey.tasksPassed":["title-screen"]},{"metrics.journey.passedByDevice":[{"device":"gamepad","task":"title-screen"},{"device":"gamepad","task":"core-play"},{"device":"gamepad","task":"results"},{"device":"gamepad","task":"play-again"},{"device":"touch","task":"title-screen"},{"device":"touch","task":"core-play"},{"device":"touch","task":"results"},{"device":"touch","task":"play-again"},{"device":"keyboard-mouse","task":"title-screen"},{"device":"keyboard-mouse","task":"core-play"},{"device":"keyboard-mouse","task":"results"}]}],"cases":[{"id":"journey#untested-device","expect":"U","set":{"metrics.journey.devicesTested":["gamepad","keyboard-mouse"],"metrics.journey.devicesPassed":["gamepad","keyboard-mouse"]}},{"id":"journey#untested-task","expect":"U","set":{"metrics.journey.tasksTested":["title-screen","core-play","results"],"metrics.journey.tasksPassed":["title-screen","core-play","results"]}},{"id":"journey#passed-not-tested-device","expect":"U","set":{"metrics.journey.devicesPassed":["gamepad","touch","keyboard-mouse","untested-pad"]}},{"id":"journey#passed-not-tested-task","expect":"U","set":{"metrics.journey.tasksPassed":["title-screen","core-play","results","play-again","untested-task"]}},{"id":"journey#failed-device-zero","expect":0,"set":{"metrics.journey.devicesPassed":["keyboard-mouse"]}},{"id":"journey#failed-pair-zero","expect":0,"set":{"metrics.journey.passedByDevice":[{"device":"gamepad","task":"title-screen"},{"device":"gamepad","task":"core-play"},{"device":"gamepad","task":"results"},{"device":"gamepad","task":"play-again"},{"device":"touch","task":"title-screen"},{"device":"touch","task":"core-play"},{"device":"touch","task":"results"},{"device":"touch","task":"play-again"},{"device":"keyboard-mouse","task":"title-screen"},{"device":"keyboard-mouse","task":"core-play"},{"device":"keyboard-mouse","task":"results"}]}}]},"input:2":{"kind":"computed","why":"remapping, prompt switching and disconnect or focus recovery","conds":[["remap.remapWorks","true",null,"d"],["remap.promptsSwitch","true",null,"d"],["remap.disconnectRecovers","true",null,"zero"],["remap.focusRecovers","true",null,"d"]],"neg":[{"metrics.remap.disconnectRecovers":false},{"metrics.remap.remapWorks":false},{"metrics.remap.promptsSwitch":false},{"metrics.remap.focusRecovers":false}],"cases":[{"id":"navigationRecovery#lost-focus","expect":1,"set":{"receipts.navigationRecovery.0.focusRestored":false}},{"id":"navigationRecovery#remap-failed","expect":1,"set":{"receipts.navigationRecovery.0.remapped":"fail"}},{"id":"navigationRecovery#disconnect-failed","expect":1,"set":{"receipts.navigationRecovery.0.recovered":"fail"}}]},"readability:1":{"kind":"computed","why":"text size floor and rendered contrast (normal and large text) over real scenes","conds":[["text.minPx",">",0,"u"],["text.minPx",">=","P.minTextPx","zero"],["contrastMin(text.pairs)",">=","P.minContrast","d"],["contrastMin(text.largePairs)",">=","P.minContrastLarge","d"]],"neg":[{"metrics.text.minPx":9},{"metrics.text.pairs":[["#777777","#888888"]]},{"metrics.text.largePairs":[["#777777","#888888"]]}],"cases":[{"id":"text#nonpos-px","expect":"U","set":{"metrics.text.minPx":0}}],"areas":["accessibility"]},"readability:2":{"kind":"computed","why":"meaning survives colour removal and colour-vision simulation","conds":[["cvdMinDeltaE(colour.palette)",">=","P.minCvdDeltaE","d"],["colour.shapeOrLabelBacked","true",null,"zero"]],"neg":[{"metrics.colour.shapeOrLabelBacked":false},{"metrics.colour.palette":["#d81b60","#d91c61"]}]},"captions-and-assistive-info:1":{"kind":"computed","why":"every required sound cue captioned accurately, on time and legibly","conds":[["captions.captionedCues",">=",0,"u"],["captions.captionedCues","<=","captions.requiredCues","u"],["captions.captionedCues","==","captions.requiredCues","zero"]],"neg":[{"metrics.captions.captionedCues":1}],"cases":[{"id":"captions#neg-cues","expect":"U","set":{"metrics.captions.captionedCues":-1}},{"id":"captions#cues-over-required","expect":"U","set":{"metrics.captions.captionedCues":9}},{"id":"cueMatches#wrong-event","expect":0,"set":{"receipts.cueMatches.0.caption":"other"}},{"id":"cueMatches#late","expect":2,"set":{"receipts.cueMatches.0.captionMs":1500}},{"id":"cueMatches#small-caption","expect":2,"set":{"receipts.cueMatches.0.textPx":10}},{"id":"cueMatches#no-plate","expect":2,"set":{"receipts.cueMatches.0.backgroundPlate":false}},{"id":"cueMatches#no-speaker","expect":2,"set":{"receipts.cueMatches.0.speakerLabelled":false}}]},"captions-and-assistive-info:2":{"kind":"computed","why":"every approved menu is navigable with every supported input device and every approved error message says what happened and what to do next","conds":[["menus.navigableWithSupportedInputs","true",null,"zero"],["menus.errorsUnderstandable","true",null,"d"]],"neg":[{"metrics.menus.navigableWithSupportedInputs":false},{"metrics.menus.errorsUnderstandable":false}],"cases":[{"id":"menuChecks#unreachable","expect":0,"set":{"receipts.menuChecks.0.reachable":false}},{"id":"menuChecks#swapped-device","expect":1,"set":{"receipts.menuChecks.0.device":"touch","receipts.menuChecks.1.device":"gamepad"}},{"id":"errorChecks#wrong-id","expect":1,"set":{"receipts.errorChecks.0.errorId":"other"}},{"id":"errorChecks#unclear-what","expect":2,"set":{"receipts.errorChecks.0.saysWhat":false}},{"id":"errorChecks#unclear-next","expect":2,"set":{"receipts.errorChecks.0.saysNext":false}}]},"motion-and-flash-comfort:1":{"kind":"computed","why":"every declared motion scenario has a reduction option that visibly reduces amplitude in paired captures","conds":[["motion.appliedInPairedCaptures",">=",0,"u"],["motion.appliedInPairedCaptures","<=","motion.promisedReductions","u"],["motion.promisedReductions",">=","len(P.motionScenarios)","d"],["motion.appliedInPairedCaptures","==","motion.promisedReductions","zero"]],"neg":[{"metrics.motion.promisedReductions":0,"metrics.motion.appliedInPairedCaptures":0},{"metrics.motion.appliedInPairedCaptures":0}],"cases":[{"id":"motion#neg-applied","expect":"U","set":{"metrics.motion.appliedInPairedCaptures":-1}},{"id":"motion#applied-over-promised","expect":"U","set":{"metrics.motion.appliedInPairedCaptures":5}},{"id":"motionPairs#mismatched-device","expect":1,"set":{"receipts.motionPairs.0.reducedDevice":"other"}},{"id":"motionPairs#unreduced","expect":2,"set":{"receipts.motionPairs.0.reducedAmplitude":4}},{"id":"motionPairs#not-reduced-vs-normal","expect":2,"set":{"receipts.motionPairs.0.normalAmplitude":0.2,"receipts.motionPairs.0.reducedAmplitude":0.9}}]},"motion-and-flash-comfort:2":{"kind":"computed","why":"general luminance and saturated-red flash rates stay under safety limits (release blockers), and hold/toggle alternatives exist","conds":[["flash.maxFlashesPerSecond",">=",0,"u"],["flash.maxFlashesPerSecond","<=","P.maxFlashesPerSecond","zero"],["flashesPerSecondMax(flash.luminanceSeries,flash.fps)","<=","P.maxFlashesPerSecond","zero"],["flash.redFlashesPerSecond",">=",0,"u"],["flash.redFlashesPerSecond","<=","P.maxRedFlashesPerSecond","zero"],["flash.holdToggleAlternatives","true",null,"d"]],"neg":[{"metrics.flash.maxFlashesPerSecond":5},{"metrics.flash.luminanceSeries":[0.1,0.6,0.1,0.6,0.1,0.6,0.1,0.6,0.1,0.6]},{"metrics.flash.redFlashesPerSecond":4},{"metrics.flash.holdToggleAlternatives":false}],"cases":[{"id":"flash#neg-rate","expect":"U","set":{"metrics.flash.maxFlashesPerSecond":-1}},{"id":"flash#nonpos-fps","expect":"U","set":{"metrics.flash.fps":0}},{"id":"flash#neg-red-rate","expect":"U","set":{"metrics.flash.redFlashesPerSecond":-1}}]},"localization-readiness:1":{"kind":"computed","why":"complete string inventory, hard-coded strings listed and build guard rejecting new literals","conds":[["strings.inventoryComplete","true",null,"zero"],["strings.hardcodedListed","true",null,"d"],["strings.newHardcodedStringRejected","true",null,"4"]],"neg":[{"metrics.strings.inventoryComplete":false},{"metrics.strings.hardcodedListed":false}],"areas":["localization"],"cases":[{"id":"stringGuard#metric-not-rejected","expect":3,"set":{"metrics.strings.newHardcodedStringRejected":false}},{"id":"stringGuard#accepted-literal","expect":3,"set":{"receipts.stringGuard.0.rejected":false}}]},"localization-readiness:2":{"kind":"computed","why":"pseudo-locale (with expansion) and supported locale captures with RTL check and zero truncations; N/A under single-language","conds":[["locale.truncations",">=",0,"u"],["locale.pseudoLocalePass","true",null,"d"],["locale.supportedLocalesPass","true",null,"d"],["locale.truncations","==",0,"zero"]],"neg":[{"metrics.locale.truncations":3},{"metrics.locale.pseudoLocalePass":false},{"metrics.locale.supportedLocalesPass":false}],"cases":[{"id":"locale#neg-truncations","expect":"U","set":{"metrics.locale.truncations":-1}},{"id":"localeCaptures#missing-glyph","expect":2,"set":{"receipts.localeCaptures.0.missingGlyphs":1}},{"id":"localeCaptures#truncated","expect":0,"set":{"receipts.localeCaptures.0.truncations":1}},{"id":"localeCaptures#low-expansion","expect":2,"set":{"receipts.localeCaptures.2.expansionRatio":0.1}},{"id":"localeCaptures#rtl-broken","expect":2,"set":{"receipts.localeCaptures.0.rtlLayoutOk":false}}]}},"checks":{}};
 cli(LENS, import.meta.url);
+```
+
+## fixtures/good-pack.json (synthetic)
+
+```json
+{
+ "packId": "example-21-pack",
+ "status": "VALID",
+ "gitSha": "example-git-sha",
+ "liveSha": "example-live-sha",
+ "synthetic": true,
+ "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
+ "profile": {
+  "devices": [
+   "gamepad",
+   "touch",
+   "keyboard-mouse"
+  ],
+  "minTextPx": 12,
+  "minContrast": 4.5,
+  "minCvdDeltaE": 12,
+  "maxFlashesPerSecond": 3,
+  "journeyTasks": [
+   "title-screen",
+   "core-play",
+   "results",
+   "play-again"
+  ],
+  "maxCaptionOffsetMs": 80,
+  "cases": {
+   "cueMatches": [
+    {
+     "id": "arrival",
+     "event": "gate-open",
+     "caption": "[Guide] The gate is open."
+    },
+    {
+     "id": "prompt",
+     "event": "low-health-chime",
+     "caption": "[Warning chime] Health is low."
+    }
+   ],
+   "motionPairs": [
+    {
+     "id": "pad-pan",
+     "scenario": "pan",
+     "device": "gamepad",
+     "maxAmplitude": 1
+    },
+    {
+     "id": "touch-pan",
+     "scenario": "pan",
+     "device": "touch",
+     "maxAmplitude": 1
+    },
+    {
+     "id": "mouse-pan",
+     "scenario": "pan",
+     "device": "keyboard-mouse",
+     "maxAmplitude": 1
+    }
+   ],
+   "stringGuard": [
+    {
+     "id": "disposable-control"
+    }
+   ],
+   "localeCaptures": [
+    {
+     "id": "source-wide",
+     "locale": "source",
+     "viewport": "wide",
+     "minExpansion": 0
+    },
+    {
+     "id": "source-compact",
+     "locale": "source",
+     "viewport": "compact",
+     "minExpansion": 0
+    },
+    {
+     "id": "pseudo-wide",
+     "locale": "pseudo",
+     "viewport": "wide",
+     "minExpansion": 0.35
+    },
+    {
+     "id": "pseudo-compact",
+     "locale": "pseudo",
+     "viewport": "compact",
+     "minExpansion": 0.35
+    },
+    {
+     "id": "de-wide",
+     "locale": "de",
+     "viewport": "wide",
+     "minExpansion": 0
+    },
+    {
+     "id": "de-compact",
+     "locale": "de",
+     "viewport": "compact",
+     "minExpansion": 0
+    }
+   ],
+   "navigationRecovery": [
+    {
+     "id": "pad-title-screen",
+     "device": "gamepad",
+     "task": "title-screen",
+     "expectRemapped": "pass",
+     "expectRecovered": "pass"
+    },
+    {
+     "id": "pad-core-play",
+     "device": "gamepad",
+     "task": "core-play",
+     "expectRemapped": "pass",
+     "expectRecovered": "pass"
+    },
+    {
+     "id": "pad-results",
+     "device": "gamepad",
+     "task": "results",
+     "expectRemapped": "pass",
+     "expectRecovered": "pass"
+    },
+    {
+     "id": "pad-play-again",
+     "device": "gamepad",
+     "task": "play-again",
+     "expectRemapped": "pass",
+     "expectRecovered": "pass"
+    },
+    {
+     "id": "touch-title-screen",
+     "device": "touch",
+     "task": "title-screen",
+     "expectRemapped": "na",
+     "expectRecovered": "na"
+    },
+    {
+     "id": "touch-core-play",
+     "device": "touch",
+     "task": "core-play",
+     "expectRemapped": "na",
+     "expectRecovered": "na"
+    },
+    {
+     "id": "touch-results",
+     "device": "touch",
+     "task": "results",
+     "expectRemapped": "na",
+     "expectRecovered": "na"
+    },
+    {
+     "id": "touch-play-again",
+     "device": "touch",
+     "task": "play-again",
+     "expectRemapped": "na",
+     "expectRecovered": "na"
+    },
+    {
+     "id": "mouse-title-screen",
+     "device": "keyboard-mouse",
+     "task": "title-screen",
+     "expectRemapped": "pass",
+     "expectRecovered": "pass"
+    },
+    {
+     "id": "mouse-core-play",
+     "device": "keyboard-mouse",
+     "task": "core-play",
+     "expectRemapped": "pass",
+     "expectRecovered": "pass"
+    },
+    {
+     "id": "mouse-results",
+     "device": "keyboard-mouse",
+     "task": "results",
+     "expectRemapped": "pass",
+     "expectRecovered": "pass"
+    },
+    {
+     "id": "mouse-play-again",
+     "device": "keyboard-mouse",
+     "task": "play-again",
+     "expectRemapped": "pass",
+     "expectRecovered": "pass"
+    }
+   ],
+   "menuChecks": [
+    {
+     "id": "pad-pause",
+     "menu": "pause",
+     "device": "gamepad"
+    },
+    {
+     "id": "touch-pause",
+     "menu": "pause",
+     "device": "touch"
+    },
+    {
+     "id": "mouse-pause",
+     "menu": "pause",
+     "device": "keyboard-mouse"
+    },
+    {
+     "id": "pad-settings",
+     "menu": "settings",
+     "device": "gamepad"
+    },
+    {
+     "id": "touch-settings",
+     "menu": "settings",
+     "device": "touch"
+    },
+    {
+     "id": "mouse-settings",
+     "menu": "settings",
+     "device": "keyboard-mouse"
+    }
+   ],
+   "errorChecks": [
+    {
+     "id": "save-failed",
+     "errorId": "save-failed"
+    },
+    {
+     "id": "connection-lost",
+     "errorId": "connection-lost"
+    }
+   ]
+  },
+  "motionScenarios": [
+   "pan"
+  ],
+  "reviewLocales": [
+   "source",
+   "pseudo",
+   "de"
+  ],
+  "localeViewports": [
+   "wide",
+   "compact"
+  ],
+  "minContrastLarge": 3,
+  "minCaptionPx": 14,
+  "maxRedFlashesPerSecond": 3,
+  "menus": [
+   "pause",
+   "settings"
+  ]
+ },
+ "artifacts": [
+  {
+   "id": "art-journey",
+   "kind": "capture",
+   "path": "captures/journey.json",
+   "sha256": null
+  },
+  {
+   "id": "art-remap",
+   "kind": "capture",
+   "path": "captures/remap.json",
+   "sha256": null
+  },
+  {
+   "id": "art-text",
+   "kind": "capture",
+   "path": "captures/text.json",
+   "sha256": null
+  },
+  {
+   "id": "art-colour",
+   "kind": "capture",
+   "path": "captures/colour.json",
+   "sha256": null
+  },
+  {
+   "id": "art-captions",
+   "kind": "trace",
+   "path": "traces/captions.json",
+   "sha256": null
+  },
+  {
+   "id": "art-menus",
+   "kind": "capture",
+   "path": "captures/menus.json",
+   "sha256": null
+  },
+  {
+   "id": "art-motion",
+   "kind": "capture",
+   "path": "captures/motion.json",
+   "sha256": null
+  },
+  {
+   "id": "art-flash",
+   "kind": "capture",
+   "path": "captures/flash.json",
+   "sha256": null
+  },
+  {
+   "id": "art-strings",
+   "kind": "static",
+   "path": "static/strings.json",
+   "sha256": null
+  },
+  {
+   "id": "art-locale",
+   "kind": "capture",
+   "path": "captures/locale.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-cueMatches-arrival",
+   "kind": "trace",
+   "path": "receipts/cueMatches/arrival.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-cueMatches-prompt",
+   "kind": "trace",
+   "path": "receipts/cueMatches/prompt.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-motionPairs-pad-pan",
+   "kind": "capture",
+   "path": "receipts/motionPairs/pad-pan.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-motionPairs-touch-pan",
+   "kind": "capture",
+   "path": "receipts/motionPairs/touch-pan.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-motionPairs-mouse-pan",
+   "kind": "capture",
+   "path": "receipts/motionPairs/mouse-pan.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-stringGuard-disposable-control",
+   "kind": "static",
+   "path": "receipts/stringGuard/disposable-control.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-localeCaptures-source-wide",
+   "kind": "capture",
+   "path": "receipts/localeCaptures/source-wide.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-localeCaptures-source-compact",
+   "kind": "capture",
+   "path": "receipts/localeCaptures/source-compact.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-localeCaptures-pseudo-wide",
+   "kind": "capture",
+   "path": "receipts/localeCaptures/pseudo-wide.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-localeCaptures-pseudo-compact",
+   "kind": "capture",
+   "path": "receipts/localeCaptures/pseudo-compact.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-navigationRecovery-pad-title-screen",
+   "kind": "capture",
+   "path": "receipts/navigationRecovery/pad-title-screen.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-navigationRecovery-pad-core-play",
+   "kind": "capture",
+   "path": "receipts/navigationRecovery/pad-core-play.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-navigationRecovery-pad-results",
+   "kind": "capture",
+   "path": "receipts/navigationRecovery/pad-results.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-navigationRecovery-pad-play-again",
+   "kind": "capture",
+   "path": "receipts/navigationRecovery/pad-play-again.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-navigationRecovery-touch-title-screen",
+   "kind": "capture",
+   "path": "receipts/navigationRecovery/touch-title-screen.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-navigationRecovery-touch-core-play",
+   "kind": "capture",
+   "path": "receipts/navigationRecovery/touch-core-play.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-navigationRecovery-touch-results",
+   "kind": "capture",
+   "path": "receipts/navigationRecovery/touch-results.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-navigationRecovery-touch-play-again",
+   "kind": "capture",
+   "path": "receipts/navigationRecovery/touch-play-again.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-navigationRecovery-mouse-title-screen",
+   "kind": "capture",
+   "path": "receipts/navigationRecovery/mouse-title-screen.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-navigationRecovery-mouse-core-play",
+   "kind": "capture",
+   "path": "receipts/navigationRecovery/mouse-core-play.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-navigationRecovery-mouse-results",
+   "kind": "capture",
+   "path": "receipts/navigationRecovery/mouse-results.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-navigationRecovery-mouse-play-again",
+   "kind": "capture",
+   "path": "receipts/navigationRecovery/mouse-play-again.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-localeCaptures-de-wide",
+   "kind": "capture",
+   "path": "receipts/localeCaptures/de-wide.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-localeCaptures-de-compact",
+   "kind": "capture",
+   "path": "receipts/localeCaptures/de-compact.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-pad-pause",
+   "kind": "capture",
+   "path": "receipts/menuChecks/pad-pause.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-touch-pause",
+   "kind": "capture",
+   "path": "receipts/menuChecks/touch-pause.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-mouse-pause",
+   "kind": "capture",
+   "path": "receipts/menuChecks/mouse-pause.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-pad-settings",
+   "kind": "capture",
+   "path": "receipts/menuChecks/pad-settings.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-touch-settings",
+   "kind": "capture",
+   "path": "receipts/menuChecks/touch-settings.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-mouse-settings",
+   "kind": "capture",
+   "path": "receipts/menuChecks/mouse-settings.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-errorChecks-save-failed",
+   "kind": "capture",
+   "path": "receipts/errorChecks/save-failed.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-errorChecks-connection-lost",
+   "kind": "capture",
+   "path": "receipts/errorChecks/connection-lost.json",
+   "sha256": null
+  }
+ ],
+ "metrics": {
+  "journey": {
+   "artifact": "art-journey",
+   "devicesTested": [
+    "gamepad",
+    "touch",
+    "keyboard-mouse"
+   ],
+   "tasksTested": [
+    "title-screen",
+    "core-play",
+    "results",
+    "play-again"
+   ],
+   "devicesPassed": [
+    "gamepad",
+    "touch",
+    "keyboard-mouse"
+   ],
+   "tasksPassed": [
+    "title-screen",
+    "core-play",
+    "results",
+    "play-again"
+   ],
+   "passedByDevice": [
+    {
+     "device": "gamepad",
+     "task": "title-screen"
+    },
+    {
+     "device": "gamepad",
+     "task": "core-play"
+    },
+    {
+     "device": "gamepad",
+     "task": "results"
+    },
+    {
+     "device": "gamepad",
+     "task": "play-again"
+    },
+    {
+     "device": "touch",
+     "task": "title-screen"
+    },
+    {
+     "device": "touch",
+     "task": "core-play"
+    },
+    {
+     "device": "touch",
+     "task": "results"
+    },
+    {
+     "device": "touch",
+     "task": "play-again"
+    },
+    {
+     "device": "keyboard-mouse",
+     "task": "title-screen"
+    },
+    {
+     "device": "keyboard-mouse",
+     "task": "core-play"
+    },
+    {
+     "device": "keyboard-mouse",
+     "task": "results"
+    },
+    {
+     "device": "keyboard-mouse",
+     "task": "play-again"
+    }
+   ]
+  },
+  "remap": {
+   "artifact": "art-remap",
+   "remapWorks": true,
+   "promptsSwitch": true,
+   "disconnectRecovers": true,
+   "focusRecovers": true,
+   "measuredCases": 12
+  },
+  "text": {
+   "artifact": "art-text",
+   "minPx": 12,
+   "pairs": [
+    [
+     "#ffffff",
+     "#1b2330"
+    ],
+    [
+     "#ffd54f",
+     "#2a2116"
+    ]
+   ],
+   "largePairs": [
+    [
+     "#ffd54f",
+     "#2a2116"
+    ]
+   ]
+  },
+  "colour": {
+   "artifact": "art-colour",
+   "palette": [
+    "#d81b60",
+    "#1e88e5",
+    "#ffc107"
+   ],
+   "shapeOrLabelBacked": true
+  },
+  "captions": {
+   "artifact": "art-captions",
+   "requiredCues": 2,
+   "captionedCues": 2
+  },
+  "menus": {
+   "artifact": "art-menus",
+   "navigableWithSupportedInputs": true,
+   "errorsUnderstandable": true,
+   "measuredCases": 8
+  },
+  "motion": {
+   "artifact": "art-motion",
+   "promisedReductions": 1,
+   "appliedInPairedCaptures": 1,
+   "measuredCases": 3
+  },
+  "flash": {
+   "artifact": "art-flash",
+   "maxFlashesPerSecond": 2,
+   "fps": 10,
+   "luminanceSeries": [
+    0.1,
+    0.5,
+    0.1,
+    0.5,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1
+   ],
+   "redFlashesPerSecond": 1,
+   "holdToggleAlternatives": true,
+   "measuredCases": 1
+  },
+  "strings": {
+   "artifact": "art-strings",
+   "inventoryComplete": true,
+   "hardcodedListed": true,
+   "measuredCases": 1,
+   "newHardcodedStringRejected": true
+  },
+  "locale": {
+   "artifact": "art-locale",
+   "pseudoLocalePass": true,
+   "supportedLocalesPass": true,
+   "truncations": 0,
+   "measuredCases": 6
+  }
+ },
+ "receipts": {
+  "cueMatches": [
+   {
+    "id": "arrival",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-cueMatches-arrival",
+    "event": "gate-open",
+    "caption": "[Guide] The gate is open.",
+    "eventMs": 1000,
+    "captionMs": 1035,
+    "textPx": 16,
+    "backgroundPlate": true,
+    "speakerLabelled": true
+   },
+   {
+    "id": "prompt",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-cueMatches-prompt",
+    "event": "low-health-chime",
+    "caption": "[Warning chime] Health is low.",
+    "eventMs": 4200,
+    "captionMs": 4260,
+    "textPx": 16,
+    "backgroundPlate": true,
+    "speakerLabelled": true
+   }
+  ],
+  "motionPairs": [
+   {
+    "id": "pad-pan",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-motionPairs-pad-pan",
+    "scenario": "pan",
+    "normalDevice": "gamepad",
+    "reducedDevice": "gamepad",
+    "normalScenario": "pan",
+    "reducedArtifact": "art-motion",
+    "normalAmplitude": 4,
+    "reducedAmplitude": 0.5
+   },
+   {
+    "id": "touch-pan",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-motionPairs-touch-pan",
+    "scenario": "pan",
+    "normalDevice": "touch",
+    "reducedDevice": "touch",
+    "normalScenario": "pan",
+    "reducedArtifact": "art-motion",
+    "normalAmplitude": 4,
+    "reducedAmplitude": 0.5
+   },
+   {
+    "id": "mouse-pan",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-motionPairs-mouse-pan",
+    "scenario": "pan",
+    "normalDevice": "keyboard-mouse",
+    "reducedDevice": "keyboard-mouse",
+    "normalScenario": "pan",
+    "reducedArtifact": "art-motion",
+    "normalAmplitude": 4,
+    "reducedAmplitude": 0.5
+   }
+  ],
+  "stringGuard": [
+   {
+    "id": "disposable-control",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-stringGuard-disposable-control",
+    "planted": "temporary-ui-literal",
+    "rejected": true,
+    "guardOutput": "art-strings"
+   }
+  ],
+  "localeCaptures": [
+   {
+    "id": "source-wide",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-localeCaptures-source-wide",
+    "locale": "source",
+    "viewport": "wide",
+    "font": "sample-font",
+    "truncations": 0,
+    "missingGlyphs": 0,
+    "expansionRatio": 0,
+    "rtlLayoutOk": true
+   },
+   {
+    "id": "source-compact",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-localeCaptures-source-compact",
+    "locale": "source",
+    "viewport": "compact",
+    "font": "sample-font",
+    "truncations": 0,
+    "missingGlyphs": 0,
+    "expansionRatio": 0,
+    "rtlLayoutOk": true
+   },
+   {
+    "id": "pseudo-wide",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-localeCaptures-pseudo-wide",
+    "locale": "pseudo",
+    "viewport": "wide",
+    "font": "sample-font",
+    "truncations": 0,
+    "missingGlyphs": 0,
+    "expansionRatio": 0.35,
+    "rtlLayoutOk": true
+   },
+   {
+    "id": "pseudo-compact",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-localeCaptures-pseudo-compact",
+    "locale": "pseudo",
+    "viewport": "compact",
+    "font": "sample-font",
+    "truncations": 0,
+    "missingGlyphs": 0,
+    "expansionRatio": 0.35,
+    "rtlLayoutOk": true
+   },
+   {
+    "id": "de-wide",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-localeCaptures-de-wide",
+    "locale": "de",
+    "viewport": "wide",
+    "font": "sample-font",
+    "truncations": 0,
+    "missingGlyphs": 0,
+    "expansionRatio": 0,
+    "rtlLayoutOk": true
+   },
+   {
+    "id": "de-compact",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-localeCaptures-de-compact",
+    "locale": "de",
+    "viewport": "compact",
+    "font": "sample-font",
+    "truncations": 0,
+    "missingGlyphs": 0,
+    "expansionRatio": 0,
+    "rtlLayoutOk": true
+   }
+  ],
+  "navigationRecovery": [
+   {
+    "id": "pad-title-screen",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-navigationRecovery-pad-title-screen",
+    "device": "gamepad",
+    "task": "title-screen",
+    "remapped": "pass",
+    "recovered": "pass",
+    "focusRestored": true
+   },
+   {
+    "id": "pad-core-play",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-navigationRecovery-pad-core-play",
+    "device": "gamepad",
+    "task": "core-play",
+    "remapped": "pass",
+    "recovered": "pass",
+    "focusRestored": true
+   },
+   {
+    "id": "pad-results",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-navigationRecovery-pad-results",
+    "device": "gamepad",
+    "task": "results",
+    "remapped": "pass",
+    "recovered": "pass",
+    "focusRestored": true
+   },
+   {
+    "id": "pad-play-again",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-navigationRecovery-pad-play-again",
+    "device": "gamepad",
+    "task": "play-again",
+    "remapped": "pass",
+    "recovered": "pass",
+    "focusRestored": true
+   },
+   {
+    "id": "touch-title-screen",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-navigationRecovery-touch-title-screen",
+    "device": "touch",
+    "task": "title-screen",
+    "remapped": "na",
+    "recovered": "na",
+    "focusRestored": true
+   },
+   {
+    "id": "touch-core-play",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-navigationRecovery-touch-core-play",
+    "device": "touch",
+    "task": "core-play",
+    "remapped": "na",
+    "recovered": "na",
+    "focusRestored": true
+   },
+   {
+    "id": "touch-results",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-navigationRecovery-touch-results",
+    "device": "touch",
+    "task": "results",
+    "remapped": "na",
+    "recovered": "na",
+    "focusRestored": true
+   },
+   {
+    "id": "touch-play-again",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-navigationRecovery-touch-play-again",
+    "device": "touch",
+    "task": "play-again",
+    "remapped": "na",
+    "recovered": "na",
+    "focusRestored": true
+   },
+   {
+    "id": "mouse-title-screen",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-navigationRecovery-mouse-title-screen",
+    "device": "keyboard-mouse",
+    "task": "title-screen",
+    "remapped": "pass",
+    "recovered": "pass",
+    "focusRestored": true
+   },
+   {
+    "id": "mouse-core-play",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-navigationRecovery-mouse-core-play",
+    "device": "keyboard-mouse",
+    "task": "core-play",
+    "remapped": "pass",
+    "recovered": "pass",
+    "focusRestored": true
+   },
+   {
+    "id": "mouse-results",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-navigationRecovery-mouse-results",
+    "device": "keyboard-mouse",
+    "task": "results",
+    "remapped": "pass",
+    "recovered": "pass",
+    "focusRestored": true
+   },
+   {
+    "id": "mouse-play-again",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-navigationRecovery-mouse-play-again",
+    "device": "keyboard-mouse",
+    "task": "play-again",
+    "remapped": "pass",
+    "recovered": "pass",
+    "focusRestored": true
+   }
+  ],
+  "menuChecks": [
+   {
+    "id": "pad-pause",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-pad-pause",
+    "menu": "pause",
+    "device": "gamepad",
+    "reachable": true
+   },
+   {
+    "id": "touch-pause",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-touch-pause",
+    "menu": "pause",
+    "device": "touch",
+    "reachable": true
+   },
+   {
+    "id": "mouse-pause",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-mouse-pause",
+    "menu": "pause",
+    "device": "keyboard-mouse",
+    "reachable": true
+   },
+   {
+    "id": "pad-settings",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-pad-settings",
+    "menu": "settings",
+    "device": "gamepad",
+    "reachable": true
+   },
+   {
+    "id": "touch-settings",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-touch-settings",
+    "menu": "settings",
+    "device": "touch",
+    "reachable": true
+   },
+   {
+    "id": "mouse-settings",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-mouse-settings",
+    "menu": "settings",
+    "device": "keyboard-mouse",
+    "reachable": true
+   }
+  ],
+  "errorChecks": [
+   {
+    "id": "save-failed",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-errorChecks-save-failed",
+    "errorId": "save-failed",
+    "saysWhat": true,
+    "saysNext": true
+   },
+   {
+    "id": "connection-lost",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-errorChecks-connection-lost",
+    "errorId": "connection-lost",
+    "saysWhat": true,
+    "saysNext": true
+   }
+  ]
+ }
+}
 ```
 
 ## engine/team-memory.mjs
@@ -906,7 +1246,9 @@ export function append(root, record, { writes }) {
 }
 
 // ---------- CLI ----------
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Compare real paths, so the helper runs from a folder reached through a symlink (macOS /tmp, a linked checkout).
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
   const [cmd, ...rest] = process.argv.slice(2);
   const flag = (k) => (rest.includes(k) ? rest[rest.indexOf(k) + 1] : undefined);
   try {
@@ -938,728 +1280,84 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 }
 ```
 
-## fixtures/good-pack.json (synthetic)
+## engine/write-pack.mjs
 
-```json
-{
- "packId": "example-21-pack",
- "status": "VALID",
- "gitSha": "example-git-sha",
- "liveSha": "example-live-sha",
- "synthetic": true,
- "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
- "profile": {
-  "devices": [
-   "gamepad",
-   "touch",
-   "keyboard-mouse"
-  ],
-  "minTextPx": 12,
-  "minContrast": 4.5,
-  "minCvdDeltaE": 12,
-  "maxFlashesPerSecond": 3,
-  "journeyTasks": [
-   "title-screen",
-   "core-play",
-   "results",
-   "play-again"
-  ],
-  "maxCaptionOffsetMs": 80,
-  "cases": {
-   "cueMatches": [
-    {
-     "id": "arrival",
-     "event": "arrival",
-     "caption": "arrival"
-    },
-    {
-     "id": "prompt",
-     "event": "prompt",
-     "caption": "prompt"
-    }
-   ],
-   "motionPairs": [
-    {
-     "id": "pad-pan",
-     "scenario": "pan",
-     "device": "gamepad",
-     "maxAmplitude": 1
-    },
-    {
-     "id": "touch-pan",
-     "scenario": "pan",
-     "device": "touch",
-     "maxAmplitude": 1
-    },
-    {
-     "id": "mouse-pan",
-     "scenario": "pan",
-     "device": "keyboard-mouse",
-     "maxAmplitude": 1
-    }
-   ],
-   "stringGuard": [
-    {
-     "id": "disposable-control"
-    }
-   ],
-   "localeCaptures": [
-    {
-     "id": "source-wide",
-     "locale": "source",
-     "viewport": "wide"
-    },
-    {
-     "id": "source-compact",
-     "locale": "source",
-     "viewport": "compact"
-    },
-    {
-     "id": "pseudo-wide",
-     "locale": "pseudo",
-     "viewport": "wide"
-    },
-    {
-     "id": "pseudo-compact",
-     "locale": "pseudo",
-     "viewport": "compact"
-    }
-   ],
-   "navigationRecovery": [
-    {
-     "id": "pad-lobby",
-     "device": "gamepad",
-     "task": "title-screen"
-    },
-    {
-     "id": "pad-match",
-     "device": "gamepad",
-     "task": "core-play"
-    },
-    {
-     "id": "pad-results",
-     "device": "gamepad",
-     "task": "results"
-    },
-    {
-     "id": "pad-rematch",
-     "device": "gamepad",
-     "task": "play-again"
-    },
-    {
-     "id": "touch-lobby",
-     "device": "touch",
-     "task": "title-screen"
-    },
-    {
-     "id": "touch-match",
-     "device": "touch",
-     "task": "core-play"
-    },
-    {
-     "id": "touch-results",
-     "device": "touch",
-     "task": "results"
-    },
-    {
-     "id": "touch-rematch",
-     "device": "touch",
-     "task": "play-again"
-    },
-    {
-     "id": "mouse-lobby",
-     "device": "keyboard-mouse",
-     "task": "title-screen"
-    },
-    {
-     "id": "mouse-match",
-     "device": "keyboard-mouse",
-     "task": "core-play"
-    },
-    {
-     "id": "mouse-results",
-     "device": "keyboard-mouse",
-     "task": "results"
-    },
-    {
-     "id": "mouse-rematch",
-     "device": "keyboard-mouse",
-     "task": "play-again"
-    }
-   ]
-  },
-  "motionScenarios": [
-   "pan"
-  ],
-  "reviewLocales": [
-   "source",
-   "pseudo"
-  ],
-  "localeViewports": [
-   "wide",
-   "compact"
-  ]
- },
- "artifacts": [
-  {
-   "id": "art-journey",
-   "kind": "capture",
-   "path": "captures/journey.json",
-   "sha256": null
-  },
-  {
-   "id": "art-remap",
-   "kind": "capture",
-   "path": "captures/remap.json",
-   "sha256": null
-  },
-  {
-   "id": "art-text",
-   "kind": "capture",
-   "path": "captures/text.json",
-   "sha256": null
-  },
-  {
-   "id": "art-colour",
-   "kind": "capture",
-   "path": "captures/colour.json",
-   "sha256": null
-  },
-  {
-   "id": "art-captions",
-   "kind": "trace",
-   "path": "traces/captions.json",
-   "sha256": null
-  },
-  {
-   "id": "art-menus",
-   "kind": "capture",
-   "path": "captures/menus.json",
-   "sha256": null
-  },
-  {
-   "id": "art-motion",
-   "kind": "capture",
-   "path": "captures/motion.json",
-   "sha256": null
-  },
-  {
-   "id": "art-flash",
-   "kind": "capture",
-   "path": "captures/flash.json",
-   "sha256": null
-  },
-  {
-   "id": "art-strings",
-   "kind": "static",
-   "path": "static/strings.json",
-   "sha256": null
-  },
-  {
-   "id": "art-locale",
-   "kind": "capture",
-   "path": "captures/locale.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-cueMatches-arrival",
-   "kind": "trace",
-   "path": "receipts/cueMatches/arrival.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-cueMatches-prompt",
-   "kind": "trace",
-   "path": "receipts/cueMatches/prompt.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-motionPairs-pad-pan",
-   "kind": "capture",
-   "path": "receipts/motionPairs/pad-pan.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-motionPairs-touch-pan",
-   "kind": "capture",
-   "path": "receipts/motionPairs/touch-pan.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-motionPairs-mouse-pan",
-   "kind": "capture",
-   "path": "receipts/motionPairs/mouse-pan.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-stringGuard-disposable-control",
-   "kind": "static",
-   "path": "receipts/stringGuard/disposable-control.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-localeCaptures-source-wide",
-   "kind": "capture",
-   "path": "receipts/localeCaptures/source-wide.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-localeCaptures-source-compact",
-   "kind": "capture",
-   "path": "receipts/localeCaptures/source-compact.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-localeCaptures-pseudo-wide",
-   "kind": "capture",
-   "path": "receipts/localeCaptures/pseudo-wide.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-localeCaptures-pseudo-compact",
-   "kind": "capture",
-   "path": "receipts/localeCaptures/pseudo-compact.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-navigationRecovery-pad-lobby",
-   "kind": "capture",
-   "path": "receipts/navigationRecovery/pad-lobby.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-navigationRecovery-pad-match",
-   "kind": "capture",
-   "path": "receipts/navigationRecovery/pad-match.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-navigationRecovery-pad-results",
-   "kind": "capture",
-   "path": "receipts/navigationRecovery/pad-results.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-navigationRecovery-pad-rematch",
-   "kind": "capture",
-   "path": "receipts/navigationRecovery/pad-rematch.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-navigationRecovery-touch-lobby",
-   "kind": "capture",
-   "path": "receipts/navigationRecovery/touch-lobby.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-navigationRecovery-touch-match",
-   "kind": "capture",
-   "path": "receipts/navigationRecovery/touch-match.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-navigationRecovery-touch-results",
-   "kind": "capture",
-   "path": "receipts/navigationRecovery/touch-results.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-navigationRecovery-touch-rematch",
-   "kind": "capture",
-   "path": "receipts/navigationRecovery/touch-rematch.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-navigationRecovery-mouse-lobby",
-   "kind": "capture",
-   "path": "receipts/navigationRecovery/mouse-lobby.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-navigationRecovery-mouse-match",
-   "kind": "capture",
-   "path": "receipts/navigationRecovery/mouse-match.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-navigationRecovery-mouse-results",
-   "kind": "capture",
-   "path": "receipts/navigationRecovery/mouse-results.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-navigationRecovery-mouse-rematch",
-   "kind": "capture",
-   "path": "receipts/navigationRecovery/mouse-rematch.json",
-   "sha256": null
+```js
+// Write a local evidence pack with artifact files and a game-evidence-v1 producer receipt.
+// Created by @meta_alchemist (https://x.com/meta_alchemist). Node 18+, no dependencies.
+// The receipt shape matches shared/lens-kit/lens-kit.mjs verifyLive().
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+
+export function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((k) => [k, canonical(value[k])]));
+  return value;
+}
+
+export function digest(value) {
+  return crypto.createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
+}
+
+export function hashFile(file) {
+  const hash = crypto.createHash("sha256");
+  const fd = fs.openSync(file, "r");
+  const buffer = Buffer.alloc(65536);
+  try {
+    let length;
+    while ((length = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, length));
+    return hash.digest("hex");
+  } finally {
+    fs.closeSync(fd);
   }
- ],
- "metrics": {
-  "journey": {
-   "artifact": "art-journey",
-   "devicesPassed": [
-    "gamepad",
-    "touch",
-    "keyboard-mouse"
-   ],
-   "tasksPassed": [
-    "title-screen",
-    "core-play",
-    "results",
-    "play-again"
-   ],
-   "passedByDevice": [
-    {
-     "device": "gamepad",
-     "task": "title-screen"
-    },
-    {
-     "device": "gamepad",
-     "task": "core-play"
-    },
-    {
-     "device": "gamepad",
-     "task": "results"
-    },
-    {
-     "device": "gamepad",
-     "task": "play-again"
-    },
-    {
-     "device": "touch",
-     "task": "title-screen"
-    },
-    {
-     "device": "touch",
-     "task": "core-play"
-    },
-    {
-     "device": "touch",
-     "task": "results"
-    },
-    {
-     "device": "touch",
-     "task": "play-again"
-    },
-    {
-     "device": "keyboard-mouse",
-     "task": "title-screen"
-    },
-    {
-     "device": "keyboard-mouse",
-     "task": "core-play"
-    },
-    {
-     "device": "keyboard-mouse",
-     "task": "results"
-    },
-    {
-     "device": "keyboard-mouse",
-     "task": "play-again"
-    }
-   ]
-  },
-  "remap": {
-   "artifact": "art-remap",
-   "remapWorks": true,
-   "promptsSwitch": true,
-   "disconnectRecovers": true,
-   "focusRecovers": true,
-   "measuredCases": 1
-  },
-  "text": {
-   "artifact": "art-text",
-   "minPx": 12,
-   "pairs": [
-    [
-     "#ffffff",
-     "#1b2330"
-    ],
-    [
-     "#ffd54f",
-     "#2a2116"
-    ]
-   ]
-  },
-  "colour": {
-   "artifact": "art-colour",
-   "palette": [
-    "#d81b60",
-    "#1e88e5",
-    "#ffc107"
-   ],
-   "shapeOrLabelBacked": true
-  },
-  "captions": {
-   "artifact": "art-captions",
-   "requiredCues": 2,
-   "captionedCues": 2
-  },
-  "menus": {
-   "artifact": "art-menus",
-   "navigableWithSupportedInputs": true,
-   "errorsUnderstandable": true,
-   "measuredCases": 1
-  },
-  "motion": {
-   "artifact": "art-motion",
-   "promisedReductions": 5,
-   "appliedInPairedCaptures": 5
-  },
-  "flash": {
-   "artifact": "art-flash",
-   "maxFlashesPerSecond": 2,
-   "holdToggleAlternatives": true,
-   "measuredCases": 1
-  },
-  "strings": {
-   "artifact": "art-strings",
-   "inventoryComplete": true,
-   "hardcodedListed": true,
-   "measuredCases": 1,
-   "newHardcodedStringRejected": true
-  },
-  "locale": {
-   "artifact": "art-locale",
-   "pseudoLocalePass": true,
-   "supportedLocalesPass": true,
-   "truncations": 0,
-   "measuredCases": 1
+}
+
+function writeArtifactFile(directory, artifact) {
+  const rel = artifact.path || `artifacts/${artifact.id}.json`;
+  if (path.isAbsolute(rel) || rel.split(/[\\/]/).includes("..")) throw new Error("artifact path must be relative and stay inside the pack folder");
+  const dest = path.join(directory, rel);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  if (artifact.body !== undefined) {
+    const body = artifact.body;
+    fs.writeFileSync(dest, Buffer.isBuffer(body) ? body : typeof body === "string" ? body : JSON.stringify(body, null, 2) + "\n");
+  } else if (!fs.existsSync(dest)) {
+    throw new Error(`missing artifact body and file for ${artifact.id}`);
   }
- },
- "receipts": {
-  "cueMatches": [
-   {
-    "id": "arrival",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-cueMatches-arrival",
-    "event": "arrival",
-    "caption": "arrival",
-    "eventMs": 1000,
-    "captionMs": 1020
-   },
-   {
-    "id": "prompt",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-cueMatches-prompt",
-    "event": "prompt",
-    "caption": "prompt",
-    "eventMs": 1000,
-    "captionMs": 1020
-   }
-  ],
-  "motionPairs": [
-   {
-    "id": "pad-pan",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-motionPairs-pad-pan",
-    "scenario": "pan",
-    "normalDevice": "gamepad",
-    "reducedDevice": "gamepad",
-    "normalScenario": "pan",
-    "reducedArtifact": "art-motion",
-    "normalAmplitude": 4,
-    "reducedAmplitude": 0.5
-   },
-   {
-    "id": "touch-pan",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-motionPairs-touch-pan",
-    "scenario": "pan",
-    "normalDevice": "touch",
-    "reducedDevice": "touch",
-    "normalScenario": "pan",
-    "reducedArtifact": "art-motion",
-    "normalAmplitude": 4,
-    "reducedAmplitude": 0.5
-   },
-   {
-    "id": "mouse-pan",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-motionPairs-mouse-pan",
-    "scenario": "pan",
-    "normalDevice": "keyboard-mouse",
-    "reducedDevice": "keyboard-mouse",
-    "normalScenario": "pan",
-    "reducedArtifact": "art-motion",
-    "normalAmplitude": 4,
-    "reducedAmplitude": 0.5
-   }
-  ],
-  "stringGuard": [
-   {
-    "id": "disposable-control",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-stringGuard-disposable-control",
-    "planted": "temporary-ui-literal",
-    "rejected": true,
-    "guardOutput": "art-strings"
-   }
-  ],
-  "localeCaptures": [
-   {
-    "id": "source-wide",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-localeCaptures-source-wide",
-    "locale": "source",
-    "viewport": "wide",
-    "font": "sample-font",
-    "truncations": 0,
-    "missingGlyphs": 0
-   },
-   {
-    "id": "source-compact",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-localeCaptures-source-compact",
-    "locale": "source",
-    "viewport": "compact",
-    "font": "sample-font",
-    "truncations": 0,
-    "missingGlyphs": 0
-   },
-   {
-    "id": "pseudo-wide",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-localeCaptures-pseudo-wide",
-    "locale": "pseudo",
-    "viewport": "wide",
-    "font": "sample-font",
-    "truncations": 0,
-    "missingGlyphs": 0
-   },
-   {
-    "id": "pseudo-compact",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-localeCaptures-pseudo-compact",
-    "locale": "pseudo",
-    "viewport": "compact",
-    "font": "sample-font",
-    "truncations": 0,
-    "missingGlyphs": 0
-   }
-  ],
-  "navigationRecovery": [
-   {
-    "id": "pad-lobby",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-pad-lobby",
-    "device": "gamepad",
-    "task": "title-screen",
-    "remapped": true,
-    "recovered": true,
-    "focusRestored": true
-   },
-   {
-    "id": "pad-match",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-pad-match",
-    "device": "gamepad",
-    "task": "core-play",
-    "remapped": true,
-    "recovered": true,
-    "focusRestored": true
-   },
-   {
-    "id": "pad-results",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-pad-results",
-    "device": "gamepad",
-    "task": "results",
-    "remapped": true,
-    "recovered": true,
-    "focusRestored": true
-   },
-   {
-    "id": "pad-rematch",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-pad-rematch",
-    "device": "gamepad",
-    "task": "play-again",
-    "remapped": true,
-    "recovered": true,
-    "focusRestored": true
-   },
-   {
-    "id": "touch-lobby",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-touch-lobby",
-    "device": "touch",
-    "task": "title-screen",
-    "remapped": true,
-    "recovered": true,
-    "focusRestored": true
-   },
-   {
-    "id": "touch-match",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-touch-match",
-    "device": "touch",
-    "task": "core-play",
-    "remapped": true,
-    "recovered": true,
-    "focusRestored": true
-   },
-   {
-    "id": "touch-results",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-touch-results",
-    "device": "touch",
-    "task": "results",
-    "remapped": true,
-    "recovered": true,
-    "focusRestored": true
-   },
-   {
-    "id": "touch-rematch",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-touch-rematch",
-    "device": "touch",
-    "task": "play-again",
-    "remapped": true,
-    "recovered": true,
-    "focusRestored": true
-   },
-   {
-    "id": "mouse-lobby",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-mouse-lobby",
-    "device": "keyboard-mouse",
-    "task": "title-screen",
-    "remapped": true,
-    "recovered": true,
-    "focusRestored": true
-   },
-   {
-    "id": "mouse-match",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-mouse-match",
-    "device": "keyboard-mouse",
-    "task": "core-play",
-    "remapped": true,
-    "recovered": true,
-    "focusRestored": true
-   },
-   {
-    "id": "mouse-results",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-mouse-results",
-    "device": "keyboard-mouse",
-    "task": "results",
-    "remapped": true,
-    "recovered": true,
-    "focusRestored": true
-   },
-   {
-    "id": "mouse-rematch",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-mouse-rematch",
-    "device": "keyboard-mouse",
-    "task": "play-again",
-    "remapped": true,
-    "recovered": true,
-    "focusRestored": true
-   }
-  ]
- }
+  const { body, ...rest } = artifact;
+  return { ...rest, path: rel, sha256: hashFile(dest) };
+}
+
+// meta: { producer, profileId, device, hook, gameplayArtifact }
+export function writeEvidencePack(directory, pack, meta) {
+  if (!meta?.producer || !meta.profileId || !meta.device || !meta.hook || !meta.gameplayArtifact) {
+    throw new Error("producer receipt needs producer, profileId, device, hook and gameplayArtifact");
+  }
+  fs.mkdirSync(directory, { recursive: true });
+  const artifacts = (pack.artifacts || []).map((a) => writeArtifactFile(directory, a));
+  if (!artifacts.some((a) => a.id === meta.gameplayArtifact && ["capture", "trace"].includes(a.kind))) {
+    throw new Error("gameplayArtifact must be a capture or trace in the artifact list");
+  }
+  const profile = pack.profile || {};
+  const out = {
+    ...pack,
+    artifacts,
+    producerReceipt: {
+      schema: "game-evidence-v1",
+      producer: meta.producer,
+      profileId: meta.profileId,
+      packId: pack.packId,
+      gitSha: pack.gitSha,
+      liveSha: pack.liveSha,
+      device: meta.device,
+      hook: meta.hook,
+      gameplayArtifact: meta.gameplayArtifact,
+      profileSha256: digest(profile),
+      artifactsSha256: digest(artifacts),
+      observationsSha256: digest([pack.metrics ?? {}, pack.receipts ?? {}, pack.judgements ?? {}, pack.populations ?? {}, pack.openP0 ?? 0]),
+    },
+  };
+  fs.writeFileSync(path.join(directory, "pack.json"), JSON.stringify(out, null, 2) + "\n");
+  return out;
 }
 ```

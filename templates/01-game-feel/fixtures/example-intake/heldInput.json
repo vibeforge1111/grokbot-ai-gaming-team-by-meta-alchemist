@@ -1,0 +1,13 @@
+{
+  "artifact": "feel-capture",
+  "bufferedPressHonored": [
+    true,
+    true,
+    true
+  ],
+  "heldRateDeltaPct": [
+    0.5,
+    1.2
+  ],
+  "onlineMatchesOffline": true
+}

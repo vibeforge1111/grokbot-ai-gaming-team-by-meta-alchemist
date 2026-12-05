@@ -20,8 +20,8 @@ Template folder: [templates/12-parallel-game-producer](../../templates/12-parall
 
 ## Handoffs
 
-- **Takes from:** A read-only tracker export (`tracker-export`) and ticket drafts from Bug Desk (18); grade records (`grade-record`) from any other template, used as gates; P0 ticket drafts from Bug Desk (18), Streamer and Patch Notes (20), Access, Input and Localization (21) and Live Service Trust (22); the owner's approved pitch facts.
-- **Hands to:** The owner: the work plan (`work-plan`, which Streamer and Patch Notes (20) can also read) and the Markdown pitch draft (`pitch-draft`). After human review, approved claims can feed Store Page and Presskit Director (19) and Trailer Director (10). Its own grade record.
+- **Takes from:** A read-only tracker export (`tracker-export`) and ticket drafts from Bug Desk (18); grade records (`grade-record`) from any other template, used as gates; P0 ticket drafts from Bug Desk (18), Streamer and Patch Notes (20), Access, Input and Localization (21) and Live Service Trust (22); retention reports (`cohort-report`) from Retention (27) and store checklists (`store-submission-checklist`) from App Store (28); the owner's approved pitch facts.
+- **Hands to:** The owner: the work plan (`work-plan`, which Streamer and Patch Notes (20) can also read) and the Markdown pitch draft (`pitch-draft`). After human review, approved claims can feed Trailer Director (10), Store Page and Presskit Director (19) and Studio Director (29). Its own grade record.
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 - **Exchange folder:** `.grokbot-team/artifacts/<artifact-id>/` in your game project. Other templates' grade records live in `.grokbot-team/artifacts/grade-record/`. Nothing is sent anywhere.
 
@@ -33,7 +33,7 @@ Template folder: [templates/12-parallel-game-producer](../../templates/12-parall
 4. **ledger-reconciliation:** derive backlog counts from ticket rows (mapping Bug Desk fields where needed) and check each closure for a source fix, a verification by a different role on this build and its config state.
 5. **decision-gates:** read each required gate, including other templates' grade records (PASS on this build only), and draft owned risk rows.
 6. **evidence-pitch:** one slide per required topic from approved facts only; render with `--deck`; get a review on the current digest.
-7. **Grade:** `node engine/plan.mjs <project.json> --pack > <pack.json>`, then `node engine/lens.mjs <pack.json>` from the template folder. Lead with go or hold, verdict, grade and coverage.
+7. **Grade:** `node engine/plan.mjs <project.json> --pack > <pack.json>`, stamp its local evidence files with `node engine/build-pack.mjs <pack.json> --out pack-dir`, then grade `node engine/lens.mjs pack-dir/pack.json`. Lead with go or hold, verdict, grade and coverage.
 8. **Polish loop:** fix one resource clash or one unsupported slide, keep task and claim keys stable, regrade, keep passing lines at level 3 or above.
 
 ## Examples by genre (illustrative)
@@ -48,7 +48,7 @@ Template folder: [templates/12-parallel-game-producer](../../templates/12-parall
 ## Rubric pillars
 
 - **Milestone** (20): Milestone work has acceptance evidence (each task's named proof matches a current run receipt); Role load fits wave capacity
-- **Workstreams** (20): Predecessor receipts precede handoff; Parallel tasks respect exclusive locks (both carry release blockers)
+- **Workstreams** (20): Predecessor receipts precede handoff (release blocker); Parallel tasks respect exclusive locks (release blocker when a clashing run failed or lacks a current passing receipt)
 - **Ledger** (20): Backlog counts reconcile to ticket rows; Closure has independent live verification
 - **Release decision** (20): Required discipline gates pass (a failed gate blocks); Risks have owned decision paths
 - **Pitch** (20): Pitch claims trace to approved facts; Deck covers the reviewed decision

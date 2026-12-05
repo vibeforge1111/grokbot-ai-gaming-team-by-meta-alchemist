@@ -4,8 +4,8 @@
   "slug": "24-prize-refund-ledger",
   "name": "Prize, Refund and Entitlement Ledger",
   "shortName": "Ledger",
-  "version": "0.1.0",
-  "status": "preview",
+  "version": "3.0.0",
+  "status": "shipping",
   "summary": "Reconcile local claim histories against owner decisions and fulfillment evidence, then draft a review digest.",
   "stage": "Player operations",
   "credit": "@meta_alchemist",
@@ -20,9 +20,12 @@
     "prize-ledger-claim-and-wallet-checks",
     "prize-ledger-reconcile-and-digest",
     "prize-ledger-public-note-draft",
-    "file-to-shared-ledger",
+    "prize-ledger-file-to-shared-ledger",
     "prize-ledger-lens-engine",
-    "prize-ledger-domain-engine"
+    "prize-ledger-lens-engine-part-2",
+    "prize-ledger-lens-engine-part-3",
+    "prize-ledger-domain-engine",
+    "prize-ledger-domain-engine-part-2"
   ],
   "routines": [
     "prize-ledger-daily-digest",
@@ -32,8 +35,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-24-prize-refund-ledger",
-    "version": "1.2.0",
-    "hash": "sha256:03429e182cc15234acd7fae70da010a178cec5b69e181dcee383aaa8fc937ca1"
+    "version": "1.7.0",
+    "hash": "sha256:e9544cdcde13123c068a8cd8f5d531e2d0f0748dd1ed645d9ea3aaf06eeaf3eb"
   },
   "engine": {
     "cmd": [
@@ -49,7 +52,8 @@
       "game-profile": "^1.0.0",
       "evidence-pack": "^1.0.0",
       "support-case-draft": "^1.0.0",
-      "enforcement-policy-draft": "^1.0.0"
+      "enforcement-policy-draft": "^1.0.0",
+      "tracker-export": "^1.0.0"
     }
   },
   "produces": [
@@ -92,6 +96,11 @@
       "artifact": "enforcement-policy-draft",
       "required": false,
       "schema": "spec/artifacts/enforcement-policy-draft.schema.json"
+    },
+    {
+      "artifact": "tracker-export",
+      "required": false,
+      "schema": "spec/artifacts/tracker-export.schema.json"
     }
   ],
   "memory": {

@@ -1,0 +1,11 @@
+{
+  "artifact": "compile-log",
+  "backendsCompiled": [
+    "webgpu",
+    "webgl2"
+  ],
+  "failures": 0,
+  "prewarmMs": 800,
+  "firstUseHitches": 0,
+  "measuredCases": 4
+}

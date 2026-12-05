@@ -6,12 +6,129 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-04
+
+### Added
+
+- `access-input-localization-lens-engine-part-2` and `access-input-localization-lens-engine-part-3`: the files bundled with `access-input-localization-lens-engine` are now split across 3 skills, so every `SKILL.md` stays under 64 KB and fits one paste. Each part carries whole files and names the skill it belongs to. Save them together with `access-input-localization-lens-engine`.
+
+### Changed
+
+- The getting-started skill, README, HOW-TO-USE and install order name the engine parts. Paste or save them right after the engine skill they belong to.
+
+## [2.0.1] - 2026-12-02
+
+### Added
+
+- Added 60 fps ramped luminance flash tests (5 Hz blocking at grade 0 and 2 Hz passing at grade 100) to `tests/test-build-pack.mjs` to exercise peak-to-trough flash detection in `lens-kit` 1.4.0 in both directions.
+- Added onboarding questions in `access-input-localization-getting-started` for `navigationRecovery`, `cueMatches` and `stringGuard` case lists so every receipt family in the rubric is agreed during setup.
+
+### Fixed
+
+- Switched `tests/test-build-pack.mjs` root path resolution to `fileURLToPath` so the test runs cleanly on Windows and in folders whose paths contain spaces.
+- Replaced the undefined "audit corrections list" phrase in `draft-ledger-ticket` with a concrete local `corrections.md` file in the owner's drafts folder.
+
+## [2.0.0] - 2026-12-02
+
+### Breaking
+
+- Renamed skill `file-to-shared-ledger` to `draft-ledger-ticket` to match the local-draft safety default (nothing is filed automatically; the human reviews and files). Update saved skill names and prompts that invoke `file-to-shared-ledger`.
+
+### Added
+
+- Rubric `gbf-21-access-input-localization` 1.6.0 (lens `1.6.0`): added `journey.devicesTested` and `journey.tasksTested` to `input:1` (with `sampleFields.journey: ["devicesTested"]`) so untested devices or tasks read `U` with no false ticket while tested failures grade level 0.
+- Producer test `tests/test-build-pack.mjs` covering `fixtures/example-intake/` round-trip grading, missing-artifact refusal on a real intake folder, untested-device `U` vs tested-failure level-0 behavior on `input:1`, and negative flash rate handling (`unmeasuredBlockers` includes `flash-safety`).
+- Enriched the 10 main synthetic intake evidence files under `fixtures/example-intake/` with realistic multi-row sample observations.
+
+### Changed
+
+- Removed unused `flash.flashAreaShare` from `motion-and-flash-comfort:2` and clarified across rubric, README and `motion-flash-comfort-check` that `luminanceSeries`, `maxFlashesPerSecond` and `redFlashesPerSecond` are measured over the whole frame or qualifying flash area per the safety guideline (excluding small sub-threshold icons).
+- Aligned `localeCaptures` `truncations == 0` receipt failure cap on `localization-readiness:2` to level 0 (matching `locale.truncations == 0` and anchor 0).
+- Wired optional `.grokbot-team/artifacts/hud-capture-set/` (from HUD 09) directly into `readability-and-caption-evidence` as candidate scenes for rendered text size, contrast and colour-backup checks.
+- Promoted menus and error-state onboarding out of the conditional sound branch in `access-input-localization-getting-started` into its own top-level question (asked even under `no-information-sound`), and added explicit instructions to skip already-answered first-prompt questions and name which answers were taken.
+- Pointed the synthetic intake walkthrough commands in `README.md`, `HOW-TO-USE.md` and `access-input-localization-getting-started` to `/tmp/pack-21` so trying the example does not leave untracked files in the template folder.
+
+### Fixed
+
+- Synced `engine/lens.mjs` `lensVersion` to `1.6.0` alongside rubric `v1.6.0`.
+
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- Rubric `gbf-21-access-input-localization` 1.5.0: added `menuChecks` (menu x device `reachable` receipt) and `errorChecks` (`saysWhat` and `saysNext` receipt) to `captions-and-assistive-info:2`, and upgraded `motion-and-flash-comfort:2` with WCAG luminance series evaluation (`flashesPerSecondMax(flash.luminanceSeries, flash.fps)` + `luminance-flash-safety` release blocker), saturated-red flash rate (`flash.redFlashesPerSecond <= P.maxRedFlashesPerSecond` + `red-flash-safety` release blocker), and `flash.flashAreaShare` range guards (`0..1`).
+- Runnable synthetic intake folder `fixtures/example-intake/` covering all 10 metric groups, `profile.json`, `case-receipts.json` and labelled placeholder evidence files so owners can test `engine/build-pack.mjs` end to end before building their own pack.
+- Negative fixture cases for `menuChecks` (unreachable menu, mismatched device), `errorChecks` (missing what/next guidance), `luminanceSeries`, `redFlashesPerSecond`, non-positive `fps`, and out-of-range `flashAreaShare`.
+
+### Changed
+
+- Updated `RUBRIC.json` `gameProfile` from placeholder `"your-game-profile@1.0.0"` to `"owner-configured (pack.profile)"` and removed unused `pseudoExpansion` from `fixtures/good-pack.json` (pseudo-locale expansion is configured per case via `case.minExpansion` in `profile.cases.localeCaptures`).
+- Split stacked locale-viewport and pseudo-locale expansion onboarding question in `access-input-localization-getting-started/SKILL.md` into two separate questions and added `maxRedFlashesPerSecond` and `menus`/`errorChecks` prompts.
+
+### Fixed
+
+- Corrected `README.md`, `motion-flash-comfort-check/SKILL.md` and `access-input-localization-getting-started/SKILL.md` to state accurately that `promisedReductions: 0` without `motionPairs` receipts leaves `motion-and-flash-comfort:1` at `U` with a measured level-2 finding and candidate ticket (and fails at level 2 directly when `motionPairs` receipts exist).
+- Aligned `access-report` `area` guidance in `access-input-localization-getting-started/SKILL.md` and `file-to-shared-ledger/SKILL.md` to the five `spec/artifacts/access-report.schema.json` enum values (`input`, `readability`, `motion`, `captions`, `locale`).
+- Replaced judged-lines boilerplate in `README.md`, `PROMPTS.md` and `MEMORY.md` with plain statements that every line in this rubric is computed, and capitalized `. A pack needs` in `MEMORY.md`.
+
+## [1.2.0] - 2026-12-02
+
+### Added
+
+- Rubric `gbf-21-access-input-localization` 1.4.0: made `navigationRecovery` remap and disconnect expectations per-case (`expectRemapped`/`expectRecovered`, allowing `"na"` on built-in touch screens while testing `focusRestored` on every device); added `reducedAmplitude < row.normalAmplitude` check to `motionPairs`; split `readability:1` contrast into normal (`text.pairs`/`minContrast`) and large text (`text.largePairs`/`minContrastLarge`); added caption legibility fields (`textPx >= minCaptionPx`, `backgroundPlate`, `speakerLabelled`) to `cueMatches`; added `expansionRatio >= case.minExpansion` and `rtlLayoutOk` to `localeCaptures`; added tier-u range guards on count and pixel metrics.
+- Negative fixture cases for `navigationRecovery` remap/disconnect failures, unreduced motion vs `normalAmplitude`, large-text contrast, caption legibility, pseudo-locale expansion, RTL layout, and every tier-u range guard.
+- Clear measurement definitions for overlay text visibility, smallest-viewport text sizing, and contrast with opaque outlines/plates in `readability-and-caption-evidence`, plus `access-report` JSON item mapping (`area`, `finding`, `blocker`) in `access-input-localization-getting-started` and `file-to-shared-ledger`.
+
+### Changed
+
+- Updated `access-input-localization-getting-started` to include `engine/build-pack.mjs`, `engine/write-pack.mjs` and `engine/team-memory.mjs`, document the `build-pack.mjs` intake workflow (including `case-receipts.json`), split stacked follow-up questions, add suggested owner starting values and per-case `maxAmplitude` onboarding, and list all four approved profiles in reporting.
+- Wired `dialogue-draft` (14) into `readability-and-caption-evidence` and `string-inventory-and-pseudo-locale`, and aligned `Takes from` in `template.json` and `HOW-TO-USE.md`.
+- Updated `README.md` and `HOW-TO-USE.md` Quick start and intake instructions to include `build-pack.mjs` and `case-receipts.json`.
+
+### Fixed
+
+- Fixed `README.md` `input:1` failure level description (`level 0 on failure`, not level 1), documented level-0 caps, trimmed stray spaces inside code spans, and fixed the missing comma in `MEMORY.md` onboarding fact.
+
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- Rubric `gbf-21-access-input-localization` 1.3.0 with approved not-applicable profiles `no-information-sound` and `no-motion-effects` (flash safety continues to block release under every profile).
+- Condition `motion.promisedReductions >= len(P.motionScenarios)` on `motion-and-flash-comfort:1` (with `motion.measuredCases` as sample population) so a game with declared motion scenarios and zero reduction options fails at level 2 instead of reading U.
+- Negative fixture cases covering every condition in `engine/lens.mjs`.
+- `Output` section and explicit `Stop:` condition in `skills/file-to-shared-ledger/SKILL.md`, plus platform text-size guidance in `readability-and-caption-evidence` and `access-input-localization-getting-started`.
+
+### Changed
+
+- Replaced boilerplate level 1 to 3 anchors with per-line anchors matching engine tiers, and shortened the `migration` note in `RUBRIC.json`.
+
+### Fixed
+
+- Renamed leftover `lobby`, `match` and `rematch` case and artifact ids in `fixtures/good-pack.json` to `title-screen`, `core-play` and `play-again`, and fixed `de-wide`/`de-compact` artifact paths.
+- Aligned `fixtures/good-pack.json` summary counts (`motion.promisedReductions`, `motion.appliedInPairedCaptures`, `motion.measuredCases`, `remap.measuredCases`, `locale.measuredCases`) with their receipt rows.
+- Fixed outdated "without a mouse or touch" menu wording in `HOW-TO-USE.md` and the pipeline guide to match supported-input menu checks.
+
+## [1.0.2] - 2026-12-01
+
+### Changed
+
+- Vendored lens-kit 1.3.2: a pack the engine refuses exits 1, `--mutations` with no file prints usage, and an open P0 gives BLOCKED with grade 0.
+- Start here says what you need before you begin, and the team block no longer lists other templates as a source of evidence packs.
+
+### Fixed
+
+- Touch-only games are told to measure menus with touch. The old text told them to leave the line unmeasured.
+- The flash skill explains area, luminance change and saturated red, and no longer claims a check the engine does not make.
+- The worked example has real caption text and one real locale.
+- An impossible negative value for captions (20 of 2) is now 1.
+- Stop conditions added to four skills, and Hands to names the real readers.
+- README says what a real pack needs (artifact files, their digests and a producer receipt) and names the kit's pack writer. The old line sent a copied sample pack to an INVALID grade.
+
 ## [1.0.1] - 2026-11-26
 
 ### Changed
 
 - Vendored lens-kit 1.3.1, which can treat a line as unmeasured when `profile.bands.minCases` is set and the line has fewer observed cases than that number. Templates that do not set `minCases` grade as before.
-
 
 ## [1.0.0] - 2026-11-25
 

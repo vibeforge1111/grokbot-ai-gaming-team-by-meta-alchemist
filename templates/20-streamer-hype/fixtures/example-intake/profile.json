@@ -1,0 +1,27 @@
+{
+  "note": "Synthetic single-player example intake profile. Not a measurement of any game.",
+  "synthetic": true,
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "rubricProfile": [
+    "no-built-in-recording",
+    "no-spectator-mode"
+  ],
+  "shareTag": "from=",
+  "cases": {
+    "shippedClaims": [
+      {
+        "id": "save-fix",
+        "claim": "Fixed a save that would not load after chapter 3.",
+        "commit": "sample-change-save",
+        "switchState": "not-flagged"
+      },
+      {
+        "id": "subtitle-size",
+        "claim": "Added a subtitle size option.",
+        "commit": "sample-change-subtitles",
+        "switchState": "enabled"
+      }
+    ]
+  }
+}

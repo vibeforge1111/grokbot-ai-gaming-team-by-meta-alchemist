@@ -1,0 +1,33 @@
+{
+  "synthetic": true,
+  "note": "Synthetic reachability trace from new account to every required deck milestone.",
+  "buildLiveSha": "example-live-sha",
+  "requiredPaths": 6,
+  "unreachable": 0,
+  "paths": [
+    {
+      "id": "p1-starter-deck",
+      "reachable": true
+    },
+    {
+      "id": "p2-first-pack",
+      "reachable": true
+    },
+    {
+      "id": "p3-dust-convert",
+      "reachable": true
+    },
+    {
+      "id": "p4-craft-rare",
+      "reachable": true
+    },
+    {
+      "id": "p5-draft-entry",
+      "reachable": true
+    },
+    {
+      "id": "p6-ranked-unlock",
+      "reachable": true
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "artifact": "bounds-trace",
+  "note": "Synthetic example spawn bounds and geometry overlap trace. Not a measurement of any game.",
+  "outOfBoundsSpawns": 0,
+  "solidOverlapSpawns": 0,
+  "heldOutInspected": 1,
+  "measuredCases": 4
+}

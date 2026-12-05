@@ -1,0 +1,12 @@
+{
+  "id": "receipt-goal",
+  "kind": "capture",
+  "synthetic": true,
+  "note": "Synthetic unaided goal readback capture transcript for example-05-intake matching fixtures/session-notes.md#goal verbatim. Not from real players.",
+  "source": "fixtures/session-notes.md#goal",
+  "observations": [
+    { "caseId": "goal-p1", "offsetS": 5, "verbatim": "Connect the two exits.", "coded": "connect exits", "blindSecondCode": "connect exits" },
+    { "caseId": "goal-p2", "offsetS": 6, "verbatim": "Join the doors with a path.", "coded": "connect exits", "blindSecondCode": "connect exits" },
+    { "caseId": "goal-p3", "offsetS": 4, "verbatim": "Get a road from one exit to the other.", "coded": "connect exits", "blindSecondCode": "connect exits" }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "note": "Synthetic worked-example capture log for onboarding and tests. Replace with real build captures.",
+  "group": "journey",
+  "liveSha": "example-live-sha",
+  "observations": [
+    { "device": "gamepad", "task": "title-screen", "completed": true, "durationSec": 4.2 },
+    { "device": "gamepad", "task": "core-play", "completed": true, "durationSec": 62.5 },
+    { "device": "touch", "task": "title-screen", "completed": true, "durationSec": 3.8 },
+    { "device": "touch", "task": "results", "completed": true, "durationSec": 5.1 },
+    { "device": "keyboard-mouse", "task": "play-again", "completed": true, "durationSec": 4.6 }
+  ]
+}

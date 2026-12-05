@@ -1,0 +1,6 @@
+{
+  "artifact": "fairness-trace",
+  "note": "Synthetic outcome isolation trace.",
+  "creatorFeatureOutcomeEffects": 0,
+  "measuredCases": 1
+}

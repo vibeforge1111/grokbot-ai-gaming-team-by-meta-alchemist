@@ -4,8 +4,8 @@
   "slug": "26-balance-patch-director",
   "name": "Live-Ops Balance Patch Director",
   "shortName": "Balance Patch",
-  "version": "0.1.0",
-  "status": "preview",
+  "version": "3.0.0",
+  "status": "shipping",
   "summary": "Compare configurable numeric parameters with observed outcomes and draft bounded, reversible changes.",
   "stage": "Balance review",
   "credit": "@meta_alchemist",
@@ -20,9 +20,12 @@
     "balance-director-weekly-proposal",
     "balance-director-patch-notes-draft",
     "balance-director-post-release-read",
-    "file-to-shared-ledger",
+    "balance-director-file-to-shared-ledger",
     "balance-director-lens-engine",
-    "balance-director-domain-engine"
+    "balance-director-lens-engine-part-2",
+    "balance-director-lens-engine-part-3",
+    "balance-director-domain-engine",
+    "balance-director-domain-engine-part-2"
   ],
   "routines": [
     "balance-director-weekly",
@@ -30,10 +33,10 @@
     "balance-director-weekly-grade"
   ],
   "rubric": {
-    "path": "RUBRIC.json",
     "id": "gbf-26-balance-patch-director",
-    "version": "1.1.0",
-    "hash": "sha256:9cb5e3a3969dd9c0416acab9708abfff51e427847dbd32371c8dc06734c15da9"
+    "version": "1.5.0",
+    "hash": "sha256:3c69f395e873cabe349410e3dbaea37b361ba1a24813acf86e2d796040151d20",
+    "path": "RUBRIC.json"
   },
   "engine": {
     "cmd": [
@@ -50,7 +53,8 @@
       "evidence-pack": "^1.0.0",
       "support-case-draft": "^1.0.0",
       "cohort-report": "^1.0.0",
-      "economy-change-list": "^1.0.0"
+      "economy-change-list": "^1.0.0",
+      "tracker-export": "^1.0.0"
     }
   },
   "produces": [
@@ -98,6 +102,11 @@
       "artifact": "economy-change-list",
       "required": false,
       "schema": "spec/artifacts/economy-change-list.schema.json"
+    },
+    {
+      "artifact": "tracker-export",
+      "required": false,
+      "schema": "spec/artifacts/tracker-export.schema.json"
     }
   ],
   "memory": {

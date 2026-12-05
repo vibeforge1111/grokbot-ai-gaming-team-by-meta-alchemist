@@ -1,0 +1,9 @@
+{
+  "artifact": "clip-review-01",
+  "unwatchable": 0,
+  "safeAreaMisses": 0,
+  "captionMisses": 0,
+  "redactionMisses": 0,
+  "measuredCases": 5,
+  "targetAspect": "9:16"
+}

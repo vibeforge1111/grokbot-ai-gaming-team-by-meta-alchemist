@@ -1,0 +1,38 @@
+{
+  "id": "cap-feature-rebind",
+  "kind": "capture",
+  "synthetic": true,
+  "note": "Synthetic current-build feature evidence capture for cap-feature-rebind. Replace with your build capture.",
+  "rows": [
+    {
+      "action": "jump",
+      "defaultKey": "Space",
+      "reboundKey": "KeyK",
+      "persistedAfterRestart": true
+    },
+    {
+      "action": "interact",
+      "defaultKey": "KeyE",
+      "reboundKey": "KeyF",
+      "persistedAfterRestart": true
+    },
+    {
+      "action": "dodge",
+      "defaultKey": "ShiftLeft",
+      "reboundKey": "KeyL",
+      "persistedAfterRestart": true
+    },
+    {
+      "action": "map",
+      "defaultKey": "Tab",
+      "reboundKey": "KeyM",
+      "persistedAfterRestart": true
+    },
+    {
+      "action": "pause",
+      "defaultKey": "Escape",
+      "reboundKey": "KeyP",
+      "persistedAfterRestart": true
+    }
+  ]
+}

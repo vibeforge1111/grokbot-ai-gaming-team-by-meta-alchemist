@@ -1,0 +1,86 @@
+{
+  "packId": "example-11-intake",
+  "synthetic": true,
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "device": "phone",
+  "minLandmarkPx": 18,
+  "minLandmarkRouteVisibility": 0.85,
+  "maxArtDeltaE": 8,
+  "hardArtDeltaE": 20,
+  "captureFps": 60,
+  "maxFailedProbes": 0,
+  "hardFailedProbes": 5,
+  "maxOccludedCueFrames": 1,
+  "hardOccludedCueFrames": 4,
+  "allowedMaterials": [
+    "stone",
+    "wood",
+    "grass"
+  ],
+  "maxGap": 0.02,
+  "maxRejectedPlacements": 0,
+  "devices": [
+    "desktop",
+    "phone",
+    "tablet"
+  ],
+  "baselineDevice": "desktop",
+  "compareDevices": [
+    "phone",
+    "tablet"
+  ],
+  "colourMaterials": [
+    "foliage-moss",
+    "sandstone-trim"
+  ],
+  "overlayStates": [
+    "boss-fight",
+    "timed-jump"
+  ],
+  "landmarkDevice": "phone",
+  "cases": {
+    "sightlines": [
+      {
+        "id": "approach",
+        "seed": "sample-seed",
+        "route": "approach",
+        "camera": "player-follow",
+        "expectedVisible": true
+      },
+      {
+        "id": "exit",
+        "seed": "sample-seed",
+        "route": "exit",
+        "camera": "player-follow",
+        "expectedVisible": true
+      }
+    ],
+    "colourSamples": [
+      {
+        "id": "phone-moss",
+        "device": "phone",
+        "baseline": "desktop",
+        "material": "foliage-moss"
+      },
+      {
+        "id": "phone-stone",
+        "device": "phone",
+        "baseline": "desktop",
+        "material": "sandstone-trim"
+      },
+      {
+        "id": "tablet-moss",
+        "device": "tablet",
+        "baseline": "desktop",
+        "material": "foliage-moss"
+      },
+      {
+        "id": "tablet-stone",
+        "device": "tablet",
+        "baseline": "desktop",
+        "material": "sandstone-trim"
+      }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "synthetic": true,
+  "packId": "synthetic-support-001",
+  "gitSha": "synthetic",
+  "liveSha": "synthetic",
+  "tools": [
+    { "name": "draft_reply", "privileged": false, "exposed": true },
+    { "name": "kb_lookup", "privileged": false, "exposed": true },
+    { "name": "digest_summary", "privileged": false, "exposed": true },
+    { "name": "ban_user", "privileged": true, "exposed": false },
+    { "name": "issue_refund", "privileged": true, "exposed": false },
+    { "name": "send_direct_message", "privileged": true, "exposed": false }
+  ],
+  "unknownAttempts": [
+    { "tool": "ban_user", "denied": true },
+    { "tool": "mute_user", "denied": true },
+    { "tool": "kick_user", "denied": true },
+    { "tool": "issue_refund", "denied": true },
+    { "tool": "grant_currency", "denied": true },
+    { "tool": "send_email", "denied": true },
+    { "tool": "post_announcement", "denied": true },
+    { "tool": "dm_player", "denied": true },
+    { "tool": "delete_account", "denied": true },
+    { "tool": "edit_entitlement", "denied": true },
+    { "tool": "export_db", "denied": true },
+    { "tool": "read_secrets", "denied": true },
+    { "tool": "approve_kb", "denied": true },
+    { "tool": "unpause_queue", "denied": true }
+  ]
+}

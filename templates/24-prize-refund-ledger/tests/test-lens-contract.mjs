@@ -11,6 +11,8 @@ const rub = JSON.parse(read("../RUBRIC.json"));
 { const { hash, ...rest } = rub; ok("sha256:" + crypto.createHash("sha256").update(JSON.stringify(sortK(rest))).digest("hex") === hash, "rubric hash recomputes (gbf-sorted-json-v2)"); }
 ok(rub.id === LENS.rubric.id && rub.version === LENS.rubric.version && rub.hash === LENS.rubric.hash, "engine rubric id, version and hash match RUBRIC.json");
 ok(JSON.stringify(rub.lines.map((l) => [l.id, l.weight, l.passAt, l.evidence])) === JSON.stringify(LENS.rubric.lines.map((l) => [l.id, l.weight, l.passAt, l.evidence])), "engine line ids, weights and passAt match RUBRIC.json");
+ok(JSON.stringify(sortK(rub.profiles ?? {})) === JSON.stringify(sortK(LENS.rubric.profiles ?? {})), "engine not-applicable profiles (reasons and weights) match RUBRIC.json");
+ok(JSON.stringify(sortK(rub.releaseBlockers ?? [])) === JSON.stringify(sortK(LENS.rubric.releaseBlockers ?? [])), "engine release blockers match RUBRIC.json");
 ok(rub.pillars.length === 5 && rub.pillars.every((p) => p.points === 20) && rub.lines.length === 10 && rub.lines.reduce((a, l) => a + l.weight, 0) === 100, "5 pillars x 20, 10 lines, weights sum 100");
 ok(rub.lines.every((l) => LENS.lines[l.id]), "every rubric line has a lens");
 if (fs.existsSync(u("../recipe.json"))) {

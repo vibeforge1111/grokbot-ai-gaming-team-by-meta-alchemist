@@ -1,0 +1,19 @@
+{
+  "id": "sample-sightlines-approach",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic continuous per-frame run-length sightline-v1 route trace for the approach case at 60 fps (240 frames, 0 to 239), including one 1-frame occlusion run behind a signpost. Not from a real game.",
+  "schema": "sightline-v1",
+  "seed": "sample-seed",
+  "route": "approach",
+  "camera": "player-follow",
+  "captureFps": 60,
+  "target": "next-ledge",
+  "totalFrames": 240,
+  "cueOccludedFrames": 1,
+  "frameRuns": [
+    { "frameStart": 0, "frameEnd": 111, "frames": 112, "expectedVisible": true, "rayVisible": true, "cueOccluded": false },
+    { "frameStart": 112, "frameEnd": 112, "frames": 1, "expectedVisible": true, "rayVisible": true, "cueOccluded": true, "occluder": "market-signpost" },
+    { "frameStart": 113, "frameEnd": 239, "frames": 127, "expectedVisible": true, "rayVisible": true, "cueOccluded": false }
+  ]
+}

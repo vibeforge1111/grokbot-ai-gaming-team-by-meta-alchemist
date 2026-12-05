@@ -1,0 +1,308 @@
+{
+  "id": "gbf-08-world-biome",
+  "version": "0.6.0",
+  "migration": "0.6.0: added heldOutInspected >= heldOutSeedsMin (tier d, with range guards) on layout:1 and safety:2 so held-out seeds must be included in layout and spawn-bounds inspections; added a range guard requiring seed.measuredCases >= seed.knownRun + seed.heldOutRun on seed:1 and seed:2; moved the seed:2 pairwise similarity pair-count check from tier u to tier zero with a plain-English message so partial pair coverage scores 0 without hiding determinism failures. Grades from 0.5.0 and 0.6.0 are not comparable.",
+  "credit": "@meta_alchemist",
+  "creditUrl": "https://x.com/meta_alchemist",
+  "scale": 100,
+  "gameProfile": "your-game-profile@1.0.0",
+  "contribution": "weight * level / 4",
+  "levels": "Levels 0 to 4, or U. U earns zero points and excludes the line weight from measured coverage. Record skipped execution as NOT_RUN.",
+  "verdict": "Report the verdict and coverage beside the grade. A measured release blocker sets the grade to 0 and verdict to BLOCKED.",
+  "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed sample arrays or positive integer case counts. For other groups supply a positive integer measuredCases from the capture. Empty or missing evidence earns U.",
+  "source": null,
+  "receiptPolicy": null,
+  "profiles": {
+    "no-cover": {
+      "reason": "The game has no combat cover or sightline gameplay; layout:2 does not apply.",
+      "weights": {
+        "layout:1": 20,
+        "layout:2": 0
+      }
+    },
+    "no-encounters": {
+      "reason": "The game has no combat or hostile encounters (exploration, puzzle or sandbox world); encounters:1 and encounters:2 do not apply.",
+      "weights": {
+        "seed:1": 12.5,
+        "seed:2": 12.5,
+        "layout:1": 12.5,
+        "layout:2": 12.5,
+        "traversal:1": 12.5,
+        "traversal:2": 12.5,
+        "encounters:1": 0,
+        "encounters:2": 0,
+        "safety:1": 12.5,
+        "safety:2": 12.5
+      }
+    },
+    "no-streaming": {
+      "reason": "The game generates single-load worlds without runtime chunk streaming; traversal:2 does not apply.",
+      "weights": {
+        "traversal:1": 20,
+        "traversal:2": 0
+      }
+    }
+  },
+  "releaseBlockers": [
+    {
+      "id": "pii-in-seed-logs",
+      "line": "safety:1",
+      "evidence": "static",
+      "condition": [
+        "safety.piiLeaks",
+        "<=",
+        0,
+        "zero"
+      ],
+      "reason": "Personal data in seed logs or world exports blocks release.",
+      "fixture": {
+        "metrics.safety.piiLeaks": 1
+      }
+    },
+    {
+      "id": "out-of-bounds-spawn",
+      "line": "safety:2",
+      "evidence": "trace",
+      "condition": [
+        "bounds.outOfBoundsSpawns",
+        "<=",
+        0,
+        "zero"
+      ],
+      "reason": "A spawn outside world bounds blocks release.",
+      "fixture": {
+        "metrics.bounds.outOfBoundsSpawns": 1
+      }
+    }
+  ],
+  "pillars": [
+    {
+      "id": "seed",
+      "name": "Seed",
+      "points": 20
+    },
+    {
+      "id": "layout",
+      "name": "Layout",
+      "points": 20
+    },
+    {
+      "id": "traversal",
+      "name": "Traversal",
+      "points": 20
+    },
+    {
+      "id": "encounters",
+      "name": "Encounters",
+      "points": 20
+    },
+    {
+      "id": "safety",
+      "name": "Safety",
+      "points": 20
+    }
+  ],
+  "lines": [
+    {
+      "id": "seed:1",
+      "pillar": "Seed",
+      "name": "Known and held-out seeds were exported on this build",
+      "weight": 10,
+      "passAt": 3,
+      "evidence": "static",
+      "anchors": {
+        "0": "No known seeds were exported on this build (knownRun is 0).",
+        "1": "At least one known seed ran, but fewer than the owner minimum (knownSeedsMin).",
+        "2": "Known seeds met the minimum, but held-out seeds ran below heldOutSeedsMin.",
+        "3": "Reserved by the lens: meeting both seed minimums scores level 4 directly.",
+        "4": "Known seeds and held-out seeds both meet the owner minimums.",
+        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+      },
+      "automatedGate": true,
+      "negativeFixture": {
+        "cmd": "node tests/lens-negative-fixtures.mjs --line seed:1"
+      }
+    },
+    {
+      "id": "seed:2",
+      "pillar": "Seed",
+      "name": "Repeated known seeds reproduce the same world and different seeds stay distinct",
+      "weight": 10,
+      "passAt": 3,
+      "evidence": "static",
+      "anchors": {
+        "0": "Re-running a known seed produced one or more chunk or tile mismatches, or pairSimilarities did not cover every unordered pair of exported seeds (n * (n - 1) / 2).",
+        "1": "No known seed was repeated to test determinism (repeatedCount is 0).",
+        "2": "Repeated seeds matched and every seed pair was scored, but different seeds produced fewer than minDistinctLayouts distinct layouts or had a seed pair exceeding maxLayoutSimilarity.",
+        "3": "At least one known seed repeated with zero mismatches and distinct seeds met minDistinctLayouts and maxLayoutSimilarity across all pairs, but fewer than knownSeedsMin were repeated (pass).",
+        "4": "At least knownSeedsMin known seeds were repeated with zero mismatches, distinct seeds met minDistinctLayouts, and every seed pair stayed at or below maxLayoutSimilarity.",
+        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+      },
+      "automatedGate": true,
+      "negativeFixture": {
+        "cmd": "node tests/lens-negative-fixtures.mjs --line seed:2"
+      }
+    },
+    {
+      "id": "layout:1",
+      "pillar": "Layout",
+      "name": "Required biomes or regions appear in every world and biome gaps stay within the owner limit",
+      "weight": 10,
+      "passAt": 3,
+      "evidence": "static",
+      "anchors": {
+        "0": "One or more biomes or regions listed in profile.requiredBiomes did not appear in one or more inspected worlds (missing from biomesFound or worldsMissingRequired > 0).",
+        "1": "Not emitted by the lens; a missing required biome in any inspected world drops directly to level 0.",
+        "2": "Every required biome appeared in every inspected world, but biome gaps exceed the owner limit (biomeGaps > biomeGapsMax) or fewer than heldOutSeedsMin held-out worlds were inspected (heldOutInspected < heldOutSeedsMin).",
+        "3": "Reserved by the lens: every required biome present in every inspected world, at least heldOutSeedsMin held-out worlds inspected, and biomeGaps at or below biomeGapsMax score level 4 directly.",
+        "4": "Every required biome appears in every inspected world (including at least heldOutSeedsMin held-out worlds) and biomeGaps stays at or below biomeGapsMax.",
+        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+      },
+      "automatedGate": true,
+      "negativeFixture": {
+        "cmd": "node tests/lens-negative-fixtures.mjs --line layout:1"
+      }
+    },
+    {
+      "id": "layout:2",
+      "pillar": "Layout",
+      "name": "Cover or sightline gaps stay within the owner limit",
+      "weight": 10,
+      "passAt": 3,
+      "evidence": "static",
+      "anchors": {
+        "0": "Cover or sightline gaps exceed the owner limit (coverGapsMax).",
+        "1": "Not emitted by the lens; exceeding coverGapsMax drops directly to level 0.",
+        "2": "Not emitted by the lens; use the no-cover profile when the game has no cover or sightlines.",
+        "3": "Reserved by the lens: staying within coverGapsMax scores level 4 directly.",
+        "4": "Cover or sightline gaps stay at or below the owner limit (coverGapsMax).",
+        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+      },
+      "automatedGate": true,
+      "negativeFixture": {
+        "cmd": "node tests/lens-negative-fixtures.mjs --line layout:2"
+      }
+    },
+    {
+      "id": "traversal:1",
+      "pillar": "Traversal",
+      "name": "Required points are reachable and unwalkable traps stay within the owner limit",
+      "weight": 10,
+      "passAt": 3,
+      "evidence": "trace",
+      "anchors": {
+        "0": "One or more required objectives, spawns or exits have no walkable path from start (unreachableRequired > 0).",
+        "1": "All required points are reachable, but unwalkable traps exceed unwalkableTrapsMax.",
+        "2": "Not emitted by the lens; reachability or trap failures drop to level 0 or 1.",
+        "3": "Reserved by the lens: full reachability and traps within unwalkableTrapsMax score level 4 directly.",
+        "4": "Every required point is reachable and unwalkable traps stay within unwalkableTrapsMax.",
+        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+      },
+      "automatedGate": true,
+      "negativeFixture": {
+        "cmd": "node tests/lens-negative-fixtures.mjs --line traversal:1"
+      }
+    },
+    {
+      "id": "traversal:2",
+      "pillar": "Traversal",
+      "name": "Chunk streaming stays inside the owner budget",
+      "weight": 10,
+      "passAt": 3,
+      "evidence": "trace",
+      "anchors": {
+        "0": "Not emitted by the lens; streaming budget misses drop to level 1.",
+        "1": "The 95th percentile main-thread streaming hitch time exceeds streamBudgetMsMax.",
+        "2": "Not emitted by the lens; fewer than 3 samples read U (too little evidence), and budget misses drop to level 1.",
+        "3": "p95 main-thread streaming hitch time is inside streamBudgetMsMax across at least 3 samples, but fewer than profile.minStreamSamples (pass; meeting minStreamSamples earns level 4).",
+        "4": "p95 main-thread streaming hitch time is inside streamBudgetMsMax across at least profile.minStreamSamples chunk-streaming samples.",
+        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+      },
+      "automatedGate": true,
+      "negativeFixture": {
+        "cmd": "node tests/lens-negative-fixtures.mjs --line traversal:2"
+      }
+    },
+    {
+      "id": "encounters:1",
+      "pillar": "Encounters",
+      "name": "Per-region encounter density stays inside the owner range",
+      "weight": 10,
+      "passAt": 3,
+      "evidence": "trace",
+      "anchors": {
+        "0": "Not emitted by the lens; out-of-range regions drop to level 1.",
+        "1": "At least one region falls below densityLow or exceeds densityHigh.",
+        "2": "Not emitted by the lens; out-of-range regions drop to level 1.",
+        "3": "Reserved by the lens: every region inside [densityLow, densityHigh] scores level 4 directly.",
+        "4": "Every region's encounter density stays inside the owner-set low and high bounds.",
+        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+      },
+      "automatedGate": true,
+      "negativeFixture": {
+        "cmd": "node tests/lens-negative-fixtures.mjs --line encounters:1"
+      }
+    },
+    {
+      "id": "encounters:2",
+      "pillar": "Encounters",
+      "name": "Unfair trap spawns stay within the owner limit",
+      "weight": 10,
+      "passAt": 3,
+      "evidence": "trace",
+      "anchors": {
+        "0": "Unfair or inescapable spawns exceed the owner limit (unfairSpawnsMax).",
+        "1": "Not emitted by the lens; exceeding unfairSpawnsMax drops directly to level 0.",
+        "2": "Not emitted by the lens; use the no-encounters profile when the game has no hostile encounters.",
+        "3": "Reserved by the lens: staying within unfairSpawnsMax scores level 4 directly.",
+        "4": "Unfair spawns stay at or below the owner limit (unfairSpawnsMax).",
+        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+      },
+      "automatedGate": true,
+      "negativeFixture": {
+        "cmd": "node tests/lens-negative-fixtures.mjs --line encounters:2"
+      }
+    },
+    {
+      "id": "safety:1",
+      "pillar": "Safety",
+      "name": "Seed logs and exports contain no personal data",
+      "weight": 10,
+      "passAt": 3,
+      "evidence": "static",
+      "anchors": {
+        "0": "Names, handles, emails or raw user ids appear in seed logs or world exports (release blocker).",
+        "1": "Not emitted by the lens; any personal-data leak drops to level 0 and blocks release.",
+        "2": "Not emitted by the lens; any personal-data leak drops to level 0 and blocks release.",
+        "3": "Reserved by the lens: zero personal-data leaks score level 4 directly.",
+        "4": "Personal-data leaks in seed logs and world exports are zero.",
+        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+      },
+      "automatedGate": true,
+      "negativeFixture": {
+        "cmd": "node tests/lens-negative-fixtures.mjs --line safety:1"
+      }
+    },
+    {
+      "id": "safety:2",
+      "pillar": "Safety",
+      "name": "No spawns fall out of bounds or inside solid geometry",
+      "weight": 10,
+      "passAt": 3,
+      "evidence": "trace",
+      "anchors": {
+        "0": "One or more player, objective or encounter spawns fall outside world bounds (release blocker).",
+        "1": "No spawns are out of bounds, but spawns overlapping solid geometry exceed solidOverlapMax.",
+        "2": "No spawns are out of bounds and solid-geometry overlaps stay within solidOverlapMax, but fewer than heldOutSeedsMin held-out worlds were checked (heldOutInspected < heldOutSeedsMin).",
+        "3": "Reserved by the lens: zero out-of-bounds spawns, overlaps within solidOverlapMax, and at least heldOutSeedsMin held-out worlds checked score level 4 directly.",
+        "4": "Out-of-bounds spawns are zero, solid-geometry overlaps stay within solidOverlapMax, and at least heldOutSeedsMin held-out worlds were checked.",
+        "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
+      },
+      "automatedGate": true,
+      "negativeFixture": {
+        "cmd": "node tests/lens-negative-fixtures.mjs --line safety:2"
+      }
+    }
+  ],
+  "hash": "sha256:112d00f82d848bef4de2387a17bf9694795539e6f24a6ecf4be5fe356ee9aaa9"
+}

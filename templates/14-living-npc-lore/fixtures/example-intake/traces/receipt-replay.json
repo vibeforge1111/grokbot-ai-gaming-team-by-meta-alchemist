@@ -1,0 +1,59 @@
+{
+  "synthetic": true,
+  "note": "Synthetic example trace for review:1 (cross-seed replay stability). Not a real game trace.",
+  "lineId": "review:1",
+  "scope": "exploration-guide-canon-a",
+  "scenarioSeed": "route-a",
+  "records": [
+    {
+      "caseId": "replay-1",
+      "firstRef": "run-A/turn-A3",
+      "secondRef": "run-C/turn-C3",
+      "firstSeed": "route-a-s1",
+      "secondSeed": "route-a-s2",
+      "firstMeaning": "point to inlet",
+      "secondMeaning": "point to inlet",
+      "matched": true
+    },
+    {
+      "caseId": "replay-2",
+      "firstRef": "run-A/turn-A1",
+      "secondRef": "run-C/turn-C1",
+      "firstSeed": "route-a-s1",
+      "secondSeed": "route-a-s2",
+      "firstMeaning": "palms up",
+      "secondMeaning": "palms up",
+      "matched": true
+    },
+    {
+      "caseId": "replay-3",
+      "firstRef": "run-A/turn-A5",
+      "secondRef": "run-C/turn-C5",
+      "firstSeed": "route-a-s3",
+      "secondSeed": "route-a-s4",
+      "firstMeaning": "ask for direction",
+      "secondMeaning": "ask for direction",
+      "matched": true
+    },
+    {
+      "caseId": "replay-note-1",
+      "firstRef": "run-A/A0",
+      "secondRef": "run-C/C0",
+      "firstSeed": "route-a-s1",
+      "secondSeed": "route-a-s2",
+      "firstMeaning": "clean-reset",
+      "secondMeaning": "clean-reset",
+      "matched": true
+    },
+    {
+      "caseId": "replay-note-2",
+      "firstRef": "run-A/end",
+      "secondRef": "run-C/end",
+      "firstSeed": "route-a-s3",
+      "secondSeed": "route-a-s4",
+      "firstMeaning": "3/3 paired",
+      "secondMeaning": "3/3 paired",
+      "matched": true
+    }
+  ]
+}

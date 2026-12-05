@@ -1,0 +1,20 @@
+{
+  "artifact": "receipt-feedback",
+  "samples": [
+    {
+      "caseId": "feedback-p1",
+      "expected": "route opened",
+      "readback": "route opened"
+    },
+    {
+      "caseId": "feedback-p2",
+      "expected": "route opened",
+      "readback": "route opened"
+    },
+    {
+      "caseId": "feedback-p3",
+      "expected": "route opened",
+      "readback": "route opened"
+    }
+  ]
+}

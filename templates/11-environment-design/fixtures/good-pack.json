@@ -7,32 +7,81 @@
  "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
  "profile": {
   "minLandmarkPx": 18,
+  "minLandmarkRouteVisibility": 0.85,
   "maxArtDeltaE": 8,
-  "maxOccludedCueFrames": 0,
+  "hardArtDeltaE": 20,
+  "captureFps": 60,
+  "maxFailedProbes": 0,
+  "hardFailedProbes": 5,
+  "maxOccludedCueFrames": 1,
+  "hardOccludedCueFrames": 4,
+  "allowedMaterials": [
+   "stone",
+   "wood",
+   "grass"
+  ],
+  "maxGap": 0.02,
+  "maxRejectedPlacements": 0,
   "devices": [
    "desktop",
-   "phone"
+   "phone",
+   "tablet"
+  ],
+  "baselineDevice": "desktop",
+  "compareDevices": [
+   "phone",
+   "tablet"
+  ],
+  "colourMaterials": [
+   "foliage-moss",
+   "sandstone-trim"
   ],
   "overlayStates": [
-   "browse",
-   "place"
+   "boss-fight",
+   "timed-jump"
   ],
-  "landmarkDevice": "handheld",
+  "landmarkDevice": "phone",
   "cases": {
    "sightlines": [
     {
      "id": "approach",
      "seed": "sample-seed",
      "route": "approach",
-     "camera": "overview",
+     "camera": "player-follow",
      "expectedVisible": true
     },
     {
      "id": "exit",
      "seed": "sample-seed",
      "route": "exit",
-     "camera": "overview",
+     "camera": "player-follow",
      "expectedVisible": true
+    }
+   ],
+   "colourSamples": [
+    {
+     "id": "phone-moss",
+     "device": "phone",
+     "baseline": "desktop",
+     "material": "foliage-moss"
+    },
+    {
+     "id": "phone-stone",
+     "device": "phone",
+     "baseline": "desktop",
+     "material": "sandstone-trim"
+    },
+    {
+     "id": "tablet-moss",
+     "device": "tablet",
+     "baseline": "desktop",
+     "material": "foliage-moss"
+    },
+    {
+     "id": "tablet-stone",
+     "device": "tablet",
+     "baseline": "desktop",
+     "material": "sandstone-trim"
     }
    ]
   }
@@ -66,6 +115,12 @@
    "id": "art-consistency",
    "kind": "capture",
    "path": "captures/consistency.json",
+   "sha256": null
+  },
+  {
+   "id": "art-grounding",
+   "kind": "static",
+   "path": "static/grounding.json",
    "sha256": null
   },
   {
@@ -103,43 +158,60 @@
   "landmarks": {
    "artifact": "art-landmarks",
    "landmarksChecked": 9,
-   "device": "handheld",
+   "decisionPointsChecked": 6,
+   "decisionPointsWithVisibleLandmark": 6,
+   "device": "phone",
    "minOnScreenPx": 22
   },
   "locationOverlays": {
    "artifact": "art-locationOverlays",
    "statesObserved": [
-    "browse",
-    "place"
+    "boss-fight",
+    "timed-jump"
    ],
-   "unexpectedOverlays": 0,
-   "measuredCases": 2
+   "unexpectedOverlays": 0
   },
   "occlusionProbe": {
    "artifact": "art-occlusionProbe",
-   "probesRun": 240
+   "probesRun": 240,
+   "failedProbes": 0
   },
   "occlusion": {
    "artifact": "art-occlusion",
    "routes": 6,
-   "occludedCueFrames": 0
+   "captureFps": 60,
+   "occludedCueFrames": 1
   },
   "consistency": {
    "artifact": "art-consistency",
    "devices": [
     "desktop",
-    "phone"
+    "phone",
+    "tablet"
    ],
    "pairs": [
     [
-     "#5b7f4a",
-     "#5d824c"
+     "#5d824c",
+     "#5b7f4a"
     ],
     [
-     "#c2b280",
-     "#c0af7d"
+     "#c0af7d",
+     "#c2b280"
+    ],
+    [
+     "#5c804b",
+     "#5b7f4a"
+    ],
+    [
+     "#c1b17f",
+     "#c2b280"
     ]
    ]
+  },
+  "grounding": {
+   "artifact": "art-grounding",
+   "objectsChecked": 18,
+   "rejected": 0
   }
  },
  "judgements": {
@@ -149,7 +221,7 @@
    "evidenceIds": [
     "cap-states"
    ],
-   "note": "Example only."
+   "note": "Synthetic example: bright plaza, night alley and crowded market captures keep player and doorway silhouettes readable; market lanterns slightly soften local contrast near the east stall, so 3 not 4."
   },
   "scene-composition:2": {
    "level": 3,
@@ -157,7 +229,7 @@
    "evidenceIds": [
     "cap-routes"
    ],
-   "note": "Example only."
+   "note": "Synthetic example: approach and courtyard route clips frame the exit arch cleanly; two decorative banners compete for attention at the fork, so 3 not 4."
   },
   "traversal-affordance:1": {
    "level": 3,
@@ -165,7 +237,7 @@
    "evidenceIds": [
     "cap-routes"
    ],
-   "note": "Example only."
+   "note": "Synthetic example: playtest panel separated climbable crates and doors from decorative rubble across 4 of 5 rooms; one low stone curb read as climbable, so 3 not 4."
   },
   "traversal-affordance:2": {
    "level": 4,
@@ -173,7 +245,7 @@
    "evidenceIds": [
     "cap-routes"
    ],
-   "note": "Example only."
+   "note": "Synthetic example: entry arches, central fork, exit gate and blocked side alley read immediately at player height from the gameplay camera on every approved route."
   },
   "environment-consistency:1": {
    "level": 3,
@@ -181,7 +253,7 @@
    "evidenceIds": [
     "cap-art-ref"
    ],
-   "note": "Example only."
+   "note": "Synthetic example: market and courtyard props match art reference v2 palette and scale; one stone trim material reads darker than the reference sheet, so 3 not 4."
   }
  },
  "receipts": {
@@ -193,10 +265,11 @@
     "schema": "sightline-v1",
     "seed": "sample-seed",
     "route": "approach",
-    "camera": "overview",
+    "camera": "player-follow",
+    "captureFps": 60,
     "expectedVisible": true,
     "rayVisible": true,
-    "cueOccludedFrames": 0
+    "cueOccludedFrames": 1
    },
    {
     "id": "exit",
@@ -205,10 +278,53 @@
     "schema": "sightline-v1",
     "seed": "sample-seed",
     "route": "exit",
-    "camera": "overview",
+    "camera": "player-follow",
+    "captureFps": 60,
     "expectedVisible": true,
     "rayVisible": true,
     "cueOccludedFrames": 0
+   }
+  ],
+  "colourSamples": [
+   {
+    "id": "phone-moss",
+    "liveSha": "example-live-sha",
+    "artifact": "art-consistency",
+    "device": "phone",
+    "baseline": "desktop",
+    "material": "foliage-moss",
+    "hex": "#5d824c",
+    "baselineHex": "#5b7f4a"
+   },
+   {
+    "id": "phone-stone",
+    "liveSha": "example-live-sha",
+    "artifact": "art-consistency",
+    "device": "phone",
+    "baseline": "desktop",
+    "material": "sandstone-trim",
+    "hex": "#c0af7d",
+    "baselineHex": "#c2b280"
+   },
+   {
+    "id": "tablet-moss",
+    "liveSha": "example-live-sha",
+    "artifact": "art-consistency",
+    "device": "tablet",
+    "baseline": "desktop",
+    "material": "foliage-moss",
+    "hex": "#5c804b",
+    "baselineHex": "#5b7f4a"
+   },
+   {
+    "id": "tablet-stone",
+    "liveSha": "example-live-sha",
+    "artifact": "art-consistency",
+    "device": "tablet",
+    "baseline": "desktop",
+    "material": "sandstone-trim",
+    "hex": "#c1b17f",
+    "baselineHex": "#c2b280"
    }
   ]
  }

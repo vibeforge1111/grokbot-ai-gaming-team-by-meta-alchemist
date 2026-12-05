@@ -1,0 +1,43 @@
+{
+  "id": "art-firstScreen",
+  "kind": "capture",
+  "synthetic": true,
+  "note": "Synthetic store page first-screen viewport capture summary.",
+  "rows": [
+    {
+      "destination": "steam",
+      "viewport": "desktop",
+      "widthPx": 1440,
+      "hookAboveFold": true,
+      "freshBuild": true
+    },
+    {
+      "destination": "steam",
+      "viewport": "phone",
+      "widthPx": 390,
+      "hookAboveFold": true,
+      "freshBuild": true
+    },
+    {
+      "destination": "itch.io",
+      "viewport": "desktop",
+      "widthPx": 1440,
+      "hookAboveFold": true,
+      "freshBuild": true
+    },
+    {
+      "destination": "itch.io",
+      "viewport": "phone",
+      "widthPx": 390,
+      "hookAboveFold": true,
+      "freshBuild": true
+    },
+    {
+      "destination": "web-landing",
+      "viewport": "phone",
+      "widthPx": 390,
+      "hookAboveFold": true,
+      "freshBuild": true
+    }
+  ]
+}

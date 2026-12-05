@@ -1,0 +1,12 @@
+{
+  "synthetic": true,
+  "note": "Synthetic per-asset triangle and texture memory export grouped by asset class. Replace with your exporter or engine asset audit.",
+  "exporter": "sample-export-v1",
+  "assets": [
+    { "caseId": "wooden-crate", "assetClass": "prop", "lod0Triangles": 1200, "lod1Triangles": 620, "textureBytes": 524288, "materials": 1 },
+    { "caseId": "workbench", "assetClass": "prop", "lod0Triangles": 2400, "lod1Triangles": 1180, "textureBytes": 1048576, "materials": 1 },
+    { "caseId": "statue-hero", "assetClass": "hero", "lod0Triangles": 18500, "lod1Triangles": 9200, "textureBytes": 4194304, "materials": 2 },
+    { "caseId": "wooden-crate-lod2", "assetClass": "prop", "lod0Triangles": 310, "textureBytes": 262144, "materials": 1 },
+    { "caseId": "workbench-lod2", "assetClass": "prop", "lod0Triangles": 580, "textureBytes": 524288, "materials": 1 }
+  ]
+}

@@ -2,16 +2,16 @@
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-A line with fewer observed cases than `profile.bands.minCases` reads U, even if those cases would have passed. The getting-started skill asks you to set this number. The synthetic example uses 3.
-
 Map what the player chooses, what changes, and why the next turn is worth taking. Measure the core loop, its pace and the freedom to stop.
+
+Set `profile.bands.minCases` before grading. Every line requires `minCases`: a line with fewer observed cases than `minCases`, or a pack that omits `minCases`, reads U (unmeasured), even if those cases would have passed. The synthetic examples use 3; 5 testers suits early qualitative discovery, while roughly 15 to 20 or more cases (or checking the 95% Wilson lower bound) is recommended before treating band shares as statistically firm.
 
 - **Pipeline stage:** Prototype and playtest.
 - **When:** After you change the opening, a repeating decision, a retry or setback, or the invitation to play again. Grade a fresh cohort each time.
 - **You provide:** Timestamped first-session traces, anonymous playtest observations, and return opportunities from an observation window that has closed; your game profile (`game-profile`) and an evidence pack (`evidence-pack`).
 - **You get:** A 100-point loop grade (`grade-record`), a local loop map, a pacing diagnosis and an experiment card for the designer and the playtest lead (together, a `loop-report`), and local ticket drafts (`ticket-draft`). Nothing is filed until you file it.
-- **Takes from:** Playtest traces and captures (the evidence pack) from your playtest team, a CI run or a manual capture; the owner's game profile.
-- **Hands to:** Producer (12), which can use this grade record as a milestone gate; Bug Desk (18) for ticket drafts (a forced continuation after a stop request is a P0 candidate); the designer and playtest lead for the loop map, pacing diagnosis and experiment card; through `loop-report`, Game Feel (01) and HUD Designer (09) for cue changes and Economy Director (06) for reward or replay changes; Audio Director (13) for sound cue changes, as a ticket draft. See Team handoffs in [README.md](README.md#team-handoffs).
+- **Takes from:** Playtest traces and captures (the evidence pack) from your playtest team, a CI run or a manual capture; the owner's game profile; optionally `feel-findings` from Game Feel (01) and `cohort-report` from Retention (27).
+- **Hands to:** Producer (12), which can use this grade record as a milestone gate; Bug Desk (18) for ticket drafts (a forced continuation after a stop request is a P0 candidate); the designer and playtest lead for the loop map, pacing diagnosis and experiment card; through `loop-report`, Game Feel (01), Playtest (02), Economy Director (06) and HUD Designer (09); Audio (13) for sound cue changes, as a ticket draft. See Team handoffs in [README.md](README.md#team-handoffs).
 
 New to terms such as evidence pack, receipt, cohort, bands or U? See [Words used here](README.md#words-used-here).
 
@@ -27,7 +27,7 @@ Share link coming soon. Use Option B for Grok Bot or Option C for other agents. 
 
 ### Option B: Manual setup in Grok Bot
 
-1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`game-loop-alchemist-lens-engine`](skills/game-loop-alchemist-lens-engine/SKILL.md) skill, then the [`game-loop-alchemist-getting-started`](skills/game-loop-alchemist-getting-started/SKILL.md) skill, then the five evidence skills below.
+1. For each folder in `skills/`, paste its `SKILL.md` into a Grok Bot chat and say: "Save this as a skill." Start with the [`game-loop-alchemist-lens-engine`](skills/game-loop-alchemist-lens-engine/SKILL.md) skill and its `-part-` skills, then the [`game-loop-alchemist-getting-started`](skills/game-loop-alchemist-getting-started/SKILL.md) skill, then the five evidence skills below.
 2. Paste each fact from [MEMORY.md](MEMORY.md) and say: "Remember this for this project."
 3. When the owner picks a cadence, create the routine from section 2 of [PROMPTS.md](PROMPTS.md): "Create a routine with this prompt: ...". Replace `<cadence>` first.
 4. Say: "Run the game-loop-alchemist-getting-started skill." It grades the synthetic example first, then helps you collect a real pack.
@@ -40,10 +40,12 @@ Copy `skills/<name>/SKILL.md` into your agent's skills folder (for example `.cur
 
 ```
 cd templates/05-game-loop-alchemist
-node engine/lens.mjs fixtures/good-pack.json      # worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                 # rubric, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # your build
+node engine/lens.mjs fixtures/good-pack.json        # worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs               # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                   # rubric, recipe embed and text checks
+node engine/build-pack.mjs --groups                 # intake folder layout for a real pack
+node engine/build-pack.mjs <intake> --out <dir>     # build a real pack with producer receipt
+node engine/lens.mjs <dir>/pack.json                # your build
 ```
 
 ## Skills
@@ -55,22 +57,24 @@ node engine/lens.mjs your-pack.json               # your build
 | [`loop-consequence`](skills/loop-consequence/SKILL.md) | You need to check that the core action causes the intended change and that testers can say what changed. | `consequence:1`, `consequence:2` |
 | [`decision-pacing`](skills/decision-pacing/SKILL.md) | The loop feels slow, or a setback delays the next useful choice. | `pacing:1`, `pacing:2` |
 | [`loop-agency`](skills/loop-agency/SKILL.md) | You need to show that a different choice leads somewhere different and that a tester can stop when they want. | `agency:1`, `agency:2` |
-| [`voluntary-replay`](skills/voluntary-replay/SKILL.md) | You need to separate the stated reason to play again from whether testers actually came back. Also carries the worked example files. | `replay:1`, `replay:2` |
+| [`voluntary-replay`](skills/voluntary-replay/SKILL.md) | You need to separate the stated reason to play again from whether testers actually came back. | `replay:1`, `replay:2` |
 | [`game-loop-alchemist-lens-engine`](skills/game-loop-alchemist-lens-engine/SKILL.md) | You need to grade a pack: write the engine files from this skill and run them. | all (grading) |
+| [`game-loop-alchemist-lens-engine-part-2`](skills/game-loop-alchemist-lens-engine-part-2/SKILL.md) | Part 2 of the files bundled with `game-loop-alchemist-lens-engine`, split off so each paste stays under 64 KB. Save it with `game-loop-alchemist-lens-engine`. |
+| [`game-loop-alchemist-lens-engine-part-3`](skills/game-loop-alchemist-lens-engine-part-3/SKILL.md) | Part 3 of the files bundled with `game-loop-alchemist-lens-engine`, split off so each paste stays under 64 KB. Save it with `game-loop-alchemist-lens-engine`. |
 
 ## First real pack
 
 1. Agree the profile with the getting-started skill and pick a scope name for it.
-2. Collect rows with the evidence skills. Keep each source file (observer sheet, trace export, capture notes) on disk under the pack's folder.
-3. Copy the shape of `fixtures/good-pack.json`, set `synthetic` to false, and replace every value with your own.
-4. Ask the evidence producer (the person or tool that made the captures) for a `game-evidence-v1` producer receipt:
-   - Give each artifact a relative `path` under the pack directory and the hex SHA-256 of its bytes.
-   - The receipt names `producer`, `profileId`, `device`, `hook`, and a capture or trace ID in `gameplayArtifact`. Set `schema` to `game-evidence-v1` and include the matching `packId`, `gitSha` and `liveSha`.
-   - Its `profileSha256`, `artifactsSha256` and `observationsSha256` cover the profile, the artifact array and the array `[metrics, receipts, judgements, populations, openP0]`, using an empty object for absent collections and zero for an absent openP0.
-   - Hash UTF-8 JSON with recursively sorted object keys and no whitespace.
-5. Run `node engine/lens.mjs your-pack.json`. The engine checks these digests and the local files. If any check fails it reports INVALID and a null grade.
+2. Collect rows with the evidence skills. Keep each source file (observer sheet, trace export, capture notes) on disk.
+3. Put the files in an intake folder. `node engine/build-pack.mjs --groups` lists what it reads:
+   - `profile.json`: your profile, plus `gitSha`, `liveSha` and `scope` (and `openP0` if a release-stopping bug is open).
+   - One `<group>.json` per metric group, with the rows you collected. Each names its evidence file in `"artifact"`.
+   - Your evidence files under `captures/`, `traces/`, `static/` or `config/`. The file name without its extension is the artifact id.
+   - `artifacts.json`: one entry per evidence file, `{ "id", "lineId", "gitSha", "liveSha", "scope", "source", "context" }`. This template binds each line receipt (in `pack.artifacts`) to one build, one scope and one rubric line, so these fields must match intake `profile.json` (which becomes `pack.profile`). `context` holds the receipt fields the rubric names (cohort, window, action and outcome), with the same values as the profile. See `fixtures/example-intake/` for a complete synthetic intake folder you can pass to `engine/build-pack.mjs`.
+4. Run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`. It writes the artifact files, their SHA-256 digests and the pack-level producer receipt (`producerReceipt`), and it refuses a real pack whose evidence files are missing.
+5. Run `node engine/lens.mjs <pack-folder>/pack.json`. If the files or digests do not match, it reports INVALID and a null grade.
 
-Keep the worked examples labelled synthetic. Never copy a synthetic row into a real pack.
+The artifact entries in `fixtures/good-pack.json` show every field. A pack you copy and edit by hand, without a producer receipt, grades INVALID. Keep the worked example labelled synthetic, and never copy a synthetic row into a real pack.
 
 ## Decisions only you make
 
@@ -78,12 +82,13 @@ Keep the worked examples labelled synthetic. Never copy a synthetic row into a r
 - How many seconds are acceptable before that action, between decisions, and after a setback (`actionBudgetS`, `beatBudgetS`, `recoveryBudgetS`), and which pauses (cutscenes, loading, an enemy turn) are left out of the beat.
 - Where the player may stop, and what must happen when they do.
 - Who is in the cohort, and when the observation window for a return closes.
-- The coding keys observers use for goals, consequences and reasons to play again.
-- The bands (`floor`, `pass`, `target`).
+- The coding keys observers use for goals (`goalKey`), intended state (`stateKey`), consequences (`consequenceKey`), alternate choice outcome (`choiceKey`) and reasons to play again.
+- The loop bands (`bands`: `floor`, `pass`, `target`), the replay bands (`replayBands`: `floor`, `pass`, `target`) and the minimum number of cases per line (`minCases`).
+- Whether the approved profiles `no-setback` (`pacing:2` N/A) or `chart-driven-pacing` (`pacing:1` N/A) apply before scoring.
 
 ## Known limits
 
-- One observed case can earn level 4 (see the status note at the top).
+- `profile.bands.minCases` is required on every line (a pack without it reads U). The synthetic examples use 3; 5 testers suits early qualitative discovery, while roughly 15 to 20 or more cases (or checking the 95% Wilson lower bound) is recommended before treating band shares as statistically firm, and a second coder should blind-check a sample of readback answers.
 - Needs your own playtest observations; both worked examples are synthetic.
 
 <!-- team:begin (generated by scripts/build-team.mjs from template.json; edit template.json, not this block) -->
@@ -97,15 +102,15 @@ Before acting, look for these inputs:
 | Input | From | Where to look | If it is missing |
 |---|---|---|---|
 | `game-profile` (required, ^1.0.0) | the owner | `pack.profile` in the evidence pack, or `.grokbot-team/artifacts/game-profile/` | Ask the getting-started questions and write it with the owner. A missing threshold leaves its line unmeasured, never a default. |
-| `evidence-pack` (required, ^1.0.0) | the owner | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
-| `feel-findings` (optional, ^1.0.0) | 01 Game Feel | `.grokbot-team/artifacts/feel-findings/` | Continue without it. Start the report with "ASSUMPTION: no feel-findings available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
-| `cohort-report` (optional, ^1.0.0) | 27 Retention | `.grokbot-team/artifacts/cohort-report/` | Continue without it. Start the report with "ASSUMPTION: no cohort-report available" and say which checks it would have informed. Leave lines that need it unmeasured. Never invent the missing data. |
+| `evidence-pack` (required, ^1.0.0) | the owner (a pack built for this template's lens) | the pack path the owner gives, or `.grokbot-team/artifacts/evidence-pack/` | Stop and ask the owner for a pack. Without one there is no grade; record NOT_RUN. |
+| `feel-findings` (optional, ^1.0.0) | 01 Game Feel | `.grokbot-team/artifacts/feel-findings/` | Continue without it, write "ASSUMPTION: no feel-findings available" in the report, and review feedback cues from your own playtest captures. |
+| `cohort-report` (optional, ^1.0.0) | 27 Retention | `.grokbot-team/artifacts/cohort-report/` | Continue without it, write "ASSUMPTION: no cohort-report available" in the report, and use your own closed-window replay rows. |
 
 After acting, save these outputs as local files for the human to review:
 
 | Output | Format | Where | Read by |
 |---|---|---|---|
-| `loop-report` 1.0.0 | JSON plus a Markdown loop map draft | `.grokbot-team/artifacts/loop-report/` | 01 Game Feel, 06 Economy, 09 HUD |
+| `loop-report` 1.0.0 | JSON plus a Markdown loop map draft | `.grokbot-team/artifacts/loop-report/` | 01 Game Feel, 02 Playtest, 06 Economy, 09 HUD |
 | `grade-record` 1.0.0 | JSON (the engine's grade record) | `.grokbot-team/artifacts/grade-record/` | 12 Producer |
 | `ticket-draft` 1.0.0 | JSON or Markdown local draft | `.grokbot-team/artifacts/ticket-draft/` | 12 Producer, 18 Bug Desk |
 
@@ -114,7 +119,7 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases`, `balance` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-05-game-loop-alchemist` and `1.0.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-05-game-loop-alchemist` and `1.6.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
 - Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 

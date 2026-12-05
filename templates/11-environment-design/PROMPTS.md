@@ -9,14 +9,14 @@ Keep every message, post, upload, submission and tracker change as a local draft
 ## 1. Setup (first run)
 
 ```
-Run the environment-design-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. Players see the world as <2D side view, top-down, isometric, 3D third-person or first-person, or a fixed board>, and scenes are built in <engine or level tool>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `no-location-overlays` rubric profile applies.
+Run the environment-design-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. Players see the world as <2D side view, top-down, isometric, 3D third-person or first-person, or a fixed board>, and scenes are built in <engine or level tool>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-location-overlays`, `fixed-board`, `no-usable-objects`, `single-display`).
 ```
 
 Questions the bot will ask you to settle early:
 
 - Who judges the five visual lines? For example an art director, a level designer or a small playtest panel.
 - Which cues must always stay visible, and when must location overlays stay out of the way?
-- Does the game show location names or area cards over play? If not, you approve the `no-location-overlays` profile.
+- Which approved profiles (`no-location-overlays`, `fixed-board`, `no-usable-objects`, `single-display`) fit your game before scoring?
 
 ## 2. Routine prompts
 
@@ -35,7 +35,7 @@ Every day at <time>, check for a new evidence pack for Environment Design Direct
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the environment-design-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the environment-design-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **environment-set-dressing-and-grounding-director**: Place decorative detail so players can recognize landmarks, tell usable objects from decoration and read the intended routes, in 2D or 3D.
@@ -56,10 +56,10 @@ Grade <pack.json> with the environment-design-lens-engine engine. Lead with verd
   Use the sightline-silhouette-and-value-composition-gate skill on <build, file or capture>. Gather evidence for the matching rubric lines, then tell me which lines it moves and what is still unmeasured.
   ```
 
-- **entry-scene-optional-interactions** (only if your game has a title, menu or hub scene with decorative objects): design optional reactions for them and check that players can still find and use the main action.
+- **environment-design-entry-scene-optional-interactions** (only if your game has a title, menu or hub scene with decorative objects): design optional reactions for them and check that players can still find and use the main action.
 
   ```
-  Use the entry-scene-optional-interactions skill on <entry scene build or capture>. The main action on that screen is <for example Continue, Play or Start>. Tell me whether the results support scene-composition:2 or stay a local review note.
+  Use the environment-design-entry-scene-optional-interactions skill on <entry scene build or capture>. The main action on that screen is <for example Continue, Play or Start>. Tell me whether the results support scene-composition:2 or stay a local review note.
   ```
 
 ## 4. Polish loop prompt

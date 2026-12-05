@@ -1,0 +1,20 @@
+{
+  "artifact": "art-repro",
+  "highPriority": [
+    {
+      "id": "B-1",
+      "outcome": "reproduced",
+      "handled": true
+    },
+    {
+      "id": "B-2",
+      "outcome": "reproduced",
+      "handled": true
+    },
+    {
+      "id": "B-3",
+      "outcome": "cannot-reproduce",
+      "handled": true
+    }
+  ]
+}

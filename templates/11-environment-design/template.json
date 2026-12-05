@@ -5,7 +5,7 @@
   "slug": "11-environment-design",
   "name": "Environment Design Director",
   "shortName": "Environment",
-  "version": "2.0.1",
+  "version": "3.0.0",
   "status": "shipping",
   "summary": "Review placement, sightlines and visual cues so players can identify landmarks and navigate the spaces in your game.",
   "stage": "Production, Polish",
@@ -21,8 +21,10 @@
     "environment-set-dressing-and-grounding-director",
     "placement-and-support-surface-auditor",
     "sightline-silhouette-and-value-composition-gate",
-    "entry-scene-optional-interactions",
-    "environment-design-lens-engine"
+    "environment-design-entry-scene-optional-interactions",
+    "environment-design-lens-engine",
+    "environment-design-lens-engine-part-2",
+    "environment-design-lens-engine-part-3"
   ],
   "routines": [
     "environment-design-weekly-grade"
@@ -30,21 +32,16 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-11-environment-design",
-    "version": "1.2.0",
-    "hash": "sha256:c39d308c9db01955615bd3b3f3d8345e033fe243539837526c93c7210ace45a6"
+    "version": "1.7.0",
+    "hash": "sha256:a3ae0a0f56da0346241d6a73cf99a8dca567c6adb2476676d79ed9f0ef88566c"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
-  "evidence": {
-    "legacyGrade": 74,
-    "externalReviewMin": 4.5,
-    "externalReadiness": "after-fixes"
-  },
   "handoffs": {
-    "takesFrom": "Layouts from the level design team.",
-    "handsTo": "Prop and Rig, material artists and playtesters."
+    "takesFrom": "Layouts from the level design team. Optionally an asset budget report from Prop and Rig (03) and a HUD capture set from HUD (09).",
+    "handsTo": "Prop and Rig (03), World and Biome (08) and Server Fairness (15) read the layout brief. Producer (12) reads the grade record. You pass the local drafts to material artists and playtesters."
   },
   "teamSpec": "1.0.0",
   "compat": {
@@ -96,7 +93,8 @@
     {
       "artifact": "hud-capture-set",
       "required": false,
-      "schema": "spec/artifacts/hud-capture-set.schema.json"
+      "schema": "spec/artifacts/hud-capture-set.schema.json",
+      "whenMissing": "Continue without it: note \"ASSUMPTION: no hud-capture-set available\" in the report and review sightlines without HUD overlap masks."
     }
   ],
   "memory": {

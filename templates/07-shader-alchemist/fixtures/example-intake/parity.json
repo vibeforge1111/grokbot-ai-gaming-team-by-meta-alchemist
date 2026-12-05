@@ -1,0 +1,14 @@
+{
+  "artifact": "parity-report",
+  "backendsCompared": [
+    "webgpu",
+    "webgl2"
+  ],
+  "maxDiff": [
+    0.012,
+    0.018
+  ],
+  "acceptedViews": 0,
+  "silentFallbacks": 0,
+  "measuredCases": 2
+}

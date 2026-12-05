@@ -1,0 +1,14 @@
+{
+  "synthetic": true,
+  "note": "Synthetic worked-example locale and pseudo-locale capture log. Replace with real build captures.",
+  "group": "locale",
+  "liveSha": "example-live-sha",
+  "captures": [
+    { "locale": "source", "viewport": "wide", "font": "sample-font", "expansionRatio": 0.0, "rtlLayoutOk": true, "truncations": 0, "missingGlyphs": 0 },
+    { "locale": "source", "viewport": "compact", "font": "sample-font", "expansionRatio": 0.0, "rtlLayoutOk": true, "truncations": 0, "missingGlyphs": 0 },
+    { "locale": "pseudo", "viewport": "wide", "font": "sample-font", "expansionRatio": 0.35, "rtlLayoutOk": true, "truncations": 0, "missingGlyphs": 0 },
+    { "locale": "pseudo", "viewport": "compact", "font": "sample-font", "expansionRatio": 0.35, "rtlLayoutOk": true, "truncations": 0, "missingGlyphs": 0 },
+    { "locale": "de", "viewport": "wide", "font": "sample-font", "expansionRatio": 0.0, "rtlLayoutOk": true, "truncations": 0, "missingGlyphs": 0 },
+    { "locale": "de", "viewport": "compact", "font": "sample-font", "expansionRatio": 0.0, "rtlLayoutOk": true, "truncations": 0, "missingGlyphs": 0 }
+  ]
+}

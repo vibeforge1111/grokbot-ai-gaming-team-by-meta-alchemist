@@ -16,7 +16,9 @@ function template(number) {
 }
 function skillExample(number, prefix, name) {
   const skills = path.join(template(number), "skills");
-  const slug = fs.readdirSync(skills).find(s => s.startsWith(prefix));
+  // Skill names carry their template's prefix (prop-rig-entry-scene-...), so match the start of any hyphen-separated part.
+  const names = fs.readdirSync(skills);
+  const slug = names.find(s => s.startsWith(prefix)) ?? names.find(s => s.includes("-" + prefix));
   const markdown = fs.readFileSync(path.join(skills, slug, "SKILL.md"), "utf8");
   const sample = [...markdown.matchAll(/```js\n([\s\S]*?)\n```/g)].find(match => match[1].includes("function " + name + "("));
   assert.ok(sample, name);

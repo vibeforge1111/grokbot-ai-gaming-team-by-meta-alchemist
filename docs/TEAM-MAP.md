@@ -13,9 +13,13 @@ flowchart LR
   OWNER(["Owner: game profile, evidence packs, tracker export, change list"])
   ALL["Every template: grade records and ticket drafts"]
   T01["01 Game Feel"]
+  T02["02 Playtest (preview)"]
   T03["03 Prop and Rig"]
+  T04["04 Netcode (preview)"]
   T05["05 Game Loop"]
   T06["06 Economy"]
+  T07["07 Shader (preview)"]
+  T08["08 World and Biome (preview)"]
   T09["09 HUD"]
   T10["10 Trailer"]
   T11["11 Environment"]
@@ -23,18 +27,21 @@ flowchart LR
   T13["13 Audio"]
   T14["14 NPC and Lore"]
   T15["15 Server Fairness"]
+  T16["16 Splat Cleaner (preview)"]
   T17["17 Sprites"]
   T18["18 Bug Desk"]
   T19["19 Store Page"]
   T20["20 Patch Notes"]
   T21["21 Access"]
   T22["22 Live Service"]
-  T23["23 Support Desk (preview)"]
-  T24["24 Ledger (preview)"]
-  T25["25 Matchmaking (preview)"]
-  T26["26 Balance Patch (preview)"]
-  T27["27 Retention (preview)"]
-  T28["28 App Store (preview)"]
+  T23["23 Support Desk"]
+  T24["24 Ledger"]
+  T25["25 Matchmaking"]
+  T26["26 Balance Patch"]
+  T27["27 Retention"]
+  T28["28 App Store"]
+  T29["29 Studio (preview)"]
+  T30["30 Clipmaker (preview)"]
   ALL -- grade-record --> T12
   ALL -- ticket-draft --> T12
   ALL -- ticket-draft --> T18
@@ -47,30 +54,42 @@ flowchart LR
   OWNER -- tracker-export --> T18
   OWNER -- tracker-export --> T21
   OWNER -- tracker-export --> T22
+  OWNER -- tracker-export --> T23
+  OWNER -- tracker-export --> T24
+  OWNER -- tracker-export --> T26
+  T01 -- feel-findings --> T02
   T01 -- feel-findings --> T05
   T01 -- feel-findings --> T09
   T01 -- feel-findings --> T13
   T01 -- feel-findings --> T17
   T03 -- asset-budget-report --> T11
   T05 -- loop-report --> T01
+  T05 -- loop-report --> T02
   T05 -- loop-report --> T06
   T05 -- loop-report --> T09
   T06 -- economy-change-list --> T20
   T06 -- economy-change-list --> T22
   T06 -- economy-change-list --> T26
+  T08 -- layout-brief --> T03
+  T08 -- layout-brief --> T15
   T09 -- hud-capture-set --> T01
+  T09 -- hud-capture-set --> T02
   T09 -- hud-capture-set --> T10
   T09 -- hud-capture-set --> T11
   T09 -- hud-capture-set --> T19
   T09 -- hud-capture-set --> T21
+  T09 -- hud-capture-set --> T30
   T10 -- clip-list --> T19
   T10 -- clip-list --> T20
+  T10 -- clip-list --> T29
   T10 -- media-export-manifest --> T19
   T10 -- media-export-manifest --> T20
   T11 -- layout-brief --> T03
+  T11 -- layout-brief --> T08
   T11 -- layout-brief --> T15
   T12 -- pitch-draft --> T10
   T12 -- pitch-draft --> T19
+  T12 -- pitch-draft --> T29
   T12 -- work-plan --> T20
   T13 -- audio-mix-report --> T01
   T13 -- audio-mix-report --> T10
@@ -79,9 +98,13 @@ flowchart LR
   T14 -- dialogue-draft --> T21
   T15 -- enforcement-policy-draft --> T22
   T15 -- enforcement-policy-draft --> T24
+  T15 -- fairness-findings --> T04
   T15 -- fairness-findings --> T17
   T15 -- fairness-findings --> T20
   T15 -- fairness-findings --> T22
+  T16 -- change-list --> T06
+  T16 -- change-list --> T10
+  T16 -- change-list --> T20
   T17 -- atlas-manifest --> T01
   T17 -- atlas-manifest --> T09
   T17 -- atlas-manifest --> T19
@@ -116,6 +139,12 @@ flowchart LR
   T27 -- cohort-report --> T12
   T27 -- cohort-report --> T26
   T28 -- store-submission-checklist --> T12
+  T29 -- media-export-manifest --> T19
+  T29 -- media-export-manifest --> T20
+  T29 -- work-plan --> T20
+  T30 -- clip-list --> T19
+  T30 -- clip-list --> T20
+  T30 -- clip-list --> T29
 ```
 
 ## Who makes what
@@ -124,37 +153,37 @@ flowchart LR
 |---|---|---|---|
 | 21 Access | [`access-report`](../spec/artifacts/access-report.schema.json) | 14 NPC and Lore, 19 Store Page, 28 App Store | JSON plus a Markdown summary |
 | 03 Prop and Rig | [`asset-budget-report`](../spec/artifacts/asset-budget-report.schema.json) | 11 Environment | JSON |
-| 17 Sprites | [`atlas-manifest`](../spec/artifacts/atlas-manifest.schema.json) | 01 Game Feel, 09 HUD, 19 Store Page | JSON plus the packed atlas images |
+| 17 Sprites | [`atlas-manifest`](../spec/artifacts/atlas-manifest.schema.json) | 01 Game Feel, 09 HUD, 19 Store Page | JSON frame manifest read from your packer's export (no images) |
 | 13 Audio | [`audio-mix-report`](../spec/artifacts/audio-mix-report.schema.json) | 01 Game Feel, 10 Trailer, 21 Access | JSON |
 | 26 Balance Patch | [`balance-patch-draft`](../spec/artifacts/balance-patch-draft.schema.json) | 06 Economy, 20 Patch Notes, 27 Retention | Markdown proposal and patch-notes drafts plus JSON |
-| Owner, 18 Bug Desk | [`change-list`](../spec/artifacts/change-list.schema.json) | 06 Economy, 10 Trailer, 20 Patch Notes | JSON (closures verified on the fixed build) |
-| 10 Trailer | [`clip-list`](../spec/artifacts/clip-list.schema.json) | 19 Store Page, 20 Patch Notes | JSON |
+| Owner, 16 Splat Cleaner, 18 Bug Desk | [`change-list`](../spec/artifacts/change-list.schema.json) | 06 Economy, 10 Trailer, 20 Patch Notes | JSON change list |
+| 10 Trailer, 30 Clipmaker | [`clip-list`](../spec/artifacts/clip-list.schema.json) | 19 Store Page, 20 Patch Notes, 29 Studio | JSON |
 | 27 Retention | [`cohort-report`](../spec/artifacts/cohort-report.schema.json) | 05 Game Loop, 06 Economy, 12 Producer, 26 Balance Patch | JSON plus a Markdown report draft |
 | 20 Patch Notes | [`creator-shortlist`](../spec/artifacts/creator-shortlist.schema.json) | the owner | JSON with outreach drafts |
 | 14 NPC and Lore | [`dialogue-draft`](../spec/artifacts/dialogue-draft.schema.json) | 13 Audio, 21 Access | JSON plus a Markdown dialogue draft |
 | 06 Economy | [`economy-change-list`](../spec/artifacts/economy-change-list.schema.json) | 20 Patch Notes, 22 Live Service, 26 Balance Patch | JSON plus a Markdown proposal draft |
 | 15 Server Fairness | [`enforcement-policy-draft`](../spec/artifacts/enforcement-policy-draft.schema.json) | 22 Live Service, 24 Ledger | Markdown local draft plus a JSON rule list |
 | 24 Ledger | [`entitlement-ledger`](../spec/artifacts/entitlement-ledger.schema.json) | 06 Economy, 22 Live Service, 23 Support Desk, 28 App Store | JSON plus a text digest draft |
-| Owner | [`evidence-pack`](../spec/artifacts/evidence-pack.schema.json) | Every template | JSON |
-| 15 Server Fairness | [`fairness-findings`](../spec/artifacts/fairness-findings.schema.json) | 17 Sprites, 20 Patch Notes, 22 Live Service | JSON plus a Markdown summary |
-| 01 Game Feel | [`feel-findings`](../spec/artifacts/feel-findings.schema.json) | 05 Game Loop, 09 HUD, 13 Audio, 17 Sprites | JSON |
+| Owner, or a template's own pack producer (each pack fits one template's lens) | [`evidence-pack`](../spec/artifacts/evidence-pack.schema.json) | Every template | JSON evidence pack plus a local manifest |
+| 15 Server Fairness | [`fairness-findings`](../spec/artifacts/fairness-findings.schema.json) | 04 Netcode, 17 Sprites, 20 Patch Notes, 22 Live Service | JSON plus a Markdown summary |
+| 01 Game Feel | [`feel-findings`](../spec/artifacts/feel-findings.schema.json) | 02 Playtest, 05 Game Loop, 09 HUD, 13 Audio, 17 Sprites | JSON |
 | Owner | [`game-profile`](../spec/artifacts/game-profile.schema.json) | Every template | JSON |
 | Every template | [`grade-record`](../spec/artifacts/grade-record.schema.json) | 12 Producer | JSON (the engine's grade record) |
-| 09 HUD | [`hud-capture-set`](../spec/artifacts/hud-capture-set.schema.json) | 01 Game Feel, 10 Trailer, 11 Environment, 19 Store Page, 21 Access | JSON manifest plus lossless PNG screenshots and UI traces |
+| 09 HUD | [`hud-capture-set`](../spec/artifacts/hud-capture-set.schema.json) | 01 Game Feel, 02 Playtest, 10 Trailer, 11 Environment, 19 Store Page, 21 Access, 30 Clipmaker | JSON manifest plus lossless PNG screenshots and UI traces |
 | 22 Live Service | [`incident-report`](../spec/artifacts/incident-report.schema.json) | 15 Server Fairness, 18 Bug Desk, 23 Support Desk | Markdown local draft plus JSON |
-| 11 Environment | [`layout-brief`](../spec/artifacts/layout-brief.schema.json) | 03 Prop and Rig, 15 Server Fairness | JSON plus a Markdown draft |
+| 08 World and Biome, 11 Environment | [`layout-brief`](../spec/artifacts/layout-brief.schema.json) | 03 Prop and Rig, 08 World and Biome, 15 Server Fairness | JSON layout brief |
 | 25 Matchmaking | [`lobby-fill-proposal`](../spec/artifacts/lobby-fill-proposal.schema.json) | 27 Retention | JSON plan plus a Markdown proposal draft |
-| 05 Game Loop | [`loop-report`](../spec/artifacts/loop-report.schema.json) | 01 Game Feel, 06 Economy, 09 HUD | JSON plus a Markdown loop map draft |
-| 10 Trailer | [`media-export-manifest`](../spec/artifacts/media-export-manifest.schema.json) | 19 Store Page, 20 Patch Notes | JSON manifest plus the exported video and still files |
+| 05 Game Loop | [`loop-report`](../spec/artifacts/loop-report.schema.json) | 01 Game Feel, 02 Playtest, 06 Economy, 09 HUD | JSON plus a Markdown loop map draft |
+| 10 Trailer, 29 Studio | [`media-export-manifest`](../spec/artifacts/media-export-manifest.schema.json) | 19 Store Page, 20 Patch Notes | JSON manifest plus the exported video and still files |
 | 20 Patch Notes | [`patch-notes-draft`](../spec/artifacts/patch-notes-draft.schema.json) | 23 Support Desk | Markdown draft plus a JSON map from each line to its change |
-| 12 Producer | [`pitch-draft`](../spec/artifacts/pitch-draft.schema.json) | 10 Trailer, 19 Store Page | Markdown slide draft plus a JSON claim list |
+| 12 Producer | [`pitch-draft`](../spec/artifacts/pitch-draft.schema.json) | 10 Trailer, 19 Store Page, 29 Studio | Markdown slide draft plus a JSON claim list |
 | 19 Store Page | [`store-asset-manifest`](../spec/artifacts/store-asset-manifest.schema.json) | 20 Patch Notes, 28 App Store | JSON manifest plus the store copy, art and archive files |
 | 28 App Store | [`store-submission-checklist`](../spec/artifacts/store-submission-checklist.schema.json) | 12 Producer | Markdown checklist draft plus JSON findings |
 | 23 Support Desk | [`support-case-draft`](../spec/artifacts/support-case-draft.schema.json) | 15 Server Fairness, 18 Bug Desk, 24 Ledger, 26 Balance Patch | JSON local drafts plus a JSON digest |
 | Every template | [`ticket-draft`](../spec/artifacts/ticket-draft.schema.json) | 12 Producer, 18 Bug Desk | JSON or Markdown local draft |
-| Owner | [`tracker-export`](../spec/artifacts/tracker-export.schema.json) | 06 Economy, 12 Producer, 15 Server Fairness, 18 Bug Desk, 21 Access, 22 Live Service | JSON |
+| Owner | [`tracker-export`](../spec/artifacts/tracker-export.schema.json) | 06 Economy, 12 Producer, 15 Server Fairness, 18 Bug Desk, 21 Access, 22 Live Service, 23 Support Desk, 24 Ledger, 26 Balance Patch | JSON |
 | 22 Live Service | [`trust-records`](../spec/artifacts/trust-records.schema.json) | 19 Store Page, 28 App Store | JSON |
-| 12 Producer | [`work-plan`](../spec/artifacts/work-plan.schema.json) | 20 Patch Notes | JSON plus a Markdown plan draft |
+| 12 Producer, 29 Studio | [`work-plan`](../spec/artifacts/work-plan.schema.json) | 20 Patch Notes | JSON plus a Markdown plan draft |
 
 ## Where the files live in your game project
 

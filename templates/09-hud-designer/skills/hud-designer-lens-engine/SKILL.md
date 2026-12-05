@@ -8,701 +8,786 @@ description: "Use before the first grade: write the HUD and Game UI Designer eng
 
 # HUD and Game UI Designer: lens engine
 
-Write these four files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
+Write these six files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. The files come in three skills, so each paste stays under 64 KB: this one, `hud-designer-lens-engine-part-2` and `hud-designer-lens-engine-part-3`. Save all three. Each file starts with a heading that gives its path. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
 
 Run `node engine/lens.mjs --meta` for weights, metric fields and required populations. Record skipped captures as NOT_RUN.
 
-For a real pack set synthetic to false. Store artifact files under the pack directory with relative paths and bare hexadecimal SHA-256 digests. Include producerReceipt with schema game-evidence-v1, producer, profileId, packId, gitSha, liveSha, device, hook and gameplayArtifact (a capture or trace ID). Include artifactsSha256 for the artifact list, profileSha256 for the effective profile and observationsSha256 for the array [metrics, receipts, judgements, populations, openP0], using an empty object for absent collections and zero for an absent openP0. Hash compact UTF-8 JSON with object keys sorted recursively and array order preserved. The human verifies the producer and approves the profile before accepting a real grade.
+To build a real pack, put your files in an intake folder and run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. `node engine/build-pack.mjs --groups` lists the files this template reads. The producer writes the artifact files, their digests and the producer receipt, and it refuses a real pack whose evidence files are missing. If you write a pack by hand instead: set synthetic to false. Store artifact files under the pack directory with relative paths and bare hexadecimal SHA-256 digests. Include producerReceipt with schema game-evidence-v1, producer, profileId, packId, gitSha, liveSha, device, hook and gameplayArtifact (a capture or trace ID). Include artifactsSha256 for the artifact list, profileSha256 for the effective profile and observationsSha256 for the array [metrics, receipts, judgements, populations, openP0], using an empty object for absent collections and zero for an absent openP0. Hash compact UTF-8 JSON with object keys sorted recursively and array order preserved. The human verifies the producer and approves the profile before accepting a real grade.
 
-## engine/lens-kit.mjs
+## When to stop
 
-```js
-// lens-kit v1.3.1: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
-// Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
-
-export const KIT_VERSION = "1.3.1";
-const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
-
-// ---------- numeric and perceptual helpers (all pure) ----------
-const num = (a) => (Array.isArray(a) && a.every(Number.isFinite) ? a : []);
-const sorted = (a) => num(a).slice().sort((x, y) => x - y);
-export function pct(a, p) { const s = sorted(a); if (!s.length) return undefined; const i = Math.min(s.length - 1, Math.max(0, Math.ceil((p / 100) * s.length) - 1)); return s[i]; }
-export function slope(a) { const y = num(a), n = y.length; if (n < 2) return undefined; const mx = (n - 1) / 2, my = y.reduce((s, v) => s + v, 0) / n; let nu = 0, de = 0; y.forEach((v, i) => { nu += (i - mx) * (v - my); de += (i - mx) ** 2; }); return nu / de; }
-export function wilson(k, n, z = 1.96) { if (!(n > 0)) return undefined; const p = k / n, d = 1 + (z * z) / n, c = p + (z * z) / (2 * n), m = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n)); return [(c - m) / d, (c + m) / d]; }
-const hex = (h) => { const s = String(h).replace("#", ""); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255); };
-const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-export function relLum(h) { const [r, g, b] = hex(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
-export function contrast(a, b) { const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
-function toLab(rgbLin) { const [r, g, b] = rgbLin; let X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883; const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); [X, Y, Z] = [f(X), f(Y), f(Z)]; return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; }
-const dE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-// Machado et al. 2009 full-severity matrices, applied in linear RGB.
-const CVD = { protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]], tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]] };
-const mul = (m, v) => m.map((r) => Math.min(1, Math.max(0, r[0] * v[0] + r[1] * v[1] + r[2] * v[2])));
-export function cvdMinDeltaE(palette) { const P = (palette || []).map((h) => hex(h).map(lin)); if (P.length < 2) return undefined; let min = Infinity; for (const m of Object.values(CVD)) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) min = Math.min(min, dE(toLab(mul(m, P[i])), toLab(mul(m, P[j])))); return min; }
-export function deltaE(a, b) { return dE(toLab(hex(a).map(lin)), toLab(hex(b).map(lin))); }
-export function flashesPerSecondMax(lum, fps) { const L = num(lum); if (!L.length || !(fps > 0)) return undefined; const ev = []; for (let i = 1; i < L.length; i++) { const hi = Math.max(L[i], L[i - 1]), lo = Math.min(L[i], L[i - 1]); if (hi - lo >= 0.1 && lo < 0.8) ev.push(i); } let best = 0; for (let i = 0; i < ev.length; i++) { let j = i; while (j < ev.length && ev[j] - ev[i] < fps) j++; best = Math.max(best, Math.floor((j - i) / 2)); } return best; }
-export function knnOutliers(points, k = 4, mult = 2) { const P = points || []; if (P.length <= k) return undefined; const d = P.map((p, i) => { const ds = P.map((q, j) => (i === j ? Infinity : Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]))).sort((x, y) => x - y); return ds.slice(0, k).reduce((s, v) => s + v, 0) / k; }); const mu = d.reduce((s, v) => s + v, 0) / d.length, sd = Math.sqrt(d.reduce((s, v) => s + (v - mu) ** 2, 0) / d.length); return d.map((v, i) => (v > mu + mult * sd ? i : -1)).filter((i) => i >= 0); }
-export function multiAttackerMaxErr(examples, model = "simultaneous") {
-  if (!Array.isArray(examples) || !examples.length) return undefined;
-  let worst = 0;
-  for (const e of examples) {
-    if (!e || (e.model ?? "simultaneous") !== model || !Number.isFinite(e.hp) || e.hp <= 0 || !Number.isFinite(e.reportedTtkS) || e.reportedTtkS < 0) return undefined;
-    let predicted;
-    if (model === "simultaneous") {
-      if (!Number.isFinite(e.damage) || e.damage <= 0 || !Number.isSafeInteger(e.attackers) || e.attackers <= 0 || !Number.isFinite(e.intervalS) || e.intervalS <= 0) return undefined;
-      predicted = (Math.ceil(e.hp / (e.damage * e.attackers)) - 1) * e.intervalS;
-    } else if (model === "event-ledger" && Array.isArray(e.events)) {
-      let remaining = e.hp, previous = 0;
-      for (const event of e.events) {
-        if (!event || !Number.isFinite(event.timeS) || event.timeS < previous || !Number.isFinite(event.applied) || event.applied < 0) return undefined;
-        previous = event.timeS;
-        remaining -= event.applied;
-        if (remaining <= 0 && predicted === undefined) predicted = event.timeS;
-      }
-    }
-    if (!Number.isFinite(predicted)) return undefined;
-    worst = Math.max(worst, Math.abs(predicted - e.reportedTtkS));
-  }
-  return worst;
-}
-export function shingles(s, n = 3) { const t = String(s).toLowerCase().replace(/\d+/g, "#"); const out = new Set(); for (let i = 0; i + n <= t.length; i++) out.add(t.slice(i, i + n)); return out; }
-export function jaccard(a, b) { const A = shingles(a), B = shingles(b); let i = 0; for (const x of A) if (B.has(x)) i++; return i / (A.size + B.size - i || 1); }
-
-// ---------- case rows (used by rubrics with rowBinding or receiptPolicy) ----------
-const scalar = value => typeof value === "boolean" || Number.isFinite(value)
-  || (typeof value === "string" && value.trim().length > 0);
-const nonnegative = value => Number.isFinite(value) && value >= 0;
-function validRows(rows) {
-  return Array.isArray(rows) && rows.length > 0
-    && rows.every(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN")
-    && new Set(rows.map(row => row.caseId)).size === rows.length;
-}
-function boundRow(row, binding, profile) {
-  if (!row || !binding.fields.every(field => typeof row[field] === "string" && row[field].trim())) return false;
-  for (const [field, key] of Object.entries(binding.profile ?? {})) {
-    if (!scalar(profile[key]) || row[field] !== profile[key]) return false;
-  }
-  for (const [field, expected] of Object.entries(binding.values ?? {})) {
-    if (row[field] !== expected) return false;
-  }
-  return (binding.distinct ?? []).every(([a, b]) => row[a] !== row[b]);
-}
-function share(rows, predicate) {
-  if (!validRows(rows)) return undefined;
-  const results = rows.map(predicate);
-  if (results.includes(undefined)) return undefined;
-  return results.filter(result => result === true).length / rows.length;
-}
-function equalValue(a, b) {
-  if (scalar(a) && scalar(b) && typeof a === typeof b) return a === b;
-}
-// A witnessed failure remains blocking even if a separate outcome is unknown.
-function observedFailure(rows, key, value) {
-  if (!Array.isArray(rows) || !rows.length) return undefined;
-  if (rows.some(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN" && row[key] === value)) return true;
-  if (validRows(rows) && rows.every(row => equalValue(row[key], value) !== undefined)) return false;
-}
-
-export const FNS = {
-  equalShare: (rows, expected, actual) => share(rows, row => equalValue(row[expected], row[actual])),
-  valueShare: (rows, field, value) => share(rows, row => equalValue(row[field], value)),
-  elapsedShare: (rows, start, end, budget) => share(rows, row => {
-    if (nonnegative(budget) && nonnegative(row[start]) && nonnegative(row[end]) && row[end] >= row[start]) {
-      return row[end] - row[start] <= budget;
-    }
-  }),
-  withinShare: (rows, field, limits, roleField) => share(rows, row => {
-    const limit = roleField ? limits?.[row[roleField]] : limits;
-    if (nonnegative(row[field]) && nonnegative(limit)) return row[field] <= limit;
-  }),
-  observedFailure,
-  p50: (a) => pct(a, 50), p95: (a) => pct(a, 95), p99: (a) => pct(a, 99), max: (a) => (num(a).length ? Math.max(...num(a)) : undefined), min: (a) => (num(a).length ? Math.min(...num(a)) : undefined),
-  mean: (a) => (num(a).length ? num(a).reduce((s, v) => s + v, 0) / num(a).length : undefined), sum: (a) => num(a).reduce((s, v) => s + v, 0), len: (a) => (Array.isArray(a) ? a.length : a && typeof a === "object" ? Object.keys(a).length : undefined),
-  countTrue: (a) => (Array.isArray(a) ? a.filter(Boolean).length : undefined), countFalse: (a) => (Array.isArray(a) ? a.filter((x) => !x).length : undefined),
-  countEq: (a, v) => (Array.isArray(a) ? a.filter((x) => x === v).length : undefined), countGt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x > v).length : undefined), countLt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x < v).length : undefined),
-  absdiff: (a, b) => Math.abs(a - b), diff: (a, b) => a - b, ratio: (a, b) => (b ? a / b : undefined), slope, wilsonLow: (k, n) => wilson(k, n)?.[0], wilsonWidth: (k, n) => { const w = wilson(k, n); return w && w[1] - w[0]; },
-  contrastMin: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.min(...pairs.map(([f, b]) => contrast(f, b))) : undefined), cvdMinDeltaE, deltaEMax: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.max(...pairs.map(([a, b]) => deltaE(a, b))) : undefined),
-  flashesPerSecondMax, outlierCount: (pts, k, m) => knnOutliers(pts, k, m)?.length, injectedCaught: (pts, idx) => { const o = knnOutliers(pts); return o && (idx || []).every((i) => o.includes(i)); },
-  multiAttackerMaxErr, missing: (have, need) => (Array.isArray(have) && Array.isArray(need) ? need.filter((x) => !have.includes(x)).length : undefined),
-  extra: (have, allowed) => (Array.isArray(have) && Array.isArray(allowed) ? have.filter((x) => !allowed.includes(x)).length : undefined),
-  dupCount: (a) => (Array.isArray(a) ? a.length - new Set(a.map((x) => JSON.stringify(x))).size : undefined),
-  allEq: (a) => (Array.isArray(a) && a.length ? a.length >= 2 && a.every((x) => JSON.stringify(x) === JSON.stringify(a[0])) : undefined),
-  countWhere: (a, key) => (Array.isArray(a) ? a.filter((x) => x && x[key]).length : undefined), countWhereNot: (a, key) => (Array.isArray(a) ? a.filter((x) => !(x && x[key])).length : undefined),
-  maxOf: (a, key) => (Array.isArray(a) && a.length ? Math.max(...a.map((x) => Number(x?.[key]))) : undefined), minOf: (a, key) => (Array.isArray(a) && a.length ? Math.min(...a.map((x) => Number(x?.[key]))) : undefined),
-  countFieldsEq: (a, k1, k2) => (Array.isArray(a) ? a.filter((x) => x && x[k1] === x[k2]).length : undefined),
-  maxSimilarDistinct: (pairs) => (Array.isArray(pairs) ? pairs.filter((p) => !p.sameRoot && p.autoMerged).length : undefined),
-  coversTasks: (rows, devices, tasks) => devices.every(device =>
-    tasks.every(task => rows.some(row => row.device === device && row.task === task))),
-  creatorLogComplete: rows => {
-    if (!Array.isArray(rows) || rows.some(row => !row || !nonblank(row.observedOn) || !nonblank(row.sourceRef) || !nonblank(row.reason))) return undefined;
-    if (rows.some(row => row.sourceOpened !== true)) return undefined;
-    return rows.every(row => row.reviewed === true);
-  },
-  taggedLinks: (links, tag) => links.filter(link => {
-    try {
-      const url = new URL(link);
-      return ["http:", "https:"].includes(url.protocol) && url.searchParams.getAll(tag.replace(/=$/, "")).some(Boolean);
-    } catch { return false; }
-  }).length,
-  matchCount: (a, re) => (Array.isArray(a) ? a.filter((s) => new RegExp(re, "i").test(String(s))).length : undefined),
-};
-
-// ---------- pack access ----------
-export function getPath(o, p) { return String(p).split(".").reduce((a, k) => (a == null ? undefined : a[k]), o); }
-export function setPath(o, p, v) { const ks = String(p).split("."); let c = o; for (const k of ks.slice(0, -1)) { if (c[k] == null || typeof c[k] !== "object") c[k] = {}; c = c[k]; } if (v === "__DELETE__") delete c[ks.at(-1)]; else c[ks.at(-1)] = v; }
-export function validatePack(pack) {
-  if (!pack || typeof pack !== "object") return "evidence pack missing";
-  if (pack.status !== "VALID") return `evidence pack status is ${pack.status ?? "absent"}, not VALID`;
-  if (typeof pack.liveSha !== "string" || !pack.liveSha.trim()) return "no liveSha in the pack: no grade without live build identity";
-  if (typeof pack.gitSha !== "string" || !pack.gitSha.trim()) return "no gitSha in the pack";
-  if (typeof pack.packId !== "string" || !pack.packId.trim()) return "no packId in the pack";
-  if (!Array.isArray(pack.artifacts) || pack.artifacts.some(a => !a || typeof a.id !== "string" || !a.id.trim())) return "invalid artifacts list";
-  if (pack.openP0 != null && (!Number.isSafeInteger(pack.openP0) || pack.openP0 < 0)) return "invalid open P0 population";
-  if (new Set(pack.artifacts.map(a => a.id)).size !== pack.artifacts.length) return "duplicate artifact id";
-  return null;
-}
-const artifactIds = (pack) => new Set((pack.artifacts || []).map((a) => a.id));
-
-function observed(value) {
-  if (value == null || (typeof value === "number" && !Number.isFinite(value))) return false;
-  if (typeof value === "string") return value.trim().length > 0;
-  if (Array.isArray(value)) return value.length > 0 && value.every(observed);
-  if (typeof value === "object") return Object.keys(value).length > 0;
-  return true;
-}
-
-function resolveArg(tok, pack, profile, used) {
-  const t = tok.trim();
-  if (/^-?\d+(\.\d+)?(e-?\d+)?$/i.test(t)) return Number(t);
-  if (/^".*"$/.test(t) || /^'.*'$/.test(t)) return t.slice(1, -1);
-  if (/^\[.*\]$/.test(t)) return JSON.parse(t);
-  if (t === "true" || t === "false") return t === "true";
-  if (t.startsWith("P.")) { const v = getPath(profile, t.slice(2)); used.profile.push(t); return observed(v) ? v : undefined; }
-  used.groups.add(t.split(".")[0]); used.paths.push(t);
-  const value = getPath(pack.metrics || {}, t);
-  return observed(value) ? value : undefined;
-}
-function evalExpr(e, pack, profile, used) {
-  if (typeof e !== "string") return e;
-  const m = e.match(/^(\w+)\((.*)\)$/);
-  if (!m) return resolveArg(e, pack, profile, used);
-  const fn = FNS[m[1]]; if (!fn) throw new Error(`unknown lens function ${m[1]}`);
-  const parts = []; let depth = 0, cur = "";
-  for (const ch of m[2]) { if ((ch === "(" || ch === "[") && ++depth) cur += ch; else if ((ch === ")" || ch === "]") && depth--) cur += ch; else if (ch === "," && depth === 0) { parts.push(cur); cur = ""; } else cur += ch; }
-  parts.push(cur);
-  const args = parts.map((a) => (/^\s*\w+\(.*\)\s*$/.test(a) ? evalExpr(a.trim(), pack, profile, used) : resolveArg(a, pack, profile, used)));
-  if (args.some((a) => a === undefined)) return undefined;
-  try {
-    const value = fn(...args);
-    return observed(value) ? value : undefined;
-  } catch (error) {
-    if (!(error instanceof TypeError || error instanceof RangeError)) throw error;
-    return undefined;
-  }
-}
-const OPS = {
-  "<=": (a, b) => a <= b, "<": (a, b) => a < b, ">=": (a, b) => a >= b, ">": (a, b) => a > b, "==": (a, b) => JSON.stringify(a) === JSON.stringify(b), "!=": (a, b) => JSON.stringify(a) !== JSON.stringify(b),
-  in: (a, b) => Array.isArray(b) && b.includes(a), covers: (a, b) => Array.isArray(a) && Array.isArray(b) && b.every((x) => a.includes(x)),
-  all: (a) => Array.isArray(a) ? a.length > 0 && a.every(Boolean) : a && typeof a === "object" ? Object.values(a).length > 0 && Object.values(a).every(Boolean) : false,
-  none: (a) => Array.isArray(a) ? a.every((x) => !x) : a && typeof a === "object" ? Object.values(a).every((x) => !x) : false,
-  true: (a) => a === true, false: (a) => a === false, nonEmpty: (a) => (Array.isArray(a) ? a.length > 0 : typeof a === "string" ? a.length > 0 : a && typeof a === "object" ? Object.keys(a).length > 0 : false),
-};
-const UNARY = new Set(["all", "none", "true", "false", "nonEmpty"]);
-
-// Evaluates one computed spec (rubric line or growth check). Missing data gives U; never a defect.
-export function evalComputed(spec, pack, profile, sampleFields = {}, line, evidenceType, receiptPolicy, receiptFields = []) {
-  const used = { groups: new Set(), paths: [], profile: [] }, findings = [];
-  let level = 4, missing = spec.conds.length ? null : "no measured conditions";
-  if (spec.rowBinding) {
-    const binding = spec.rowBinding;
-    const rows = pack.metrics?.[binding.group]?.samples;
-    if (!validRows(rows) || !rows.every(row => boundRow(row, binding, profile))) {
-      missing = `metrics.${binding.group} needs the declared case provenance`;
-    }
-  }
-  for (const c of spec.conds) {
-    const [lhs, op, rhs, tier = "d"] = c;
-    const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
-    if (a === undefined || (!UNARY.has(op) && b === undefined)) { missing = missing || `${lhs}${UNARY.has(op) ? "" : ` or ${rhs}`} not in pack`; continue; }
-    if ((["<", "<=", ">", ">="].includes(op) && (!Number.isFinite(a) || !Number.isFinite(b))) ||
-        (["true", "false"].includes(op) && typeof a !== "boolean")) {
-      missing ||= `invalid measured type for ${lhs}`;
-      continue;
-    }
-    if (!OPS[op](a, b)) { findings.push(`${lhs} = ${JSON.stringify(a)} fails ${op}${UNARY.has(op) ? "" : ` ${rhs} (${JSON.stringify(b)})`}${c[4] ? `: ${c[4]}` : ""}`); level = Math.min(level, LEVEL_FOR_FAIL[tier] ?? 2); }
-  }
-  const ids = artifactIds(pack), ev = [];
-  for (const g of used.groups) {
-    const group = pack.metrics?.[g];
-    const fields = new Set(sampleFields[g] || ["measuredCases"]);
-    if (group && "measuredCases" in Object(group)) fields.add("measuredCases");
-    for (const field of fields) {
-      const value = group?.[field];
-      const count = Array.isArray(value) && observed(value) ? value.length : value;
-      if (!Number.isSafeInteger(count) || count <= 0) missing ||= `metrics.${g}.${field} needs a nonempty sample or positive case count`;
-      const minCases = profile?.bands?.minCases;
-      if (Number.isSafeInteger(minCases) && minCases >= 1) {
-        const observedCount = Array.isArray(value)
-          ? value.filter(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN").length
-          : (Number.isSafeInteger(count) ? count : 0);
-        if (observedCount < minCases) {
-          missing ||= `metrics.${g}.${field} has ${observedCount} observed case(s); profile.bands.minCases requires ${minCases}`;
-        }
-      }
-    }
-    const artifact = group?.artifactsByLine?.[line] ?? group?.artifact;
-    if (ids.has(artifact)) ev.push(artifact);
-    else missing ||= `metrics.${g} has no artifact id present in pack.artifacts`;
-    if (receiptPolicy === "build-scope-line-v1") {
-      const receipt = pack.artifacts.find(item => item.id === artifact);
-      const boundContext = receiptFields.every(field => scalar(profile[field])
-        && receipt?.context?.[field] === profile[field]);
-      if (!receipt || group?.status === "NOT_RUN" || receipt.status === "NOT_RUN" || !boundContext || typeof receipt.source !== "string" || !receipt.source.trim()
-          || receipt.gitSha !== pack.gitSha || receipt.liveSha !== pack.liveSha
-          || typeof profile.scope !== "string" || !profile.scope.trim()
-          || receipt.scope !== profile.scope || receipt.lineId !== line) {
-        missing ||= `metrics.${g} needs a receipt for this build, scope and line`;
-      }
-    }
-  }
-  if (evidenceType && !pack.artifacts.some(a => ev.includes(a.id) && a.kind === evidenceType)) missing ||= `line needs ${evidenceType} evidence`;
-  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared" };
-  return { level, evidenceIds: [...new Set(ev)], findings, evidenceMode: "pack-declared" };
-}
-// Judged lines: a human or model judgement is accepted only with evidence that exists in this pack and matches the line's evidence type.
-export function evalJudged(id, evidenceType, pack) {
-  const j = pack.judgements?.[id];
-  if (!j) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no judgement recorded" };
-  const ids = artifactIds(pack), kinds = Object.fromEntries((pack.artifacts || []).map((a) => [a.id, a.kind]));
-  if (![0, 1, 2, 3, 4].includes(j.level)) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement level not 0 to 4" };
-  if (typeof j.judge !== "string" || !j.judge.trim()) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement has no named judge" };
-  if (!Array.isArray(j.evidenceIds) || !j.evidenceIds.length || !j.evidenceIds.every((e) => ids.has(e))) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement cites evidence that is not in this pack" };
-  if (evidenceType && !j.evidenceIds.some((e) => kinds[e] === evidenceType)) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: line needs ${evidenceType} evidence` };
-  return { level: j.level, evidenceIds: j.evidenceIds, findings: j.level < 3 ? [j.note || "judged below pass"] : [], judge: j.judge };
-}
-
-// Contribution = weight * level / 4.
-export function scoreLevels(rubric, levels, applicable = true, openP0 = 0) {
-  let supported = 0, evaluated = 0, belowPass = 0;
-  for (const l of rubric.lines) { const lv = levels[l.id]; if (lv !== undefined && lv !== "U" && lv !== "NA") { supported += (l.weight * lv) / 4; evaluated += l.weight; if (lv < l.passAt) belowPass++; } }
-  const coverage = evaluated / 100;
-  return { supportedPoints: +supported.toFixed(2), coverage: +coverage.toFixed(2), grade: +supported.toFixed(2), verdict: openP0 > 0 ? "BLOCKED" : belowPass > 0 || coverage < 1 ? "CONDITIONAL" : "PASS",
-    interval: { low: +supported.toFixed(2), high: +(supported + (100 - evaluated)).toFixed(2), note: "low treats UNMEASURED as 0, high as full credit" } };
-}
-const key = (...p) => crypto.createHash("sha256").update(p.join("|")).digest("hex").slice(0, 16);
-
-// A case inventory belongs to the approved profile. Each observation cites the live build
-// and an artifact of the line's declared kind. Incomplete coverage earns U.
-const nonblank = value => typeof value === "string" && value.trim().length > 0;
-const receiptTypes = {
-  ids: value => Array.isArray(value) && value.length > 0 && value.every(nonblank) && new Set(value).size === value.length,
-  samples: value => Array.isArray(value) && value.length > 0 && value.every(x => Number.isFinite(x) && x >= 0),
-  text: nonblank, count: value => Number.isSafeInteger(value) && value >= 0,
-  positive: value => Number.isSafeInteger(value) && value > 0,
-  number: Number.isFinite, bool: value => typeof value === "boolean",
-  sha256: value => typeof value === "string" && /^[a-f0-9]{64}$/i.test(value),
-  color: value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)
-};
-function receiptLevel(rule, line, pack, profile, previous) {
-  const inventory = profile.cases?.[rule.name], rows = pack.receipts?.[rule.name];
-  const missing = reason => ({ level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: " + rule.name + " " + reason });
-  if (rule.inventorySource) {
-    const exportRecord = pack.populations?.[rule.name];
-    if (exportRecord?.source !== "read-only-export" || exportRecord.liveSha !== pack.liveSha ||
-        !pack.artifacts.some(a => a.id === exportRecord.artifact && a.kind === rule.inventorySource) ||
-        !Number.isSafeInteger(exportRecord.count) || exportRecord.count < 0) return missing("needs the reviewed intake export");
-    if (!Array.isArray(inventory) || exportRecord.count !== inventory.length) return missing("case list disagrees with intake export");
-    const memberRows = getPath({ metrics: pack.metrics }, rule.members.path);
-    if (!exportRecord.count && Array.isArray(rows) && rows.length === 0 && Array.isArray(memberRows) && memberRows.length === 0) {
-      return missing("has a verified empty intake export; zero executed cases");
-    }
-  }
-  const keyed = entries => Array.isArray(entries) && entries.length > 0 &&
-    entries.every(e => nonblank(e?.id)) && new Set(entries.map(e => e.id)).size === entries.length;
-  if (!keyed(inventory) || !keyed(rows) || rows.length !== inventory.length) return missing("needs one row for each approved case");
-  const context = { profile, metrics: pack.metrics };
-  if (rule.population) {
-    const source = getPath(context, rule.population);
-    if (rows.length !== (Array.isArray(source) ? source.length : source)) return missing("does not match the measured population");
-  }
-  if (rule.members) {
-    const { path, field, caseField } = rule.members;
-    const source = getPath(context, path);
-    const keys = inventory.map(c => c[caseField]);
-    if (!Array.isArray(source) || source.length !== keys.length || new Set(keys).size !== keys.length ||
-        !keys.every(k => source.some(record => record?.[field] === k))) return missing("does not match the source case IDs");
-  }
-  if (rule.axes) {
-    const axes = Object.entries(rule.axes);
-    let size = 1;
-    for (const [field, source] of axes) {
-      const axis = getPath(context, source);
-      if (!Array.isArray(axis) || !axis.length || new Set(axis).size !== axis.length ||
-          !rows.every(row => axis.includes(row[field]))) return missing("needs the approved " + field + " axis");
-      size *= axis.length;
-    }
-    const combinations = rows.map(row => JSON.stringify(axes.map(([field]) => row[field])));
-    if (rows.length !== size || new Set(combinations).size !== size) return missing("needs the complete case matrix");
-  }
-  if (previous.level === "U") return previous;
-  const cases = new Map(inventory.map(e => [e.id, e]));
-  const artifacts = new Map(pack.artifacts.map(a => [a.id, a.kind]));
-  const evidenceIds = new Set(previous.evidenceIds);
-  if (rule.inventorySource) evidenceIds.add(pack.populations[rule.name].artifact);
-  const findings = [...previous.findings];
-  let level = previous.level;
-  const mismatched = new Set();
-  let mismatchCap = 3;
-  for (const entry of rows) {
-    const row = { ...entry };
-    const target = cases.get(row.id);
-    if (!target || row.liveSha !== pack.liveSha || (row.status !== undefined && row.status !== "RUN") || artifacts.get(row.artifact) !== line.evidence) return missing("needs a current " + line.evidence + " for " + row.id);
-    evidenceIds.add(row.artifact);
-    for (const [field, type] of Object.entries(rule.fields)) {
-      const valid = type.startsWith("artifact:") ? artifacts.get(row[field]) === type.slice(9) : receiptTypes[type](row[field]);
-      if (!valid) return missing(row.id + " needs " + field + " (" + type + ")");
-      if (type.startsWith("artifact:")) evidenceIds.add(row[field]);
-    }
-    for (const [field, [fn, left, right]] of Object.entries(rule.derive || {})) {
-      const operations = { last: list => list.at(-1), ancestorBehind: (chain, live) => chain.includes(live) ? live !== chain.at(-1) : undefined, p95: FNS.p95, length: a => a.length, contrast, deltaE, diff: FNS.diff, ratio: FNS.ratio, absdiff: FNS.absdiff, different: (a, b) => a !== b };
-      row[field] = operations[fn](row[left], row[right]);
-    }
-    for (const [field, op, targetValue, cap] of rule.tests) {
-      const match = typeof targetValue === "string" && /^(case|row|profile|pack)\.(.+)$/.exec(targetValue);
-      const expected = match ? getPath({case: target, row, profile, pack}, targetValue) : targetValue;
-      const actual = row[field];
-      if (typeof actual !== typeof expected || !observed(expected)) return missing(row.id + " needs a comparable " + targetValue);
-      if (!OPS[op](actual, expected)) {
-        findings.push(rule.name + "/" + row.id + ": " + field + " fails " + op + " " + targetValue);
-        if (rule.matchRate?.fields.includes(field)) {
-          mismatched.add(row.id);
-          mismatchCap = Math.min(mismatchCap, cap);
-        } else level = Math.min(level, cap);
-      }
-    }
-  }
-  if (rule.matchRate) {
-    const minimum = getPath(context, rule.matchRate.minimum), matched = rows.length - mismatched.size;
-    if (!Number.isFinite(minimum) || minimum < 0 || minimum > 1) return missing("needs a match rate between zero and one");
-    if (getPath(context, rule.matchRate.matched) !== matched) {
-      findings.push(rule.name + ": reported matches disagree with decoded events");
-      level = Math.min(level, 1);
-    } else if (mismatched.size) level = Math.min(level, matched / rows.length >= minimum ? 3 : mismatchCap);
-  }
-  if (rule.spread) {
-    const maximum = getPath(context, rule.spread.maximum);
-    if (rows.length < 2 || !Number.isFinite(maximum)) return missing("needs two devices and an approved spread");
-    const values = rows.map(row => row[rule.spread.field]);
-    if (Math.max(...values) - Math.min(...values) > maximum) {
-      findings.push(rule.name + ": measured device spread exceeds the approved maximum");
-      level = Math.min(level, 1);
-    }
-  }
-  return { ...previous, level, findings, evidenceIds: [...evidenceIds] };
-}
-
-
-// Non-synthetic packs identify a producer's reviewed profile and the local artifact bytes.
-function canonical(value) {
-  if (Array.isArray(value)) return value.map(canonical);
-  if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])]));
-  return value;
-}
-function hashFile(file) {
-  const hash = crypto.createHash("sha256");
-  const fd = fs.openSync(file, "r"), buffer = Buffer.alloc(65536);
-  try {
-    let length;
-    while ((length = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, length));
-    return hash.digest("hex");
-  } finally { fs.closeSync(fd); }
-}
-function verifyLive(pack, profile, directory) {
-  if (pack.synthetic === true) return null;
-  const r = pack.producerReceipt;
-  if (!r || r.schema !== "game-evidence-v1" || !nonblank(r.producer) || !nonblank(r.profileId) ||
-      r.packId !== pack.packId || r.gitSha !== pack.gitSha || r.liveSha !== pack.liveSha) return "missing or incompatible producer receipt";
-  if (!directory) return "local evidence directory required to verify artifact bytes";
-  const digest = value => crypto.createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
-  if (r.artifactsSha256 !== digest(pack.artifacts)) return "artifact manifest differs from producer receipt";
-  if (r.profileSha256 !== digest(profile)) return "profile differs from producer receipt";
-  if (r.observationsSha256 !== digest([pack.metrics ?? {}, pack.receipts ?? {}, pack.judgements ?? {}, pack.populations ?? {}, pack.openP0 ?? 0])) return "observations differ from producer receipt";
-  if (!nonblank(r.device) || !nonblank(r.hook) || !pack.artifacts.some(a => a.id === r.gameplayArtifact && ["capture", "trace"].includes(a.kind))) return "missing gameplay sample, hook or device";
-  try {
-    const root = fs.realpathSync(directory);
-    for (const a of pack.artifacts) {
-      if (!nonblank(a.path) || path.isAbsolute(a.path) || !/^[a-f0-9]{64}$/i.test(a.sha256 || "")) return "missing artifact path or SHA-256";
-      const file = fs.realpathSync(path.resolve(root, a.path));
-      const rel = path.relative(root, file);
-      if (!rel || rel.startsWith(".." + path.sep) || rel === ".." || path.isAbsolute(rel) || !fs.statSync(file).isFile()) return "artifact outside local evidence files";
-      if (hashFile(file) !== a.sha256.toLowerCase()) return "artifact bytes differ from producer receipt";
-    }
-  } catch { return "artifact file unavailable"; }
-  return null;
-}
-
-
-// Approved rubric profiles mark lines (and, optionally, release blockers) not applicable before scoring.
-// Rule: inside a pillar, the applicable line takes the pillar's points; when a whole pillar is not applicable,
-// its points are shared out over the remaining lines in proportion to their weights. A single profile keeps
-// the weights written in the rubric (the validator checks they follow this rule).
-export function ruleWeights(R, notApplicable) {
-  const w = Object.fromEntries(R.lines.map((l) => [l.id, l.weight]));
-  let freed = 0;
-  // Group by pillar; the engine's embedded rubric has no pillar names, and line ids are always "<pillar-slug>:<n>".
-  const pillars = new Map();
-  for (const l of R.lines) { const k = l.pillar ?? String(l.id).split(":")[0]; if (!pillars.has(k)) pillars.set(k, []); pillars.get(k).push(l); }
-  for (const lines of pillars.values()) {
-    const open = lines.filter((l) => !notApplicable.has(l.id));
-    const total = lines.reduce((t, l) => t + l.weight, 0), current = open.reduce((t, l) => t + l.weight, 0);
-    for (const l of lines) w[l.id] = notApplicable.has(l.id) ? 0 : current ? (l.weight * total) / current : 0;
-    if (!open.length) freed += total;
-  }
-  const open = R.lines.filter((l) => w[l.id] > 0), current = open.reduce((t, l) => t + w[l.id], 0);
-  if (!open.length) return null;
-  if (freed) for (const l of open) w[l.id] = (w[l.id] * (current + freed)) / current;
-  return w;
-}
-export function profileWeights(R, pname) {
-  if (pname == null || pname === "" || (Array.isArray(pname) && !pname.length)) return { weights: null, names: [], offBlockers: new Set() };
-  const names = [].concat(pname);
-  const unknown = names.find((n) => typeof n !== "string" || !R.profiles?.[n]);
-  if (unknown !== undefined) return { error: `unknown rubric profile ${unknown}` };
-  const offBlockers = new Set(names.flatMap((n) => R.profiles[n].blockersNotApplicable || []));
-  if (names.length === 1) return { weights: R.profiles[names[0]].weights, names, offBlockers };
-  const na = new Set(names.flatMap((n) => Object.entries(R.profiles[n].weights).filter(([, w]) => w === 0).map(([id]) => id)));
-  const weights = ruleWeights(R, na);
-  return weights ? { weights, names, offBlockers } : { error: `rubric profiles ${names.join(", ")} leave no line to score` };
-}
-
-export function grade(LENS, pack, profileOverride, directory) {
-  const profile = { ...(pack?.profile || {}), ...(profileOverride || {}) };
-  const R = LENS.rubric, bad = validatePack(pack) || verifyLive(pack, profile, directory);
-  const head = { templateId: R.id, rubricVersion: R.version, rubricHash: R.hash, engine: { kit: KIT_VERSION, lens: LENS.lensVersion }, evidenceNote: "Synthetic examples use declared artifacts. For a real pack the engine checks local artifact bytes and the producer receipt. Measurements and producer identity still require owner review." };
-  if (bad) return { ...head, packId: pack?.packId ?? null, gitSha: pack?.gitSha ?? null, liveSha: pack?.liveSha ?? null, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: bad };
-  const base = { ...head, packId: pack.packId, gitSha: pack.gitSha, liveSha: pack.liveSha, synthetic: !!pack.synthetic };
-  if (LENS.applicability) { const v = getPath(pack.metrics || {}, LENS.applicability.path); if (v === false || v === undefined || v === null) return { ...base, applicable: false, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "PASS", reason: `N/A: ${LENS.applicability.gate}` }; }
-  if (R.receiptPolicy === "build-scope-line-v1" && profile.bands != null) {
-    const { floor, pass, target } = profile.bands;
-    if ([floor, pass, target].some(value => !Number.isFinite(value)) || !(0 < floor && floor < pass && pass < target && target <= 1)) {
-      return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null,
-        verdict: "INVALID", reason: "profile.bands requires 0 < floor < pass < target <= 1" };
-    }
-  }
-  // Optional. When set, a line with fewer observed cases than minCases reads U.
-  if (profile.bands != null && profile.bands.minCases != null) {
-    const minCases = profile.bands.minCases;
-    if (!Number.isSafeInteger(minCases) || minCases < 1) {
-      return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null,
-        verdict: "INVALID", reason: "profile.bands.minCases must be a positive integer when set" };
-    }
-  }
-  const levels = {}, lines = [], tickets = [];
-  // Approved rubric profile (for example single-language): reweights lines; a weight-0 line is N/A by profile and never a defect.
-  // Several profiles may be combined (for example ["no-aiming", "offline-only"]); see profileWeights.
-  const pname = profile.rubricProfile, applied = profileWeights(R, pname), pw = applied.weights;
-  if (applied.error) return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: applied.error };
-  const RL = R.lines.map((l) => (pw && l.id in pw ? { ...l, weight: pw[l.id] } : l)), RW = { ...R, lines: RL };
-  for (const rl of RL) {
-    if (rl.weight === 0) { levels[rl.id] = "NA"; lines.push({ id: rl.id, kind: "profile", level: "NA", evidenceIds: [], findings: [], reason: `N/A by approved rubric profile ${applied.names.join(", ")}` }); continue; }
-    const spec = LENS.lines[rl.id];
-    let r = !spec ? { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no lens for this line" } : spec.kind === "judged" ? evalJudged(rl.id, rl.evidence, pack) : evalComputed(spec, pack, profile, R.sampleFields, rl.id, rl.evidence, R.receiptPolicy, R.receiptFields);
-    for (const rule of rl.receipts || []) {
-      if (r.level === "U" && !rule.inventorySource) break;
-      r = receiptLevel(rule, rl, pack, profile, r);
-    }
-    levels[rl.id] = r.level; lines.push({ id: rl.id, kind: spec?.kind ?? "none", ...r });
-    if (typeof r.level === "number" && r.level < rl.passAt) tickets.push({ key: key(R.id, rl.id, r.findings[0] || ""), lineId: rl.id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" });
-  }
-  const checks = Object.entries(LENS.checks || {}).map(([id, spec]) => { const r = evalComputed(spec, pack, profile, R.sampleFields); if (typeof r.level === "number" && r.level < 3) tickets.push({ key: key(R.id, id, r.findings[0] || ""), checkId: id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" }); return { id, areas: spec.areas || [], pass: typeof r.level === "number" ? r.level >= 3 : null, ...r }; });
-  const blocking = [], unmeasuredBlockers = [];
-  // A blocker on a line that the approved rubric profile marks not applicable (weight 0) does not apply.
-  for (const rule of (R.releaseBlockers || []).filter((b) => RL.find((l) => l.id === b.line)?.weight !== 0 && !applied.offBlockers.has(b.id))) {
-    // Evaluate the safety evidence independently. A missing sibling metric cannot hide measured loss.
-    const result = evalComputed({ conds: [rule.condition] }, pack, profile, R.sampleFields, rule.line, rule.evidence, R.receiptPolicy, R.receiptFields);
-    if (result.level === "U") unmeasuredBlockers.push(rule.id);
-    else if (result.findings.length) blocking.push({ id: rule.id, reason: rule.reason, evidenceIds: result.evidenceIds });
-  }
-  for (const line of RL) for (const rule of line.receipts || []) {
-    if (!rule.blockOn || line.weight === 0) continue;
-    const rows = pack.receipts?.[rule.name], cases = profile.cases?.[rule.name];
-    if (!Array.isArray(rows) || !Array.isArray(cases)) continue;
-    for (const row of rows) {
-      if (!row || (row.status !== undefined && row.status !== "RUN") || row.liveSha !== pack.liveSha || !cases.some(c => c?.id === row.id) ||
-          !pack.artifacts.some(a => a.id === row.artifact && a.kind === line.evidence)) continue;
-      for (const [field, op, target] of rule.tests.filter(([field]) => rule.blockOn.includes(field))) {
-        const expected = typeof target === "string" && target.startsWith("profile.") ? getPath(profile, target.slice(8)) : target;
-        if (receiptTypes[rule.fields[field]](row[field]) && typeof row[field] === typeof expected && !OPS[op](row[field], expected)) {
-          blocking.push({ id: rule.name + "/" + row.id + "/" + field, reason: rule.description, evidenceIds: [row.artifact] });
-        }
-      }
-    }
-  }
-  if (R.receiptPolicy === "build-scope-line-v1" && pack.openP0 > 0) {
-    blocking.push({ id: "open-p0", reason: "The pack reports an unresolved P0.", evidenceIds: [] });
-  }
-  const score = scoreLevels(RW, levels, true, pack.openP0 || 0);
-  if (blocking.length) { score.verdict = "BLOCKED"; score.grade = 0; }
-  else if (unmeasuredBlockers.length && score.verdict === "PASS") score.verdict = "CONDITIONAL";
-  return { ...base, applicable: true, lines, ...(pname ? { rubricProfile: pname } : {}), ...score, ...(blocking.length || R.releaseBlockers?.length ? { blocking, unmeasuredBlockers } : {}), checks, tickets };
-}
-
-// ---------- fixtures ----------
-// When a pack sets minCases, a one-row failure would read U. Repeat the provided rows so the fixture stays a measured miss.
-function padMutationSet(set, minCases) {
-  if (!(minCases >= 1) || !set) return set;
-  const out = { ...set };
-  for (const [key, value] of Object.entries(out)) {
-    if (!Array.isArray(value) || value.length === 0 || value.length >= minCases) continue;
-    if (!value.every(row => row && typeof row.caseId === "string" && row.caseId.trim())) continue;
-    const padded = [...value];
-    let i = 0;
-    while (padded.length < minCases) {
-      const src = value[i % value.length];
-      i += 1;
-      const row = { ...src, caseId: `${src.caseId}-x${padded.length + 1}` };
-      if (typeof src.offerRef === "string" && src.offerRef) row.offerRef = `${src.offerRef}-x${padded.length + 1}`;
-      padded.push(row);
-    }
-    out[key] = padded;
-  }
-  return out;
-}
-
-export function mutations(LENS, good) {
-  const cases = [];
-  const minCases = good?.profile?.bands?.minCases;
-  const all = [...Object.entries(LENS.lines).map(([id, s]) => [id, s]), ...Object.entries(LENS.checks || {}).map(([id, s]) => [id, s])];
-  for (const [id, s] of all) {
-    if (s.kind === "judged") {
-      cases.push({ id: `${id}#empty`, line: id, expect: "U", set: { [`judgements.${id}.evidenceIds`]: [] } });
-      continue;
-    }
-    const { groups, paths } = inputs(s);
-    const empty = new Map();
-    for (const path of paths) if (Array.isArray(getPath(good.metrics, path))) empty.set(path, []);
-    for (const group of groups) for (const field of LENS.rubric.sampleFields?.[group] || ["measuredCases"]) {
-      const path = `${group}.${field}`;
-      empty.set(path, Array.isArray(getPath(good.metrics, path)) ? [] : 0);
-    }
-    for (const [path, value] of empty) cases.push({ id: `${id}#empty-${path}`, line: id, expect: "U", set: { [`metrics.${path}`]: value } });
-    for (const [i, n] of (s.neg || []).entries()) cases.push({ id: `${id}#neg${i + 1}`, line: id, expect: "fail", areas: s.areas || [], set: padMutationSet(n, minCases) });
-    const first = s.miss || s.conds.map((c) => String(c[0]).match(/(?<![\w.])(?!P\.)[a-zA-Z]\w*\.[\w.]+/)?.[0]).find(Boolean);
-    if (first) cases.push({ id: `${id}#missing`, line: id, expect: "U", areas: [], del: [`metrics.${first}`] });
-  }
-  for (const line of LENS.rubric.lines) for (const rule of line.receipts || []) {
-    const path = "receipts." + rule.name;
-    const common = { line: line.id, expect: "U" };
-    cases.push({ ...common, id: rule.name + "#missing-row", set: { [path]: good.receipts[rule.name].slice(1) } });
-    cases.push({ ...common, id: rule.name + "#stale", set: { [path + ".0.liveSha"]: "other-build" } });
-    cases.push({ ...common, id: rule.name + "#artifact", set: { [path + ".0.artifact"]: "unknown-artifact" } });
-  }
-  for (const line of Object.keys(LENS.lines)) for (const fixture of LENS.lines[line].cases || []) cases.push({ ...fixture, line });
-  for (const rule of LENS.rubric.releaseBlockers || []) {
-    cases.push({ id: rule.id, line: rule.line, expect: "BLOCKED", set: padMutationSet(rule.fixture, minCases) });
-  }
-  if (LENS.rubric.receiptPolicy === "build-scope-line-v1") {
-    cases.push({ id: "open-p0", line: null, expect: "BLOCKED", set: { openP0: 1 } });
-  }
-  return { note: "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.", cases };
-}
-export function applyCase(good, c) { const p = JSON.parse(JSON.stringify(good)); for (const [k, v] of Object.entries(c.set || {})) setPath(p, k, v); for (const k of c.del || []) setPath(p, k, "__DELETE__"); return p; }
-export function runFixtures(LENS, good, { line = null } = {}) {
-  const fails = [], lv = (rec, id) => (rec.lines.find((l) => l.id === id) || rec.checks?.find((c) => c.id === id))?.level;
-  const base = grade(LENS, good);
-  if (base.verdict !== "PASS") fails.push(`good pack refused: ${base.reason}`);
-  for (const [id, s] of Object.entries(LENS.lines)) if (line === null || line === id) { const v = lv(base, id); if (s.kind !== "judged" && v !== "NA" && !(typeof v === "number" && v >= 3)) fails.push(`good pack should pass ${id}, got ${v}`); }
-  const cases = mutations(LENS, good).cases.filter((c) => line === null || c.line === line);
-  if (!cases.length) fails.push(`no fixtures for ${line ?? "suite"}`);
-  for (const c of cases) {
-    const result = grade(LENS, applyCase(good, c));
-    if (c.expect === "BLOCKED") {
-      if (result.verdict !== "BLOCKED" || result.grade !== 0 || !result.blocking?.some(b => b.id === c.id)) {
-        fails.push(`${c.id}: measured safety failure must block with grade 0`);
-      }
-      continue;
-    }
-    const got = lv(result, c.line);
-    const ok = c.expect === "fail" ? typeof got === "number" && got < 3 : got === c.expect;
-    if (!ok) fails.push(`${c.id}: expected ${c.expect}, got ${got}`);
-  }
-  for (const [label, mut] of [["INVALID status", { status: "INVALID" }], ["no liveSha", { liveSha: null }], ["no pack id", { packId: null }]]) { const r = grade(LENS, { ...good, ...mut }); if (r.verdict !== "INVALID" || r.grade !== null) fails.push(`NEGATIVE: ${label} must be refused`); }
-  for (const [id, s] of Object.entries(LENS.lines)) if (s.kind === "judged" && (!line || line === id)) { const p = JSON.parse(JSON.stringify(good)); p.judgements = p.judgements || {}; p.judgements[id] = { level: 4, judge: "fixture", evidenceIds: ["made-up-artifact-id"] }; if (lv(grade(LENS, p), id) !== "U") fails.push(`NEGATIVE: judged ${id} accepted an evidence id not in the pack`); }
-  for (const [pn, pd] of Object.entries(LENS.rubric.profiles || {})) if (!line) {
-    const r = grade(LENS, { ...good, profile: { ...(good.profile || {}), rubricProfile: pn } }); const zero = Object.entries(pd.weights).filter(([, w]) => w === 0).map(([k]) => k);
-    if (r.verdict === "INVALID" || !zero.every((z) => r.lines.find((l) => l.id === z)?.level === "NA")) fails.push(`NEGATIVE: rubric profile ${pn} must mark ${zero.join(", ")} N/A`);
-    for (const rule of LENS.rubric.releaseBlockers || []) {
-      if (!zero.includes(rule.line) && !(pd.blockersNotApplicable || []).includes(rule.id)) continue;
-      const mutated = applyCase(good, { set: rule.fixture });
-      const blocked = grade(LENS, { ...mutated, profile: { ...(mutated.profile || {}), rubricProfile: pn } });
-      if (blocked.blocking?.some((b) => b.id === rule.id)) fails.push(`NEGATIVE: release blocker ${rule.id} must not apply under rubric profile ${pn}`);
-    }
-  }
-  if (LENS.applicability && !line) { const p = JSON.parse(JSON.stringify(good)); setPath(p.metrics, LENS.applicability.path, "__DELETE__"); const r = grade(LENS, p); if (r.applicable !== false || r.grade !== null) fails.push("NEGATIVE: absent applicability input must give N/A with grade null"); }
-  return { status: fails.length ? "FAIL" : "PASS", cases: cases.length, fails };
-}
-
-
-function inputs(spec) {
-  const used = { groups: new Set(), paths: [], profile: [] };
-  for (const [lhs, op, rhs] of spec.conds || []) {
-    evalExpr(lhs, {}, {}, used);
-    if (!UNARY.has(op)) evalExpr(rhs, {}, {}, used);
-  }
-  return used;
-}
-
-// ---------- CLI ----------
-export function cli(LENS, metaUrl) {
-  // Resolve both sides so spaces, Windows drive letters, and symlinks compare equal.
-  if (path.resolve(process.argv[1] || "") !== fileURLToPath(metaUrl)) return;
-  const a = process.argv.slice(2), get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
-  if (a[0] === "--meta") {
-    const lines = Object.fromEntries(Object.entries(LENS.lines).map(([k, v]) => {
-      const rl = (LENS.rubric.lines || []).find((l) => l.id === k) || {};
-      const { groups, paths, profile } = inputs(v);
-      const populations = [...groups].flatMap(g => (LENS.rubric.sampleFields?.[g] || ["measuredCases"]).map(f => g + "." + f));
-      return [k, { ...(rl.receipts ? { receipts: rl.receipts } : {}), weight: rl.weight, fields: [...new Set([...paths, ...populations])], profile: [...new Set(profile)], kind: v.kind, ...(v.rowBinding ? { rowBinding: v.rowBinding } : {}), areas: v.areas || [], why: v.why || "", name: rl.name || "", level4: rl.level4 || "", level0: rl.level0 || "" }];
-    }));
-    console.log(JSON.stringify({ templateId: LENS.rubric.id, lensVersion: LENS.lensVersion, ...(LENS.rubric.receiptFields ? { receiptFields: LENS.rubric.receiptFields } : {}), lines, checks: Object.fromEntries(Object.entries(LENS.checks || {}).map(([k, v]) => {
-      const { groups, paths, profile } = inputs(v);
-      const populations = [...groups].flatMap(g => (LENS.rubric.sampleFields?.[g] || ["measuredCases"]).map(f => g + "." + f));
-      return [k, { areas: v.areas || [], why: v.why || "", fields: [...new Set([...paths, ...populations])], profile: [...new Set(profile)] }];
-    })) }, null, 1));
-    return;
-  }
-  if (a[0] === "--mutations") { console.log(JSON.stringify(mutations(LENS, JSON.parse(fs.readFileSync(a[1], "utf8"))), null, 1)); return; }
-  if (a[0] === "--fixtures" || a[0] === "--selftest") {
-    if (a.length !== 2 || !a[1]) { console.error("usage: node engine/lens.mjs --fixtures <good-pack.json>"); process.exit(2); }
-    const r = runFixtures(LENS, JSON.parse(fs.readFileSync(a[1], "utf8")));
-    console.log(JSON.stringify(r, null, 1));
-    if (r.status !== "PASS") process.exit(1);
-    return;
-  }
-  if (!a[0]) { console.error("usage: node engine/lens.mjs <pack.json> [--profile profile.json] | --meta | --mutations <good-pack.json> | --fixtures <good-pack.json>"); process.exit(2); }
-  try {
-    const pack = JSON.parse(fs.readFileSync(a[0], "utf8"));
-    const prof = get("--profile") ? JSON.parse(fs.readFileSync(get("--profile"), "utf8")) : null;
-    console.log(JSON.stringify(grade(LENS, pack, prof, path.dirname(path.resolve(a[0]))), null, 1));
-  } catch (error) {
-    console.log(JSON.stringify({ ...grade(LENS, null), reason: error.message }, null, 1));
-    process.exitCode = 1;
-  }
-}
-```
+- A part is missing, or one of the six files is in no part you have: stop, say which, and grade nothing.
+- A file cannot be written exactly as shown, or `node engine/lens.mjs fixtures/good-pack.json` does not print verdict PASS and grade 100 (coverage 1): stop, say which file, and grade nothing.
+- `node tests/test-lens-contract.mjs` or `node tests/lens-negative-fixtures.mjs` fails, when you have those files: stop and report the failure. A grade from a broken engine is not a grade.
+- Node is not available: say so, record the grade as NOT_RUN, and do not estimate one.
 
 ## engine/lens.mjs
 
 ```js
-// HUD and Game UI Designer lens 1.1.0 for rubric gbf-09-hud-ui-designer v1.2.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// HUD and Game UI Designer lens 2.2.0 for rubric gbf-09-hud-ui-designer v2.2.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.1.0","rubric":{"id":"gbf-09-hud-ui-designer","version":"1.2.0","hash":"sha256:be3ed5b4badfd5254011e55efeab926074c12e8af7803501fae1944466f90f8d","sampleFields":{"priority":["statesCaptured"],"contrast":["pairs"],"cvd":["paletteA"],"focus":["hudActions"],"touch":["targetPx"],"uiCost":["uiMs"],"retryInput":["runs"]},"releaseBlockers":[],"lines":[{"id":"information-priority:1","weight":10,"passAt":3,"evidence":"capture","name":"Captures of required game states","level4":"Essential information is visible in each state and viewport listed in the game profile","level0":"Essential information is hidden in a capture"},{"id":"information-priority:2","weight":10,"passAt":3,"evidence":"static","name":"String inventory","level4":"A complete string inventory exists for localization readiness for the supported locales","level0":"No string inventory"},{"receipts":[{"name":"elementContrast","description":"Sample composited foreground and background for each element and required state. Approve the minimum separately for text, graphics and focus indicators.","fields":{"element":"text","state":"text","foreground":"color","background":"color"},"tests":[["element","==","case.element",1],["state","==","case.state",1],["ratio",">=","case.minimum",2]],"derive":{"ratio":["contrast","foreground","background"]},"axes":{"element":"profile.contrastElements","state":"profile.states"}}],"id":"readable-combat-states:1","weight":10,"passAt":3,"evidence":"capture","name":"Contrast from pack screenshots","level4":"Contrast is sampled from pack screenshots over real scenes; a synthetic matrix earns nothing. All approved `elementContrast` cases pass on the reviewed build.","level0":"Contrast taken from declared theme colours (CSS, style sheets, engine theme files) or a mock scene"},{"id":"readable-combat-states:2","weight":10,"passAt":3,"evidence":"capture","name":"Colour distinction across the two tested palettes","level4":"Required information survives colour removal in both tested palettes","level0":"Essential state relies on colour alone"},{"receipts":[{"name":"actionBounds","description":"Record the control, input and viewport for every approved action. Capture keyboard return after a dialog and the final on-screen bounds.","fields":{"control":"text","input":"text","viewport":"text","left":"count","top":"count","right":"positive","bottom":"positive","viewportWidth":"positive","viewportHeight":"positive","reached":"bool","focusReturned":"bool"},"tests":[["control","==","case.control",1],["input","==","case.input",1],["viewport","==","case.viewport",1],["right",">","row.left",1],["bottom",">","row.top",1],["right","<=","row.viewportWidth",1],["bottom","<=","row.viewportHeight",1],["reached","==",true,1],["focusReturned","==",true,1]],"axes":{"control":"profile.hudControls","input":"profile.hudInputs","viewport":"profile.viewports"}}],"id":"operability:1","weight":10,"passAt":3,"evidence":"capture","name":"Focus and navigation with keyboard or gamepad","level4":"Focus stays visible and returns after dialogs; every supported navigation input (keyboard or gamepad) reaches every HUD action. All approved `actionBounds` cases pass on the reviewed build.","level0":"Focus is lost or an action is unreachable with a supported navigation input"},{"id":"operability:2","weight":10,"passAt":3,"evidence":"capture","name":"Touch targets","level4":"Touch targets meet the agreed size on every touch device in the profile","level0":"A touch target is too small to hit reliably"},{"id":"responsive-behaviour:1","weight":10,"passAt":3,"evidence":"capture","name":"Minimum rendered text size","level4":"Both layout samples meet the minimum rendered text size in the profile","level0":"Sampled text falls below the profile minimum"},{"id":"responsive-behaviour:2","weight":10,"passAt":3,"evidence":"capture","name":"Supported orientations and aspect ratios","level4":"No clipped or obscured essential action in any orientation or aspect ratio the profile lists","level0":"A clipped action in a supported orientation or aspect ratio"},{"id":"measured-ui-cost:1","weight":10,"passAt":3,"evidence":"trace","name":"UI frame cost","level4":"Measured UI frame time stays within the profile allocation","level0":"UI cost exceeds allocation"},{"id":"measured-ui-cost:2","weight":10,"passAt":3,"evidence":"capture","name":"Text expansion","level4":"Layouts survive pseudo-localized text expansion","level0":"Expansion truncates essential text"}],"profiles":{"no-touch":{"reason":"No supported device uses touch. Select only after the owner approves it, before scoring.","weights":{"operability:1":20,"operability:2":0}},"touch-only":{"reason":"Every supported device is touch only, with no keyboard or gamepad navigation. Select only after the owner approves it, before scoring.","weights":{"operability:1":0,"operability:2":20}},"fixed-orientation":{"reason":"The game runs in one orientation and aspect ratio only. Select only after the owner approves it, before scoring.","weights":{"responsive-behaviour:1":20,"responsive-behaviour:2":0}},"single-language":{"reason":"The release ships one language, so text expansion is not tested. Select only after the owner approves it, before scoring.","weights":{"measured-ui-cost:1":20,"measured-ui-cost:2":0}}}},"lines":{"information-priority:1":{"kind":"computed","why":"essential information visible across the configured states and viewports","conds":[["priority.statesCaptured","covers","P.states"],["priority.viewports","covers","P.viewports"],["priority.essentialMissing","==",0,"h"]],"neg":[{"metrics.priority.essentialMissing":2}]},"information-priority:2":{"kind":"computed","why":"complete string inventory, no hard-coded strings","conds":[["strings.inventoryComplete","true",null],["strings.hardcodedStrings","==",0]],"neg":[{"metrics.strings.hardcodedStrings":7}],"areas":["string-inventory"]},"readable-combat-states:1":{"kind":"computed","why":"WCAG contrast over real scenes; synthetic matrix earns nothing","conds":[["contrast.source","==","\"pack-screenshots\"","h"],["contrastMin(contrast.pairs)",">=","P.minContrast"]],"miss":"contrast.pairs","neg":[{"metrics.contrast.pairs":[["#9a9a9a","#7a7a7a"]]},{"metrics.contrast.source":"synthetic-matrix"}],"areas":["hud-accessibility"],"cases":[{"id":"elementContrast#low-contrast","expect":2,"set":{"receipts.elementContrast.0.foreground":"#222222"}}]},"readable-combat-states:2":{"kind":"computed","why":"Machado CVD minimum deltaE across both tested palettes","conds":[["cvdMinDeltaE(cvd.paletteA)",">=","P.minCvdDeltaE"],["cvdMinDeltaE(cvd.paletteB)",">=","P.minCvdDeltaE"],["cvd.infoSurvivesGreyscale","true",null]],"neg":[{"metrics.cvd.paletteB":["#cc6666","#669966","#3949ab"]}]},"operability:1":{"kind":"computed","why":"focus visible and returning; pad reaches every HUD action","conds":[["focus.focusVisible","true",null,"h"],["focus.focusReturnsAfterDialog","true",null],["focus.navReachableActions","==","focus.hudActions"]],"neg":[{"metrics.focus.navReachableActions":15}],"areas":["hud-accessibility"],"cases":[{"id":"actionBounds#keyboard-dialog","expect":1,"set":{"receipts.actionBounds.0.focusReturned":false}},{"id":"actionBounds#outside-viewport","expect":1,"set":{"receipts.actionBounds.0.right":900}}]},"operability:2":{"kind":"computed","why":"every phone touch target at the agreed size","conds":[["min(touch.targetPx)",">=","P.minTouchTargetPx"]],"neg":[{"metrics.touch.targetPx":[48,30,44]}]},"responsive-behaviour:1":{"kind":"computed","why":"no text below the floor at 1280 and on phone","conds":[["text.minPxLargeViewport",">=","P.minTextPx"],["text.minPxSmallViewport",">=","P.minTextPx"]],"neg":[{"metrics.text.minPxSmallViewport":10}]},"responsive-behaviour:2":{"kind":"computed","why":"no clipped or obscured essential action in either orientation","conds":[["orientation.clippedEssential","==",0],["orientation.obscuredEssential","==",0]],"neg":[{"metrics.orientation.clippedEssential":1}]},"measured-ui-cost:1":{"kind":"computed","why":"UI p95 stays within the configured time allocation","conds":[["p95(uiCost.uiMs)","<=","P.uiBudgetMs"]],"neg":[{"metrics.uiCost.uiMs":[1.5,2.2,2.8,3.1,3.3]}]},"measured-ui-cost:2":{"kind":"computed","why":"layouts survive pseudo-localized expansion","conds":[["expansion.factorTested",">=","P.pseudoLocExpansion"],["expansion.overflowingLayouts","==",0]],"neg":[{"metrics.expansion.overflowingLayouts":3}]}},"checks":{"hud-chrome-coverage":{"areas":["hud-clarity"],"why":"HUD coverage stays within the approved viewport budget","conds":[["hudChrome.screenCoverPctMaxDuringPlay","<=","P.maxHudCoverPct"]],"neg":[{"metrics.hudChrome.screenCoverPctMaxDuringPlay":31}]},"optional-retry":{"kind":"computed","areas":["navigation"],"why":"For projects with a retry action, compare a no-input capture and one explicit retry gesture.","conds":[["retryInput.withoutGesture","==",0,"h"],["retryInput.afterGesture","==",1,"h"]],"neg":[{"metrics.retryInput.withoutGesture":1},{"metrics.retryInput.afterGesture":2}]}}};
+export const LENS = {"lensVersion":"2.2.0","rubric":{"id":"gbf-09-hud-ui-designer","version":"2.2.0","hash":"sha256:97abec8f4e8a8849037404a4dd0b9c94c399998d7fbb5f34058e8fff16dc8d72","sampleFields":{"priority":["statesCaptured"],"contrast":["pairs"],"cvd":["paletteA"],"focus":["hudActions"],"touch":["targetPx"],"uiCost":["uiMs"],"retryInput":["runs"]},"releaseBlockers":[],"lines":[{"id":"information-priority:1","weight":10,"passAt":3,"evidence":"capture","name":"Captures of required game states","level4":"Essential information is visible in every state and viewport listed in the game profile.","level0":"Essential information is hidden in a capture (priority.essentialMissing > 0)."},{"id":"information-priority:2","weight":10,"passAt":3,"evidence":"static","name":"String inventory","level4":"Every player-facing string is in the string inventory with zero hard-coded UI strings, keeping copy reviewable and ready for translation.","level0":"No complete string inventory exists (strings.inventoryComplete is false)."},{"receipts":[{"name":"elementContrast","description":"Sample composited foreground and background for each element and required state. Approve the minimum separately for text, graphics and focus indicators.","fields":{"element":"text","state":"text","foreground":"color","background":"color"},"tests":[["element","==","case.element",1],["state","==","case.state",1],["ratio",">=","case.minimum",2]],"derive":{"ratio":["contrast","foreground","background"]},"axes":{"element":"profile.contrastElements","state":"profile.states"}}],"id":"readable-combat-states:1","weight":10,"passAt":3,"evidence":"capture","name":"Contrast from pack screenshots","level4":"Contrast is sampled from pack screenshots over real scenes and every pair and approved elementContrast case meets its profile minimum.","level0":"Contrast was taken from declared theme colours or a mock scene instead of real pack screenshots (contrast.source)."},{"id":"readable-combat-states:2","weight":10,"passAt":3,"evidence":"capture","name":"Colour distinction and greyscale survival","level4":"Required information survives greyscale and the tested HUD palette (cvd.paletteA) meets profile.minCvdDeltaE across simulated protan, deutan and tritan views.","level0":"Essential game state relies on colour alone and fails in greyscale (cvd.infoSurvivesGreyscale is false)."},{"receipts":[{"name":"actionBounds","description":"Record the control, navigation input (keyboard or gamepad) and navigation viewport for every approved combination in profile.navInputs and profile.navViewports. Touch targets are measured under operability:2. Capture focus return after a dialog and the final on-screen bounds.","fields":{"control":"text","input":"text","viewport":"text","left":"count","top":"count","right":"positive","bottom":"positive","viewportWidth":"positive","viewportHeight":"positive","reached":"bool","focusReturned":"bool"},"tests":[["control","==","case.control",1],["input","==","case.input",1],["viewport","==","case.viewport",1],["right",">","row.left",1],["bottom",">","row.top",1],["right","<=","row.viewportWidth",1],["bottom","<=","row.viewportHeight",1],["reached","==",true,1],["focusReturned","==",true,1]],"axes":{"control":"profile.hudControls","input":"profile.navInputs","viewport":"profile.navViewports"}}],"id":"operability:1","weight":10,"passAt":3,"evidence":"capture","name":"Focus and navigation with keyboard or gamepad","level4":"Focus stays visible and returns after dialogs; every navigation input in profile.navInputs reaches every HUD action on every viewport in profile.navViewports, and all approved actionBounds cases pass.","level0":"Focus indicator is invisible during navigation (focus.focusVisible is false)."},{"id":"operability:2","weight":10,"passAt":3,"evidence":"capture","name":"Touch targets and spacing","level4":"Every measured touch target meets profile.minTouchTarget and adjacent touch targets keep at least profile.minTouchSpacing edge-to-edge separation in the profile's declared size unit on every supported touch device.","level0":"Not emitted by this automated line; any target smaller than profile.minTouchTarget or edge-to-edge gap below profile.minTouchSpacing gives level 2."},{"id":"responsive-behaviour:1","weight":10,"passAt":3,"evidence":"capture","name":"Minimum rendered font size","level4":"Rendered font size (em box, not cap height) on both large and small layouts meets profile.minTextSize in the profile's declared size unit.","level0":"Not emitted by this automated line; failing large-layout font size gives level 1 and failing small-layout font size gives level 2."},{"id":"responsive-behaviour:2","weight":10,"passAt":3,"evidence":"capture","name":"Supported orientations and aspect ratios","level4":"No essential HUD element or action is clipped or obscured in any orientation or aspect ratio the profile lists.","level0":"An essential HUD element or action is clipped in a supported orientation or aspect ratio (orientation.clippedEssential > 0)."},{"id":"measured-ui-cost:1","weight":10,"passAt":3,"evidence":"trace","name":"UI frame cost","level4":"Measured UI p95 frame time stays within profile.uiBudgetMs across at least profile.minUiFrames frames from one busy-moment trace on the weakest supported device.","level0":"Not emitted by this single-threshold line; exceeding profile.uiBudgetMs gives level 2."},{"id":"measured-ui-cost:2","weight":10,"passAt":3,"evidence":"capture","name":"Text expansion","level4":"Layouts are tested at or above profile.pseudoLocExpansion with zero overflowing or truncated essential text.","level0":"Pseudo-localized text expansion overflows or truncates essential text (expansion.overflowingLayouts > 0)."}],"profiles":{"no-touch":{"reason":"No supported device uses touch. Select only after the owner approves it, before scoring.","weights":{"operability:1":20,"operability:2":0}},"touch-only":{"reason":"Every supported device is touch only, with no keyboard or gamepad navigation. Select only after the owner approves it, before scoring.","weights":{"operability:1":0,"operability:2":20}},"fixed-orientation":{"reason":"The game runs in one orientation and aspect ratio only. Select only after the owner approves it, before scoring.","weights":{"responsive-behaviour:1":20,"responsive-behaviour:2":0}},"single-language":{"reason":"The release ships one language, so text expansion is not tested and UI frame cost takes the UI cost and text expansion pillar's 20 points. Select only after the owner approves it, before scoring.","weights":{"measured-ui-cost:1":20,"measured-ui-cost:2":0}},"no-text":{"reason":"The game has no player-facing text, so string inventory, minimum rendered text size and text expansion do not apply. Select only after the owner approves it, before scoring.","weights":{"information-priority:1":20,"information-priority:2":0,"responsive-behaviour:1":0,"responsive-behaviour:2":20,"measured-ui-cost:1":20,"measured-ui-cost:2":0}}}},"lines":{"information-priority:1":{"kind":"computed","why":"essential information visible across the configured states and viewports","conds":[["priority.statesCaptured","covers","P.states","h"],["priority.viewports","covers","P.viewports","d"],["priority.essentialMissing","==",0,"zero"],["priority.essentialMissing",">=",0,"u"]],"neg":[{"metrics.priority.essentialMissing":2},{"metrics.priority.statesCaptured":["busiest-moment","inventory"]},{"metrics.priority.viewports":["desktop-1280"]}],"cases":[{"id":"information-priority:1#neg-essentialMissing","expect":"U","set":{"metrics.priority.essentialMissing":-1}}]},"information-priority:2":{"kind":"computed","why":"complete string inventory with no hard-coded player-facing strings","conds":[["strings.inventoryComplete","true",null,"zero"],["strings.hardcodedStrings","==",0,"d"],["strings.hardcodedStrings",">=",0,"u"]],"neg":[{"metrics.strings.inventoryComplete":false},{"metrics.strings.hardcodedStrings":7}],"areas":["string-inventory"],"cases":[{"id":"information-priority:2#neg-hardcodedStrings","expect":"U","set":{"metrics.strings.hardcodedStrings":-1}}]},"readable-combat-states:1":{"kind":"computed","why":"WCAG contrast over pack screenshots; contrast.source must be pack-screenshots","conds":[["contrast.source","==","\"pack-screenshots\"","zero"],["contrastMin(contrast.pairs)",">=","P.minContrast","d"]],"miss":"contrast.pairs","neg":[{"metrics.contrast.pairs":[["#9a9a9a","#7a7a7a"]]},{"metrics.contrast.source":"synthetic-matrix"}],"areas":["hud-accessibility"],"cases":[{"id":"elementContrast#low-contrast","expect":2,"set":{"receipts.elementContrast.0.foreground":"#222222"}},{"id":"elementContrast#wrong-element","expect":1,"set":{"receipts.elementContrast.0.element":"graphic","receipts.elementContrast.4.element":"text"}},{"id":"elementContrast#wrong-state","expect":1,"set":{"receipts.elementContrast.0.state":"fail-state","receipts.elementContrast.1.state":"busiest-moment"}}]},"readable-combat-states:2":{"kind":"computed","why":"Machado protan, deutan and tritan CVD minimum deltaE on the tested HUD palette, plus greyscale legibility","conds":[["cvdMinDeltaE(cvd.paletteA)",">=","P.minCvdDeltaE","h"],["cvd.infoSurvivesGreyscale","true",null,"zero"]],"neg":[{"metrics.cvd.paletteA":["#cc6666","#669966","#1565c0"]},{"metrics.cvd.infoSurvivesGreyscale":false}]},"operability:1":{"kind":"computed","why":"focus stays visible and returns after dialogs; every supported navigation input reaches every HUD action","conds":[["focus.focusVisible","true",null,"zero"],["focus.focusReturnsAfterDialog","true",null,"d"],["focus.navReachableActions","==","focus.hudActions","h"],["focus.navReachableActions",">=",0,"u"],["focus.navReachableActions","<=","focus.hudActions","u"]],"neg":[{"metrics.focus.focusVisible":false},{"metrics.focus.focusReturnsAfterDialog":false},{"metrics.focus.navReachableActions":1}],"areas":["hud-accessibility"],"cases":[{"id":"actionBounds#keyboard-dialog","expect":1,"set":{"receipts.actionBounds.0.focusReturned":false}},{"id":"actionBounds#outside-viewport","expect":1,"set":{"receipts.actionBounds.0.right":1400}},{"id":"actionBounds#below-viewport","expect":1,"set":{"receipts.actionBounds.0.bottom":800}},{"id":"actionBounds#inverted-x","expect":1,"set":{"receipts.actionBounds.0.left":720,"receipts.actionBounds.0.right":560}},{"id":"actionBounds#inverted-y","expect":1,"set":{"receipts.actionBounds.0.top":676,"receipts.actionBounds.0.bottom":620}},{"id":"actionBounds#unreached","expect":1,"set":{"receipts.actionBounds.0.reached":false}},{"id":"actionBounds#wrong-control","expect":1,"set":{"receipts.actionBounds.0.control":"dismiss","receipts.actionBounds.2.control":"select"}},{"id":"actionBounds#wrong-input","expect":1,"set":{"receipts.actionBounds.0.input":"pad","receipts.actionBounds.1.input":"keyboard"}},{"id":"actionBounds#wrong-viewport","expect":1,"set":{"receipts.actionBounds.0.viewport":"desktop-1920","receipts.actionBounds.4.viewport":"desktop-1280"}},{"id":"operability:1#neg-reachable","expect":"U","set":{"metrics.focus.navReachableActions":-1}},{"id":"operability:1#reachable-gt-total","expect":"U","set":{"metrics.focus.navReachableActions":3}}]},"operability:2":{"kind":"computed","why":"every touch target meets the agreed size and edge-to-edge spacing in the profile","conds":[["min(touch.targetPx)",">=","P.minTouchTarget","d"],["touch.minSpacing",">=","P.minTouchSpacing","d"],["min(touch.targetPx)",">",0,"u"],["P.minTouchSpacing",">=",0,"u"],["P.sizeUnit","in","[\"dp\",\"pt\",\"px\"]","u"]],"neg":[{"metrics.touch.targetPx":[48,30,44]},{"metrics.touch.minSpacing":4}],"cases":[{"id":"operability:2#zero-target","expect":"U","set":{"metrics.touch.targetPx":[48,0,44]}},{"id":"operability:2#neg-spacing-budget","expect":"U","set":{"profile.minTouchSpacing":-1}},{"id":"operability:2#bad-sizeUnit","expect":"U","set":{"profile.sizeUnit":"cm"}}]},"responsive-behaviour:1":{"kind":"computed","why":"no rendered font size (em box) falls below the profile floor on large or small layouts","conds":[["text.minSizeLargeViewport",">=","P.minTextSize","h"],["text.minSizeSmallViewport",">=","P.minTextSize","d"],["text.minSizeLargeViewport",">",0,"u"],["text.minSizeSmallViewport",">",0,"u"],["P.sizeUnit","in","[\"dp\",\"pt\",\"px\"]","u"]],"neg":[{"metrics.text.minSizeLargeViewport":10},{"metrics.text.minSizeSmallViewport":10}],"cases":[{"id":"responsive-behaviour:1#zero-large-text","expect":"U","set":{"metrics.text.minSizeLargeViewport":0}},{"id":"responsive-behaviour:1#zero-small-text","expect":"U","set":{"metrics.text.minSizeSmallViewport":0}},{"id":"responsive-behaviour:1#bad-sizeUnit","expect":"U","set":{"profile.sizeUnit":"cm"}}]},"responsive-behaviour:2":{"kind":"computed","why":"no clipped or obscured essential action in any supported orientation or aspect ratio","conds":[["orientation.clippedEssential","==",0,"zero"],["orientation.obscuredEssential","==",0,"d"],["orientation.clippedEssential",">=",0,"u"],["orientation.obscuredEssential",">=",0,"u"]],"neg":[{"metrics.orientation.clippedEssential":1},{"metrics.orientation.obscuredEssential":1}],"cases":[{"id":"responsive-behaviour:2#neg-clipped","expect":"U","set":{"metrics.orientation.clippedEssential":-1}},{"id":"responsive-behaviour:2#neg-obscured","expect":"U","set":{"metrics.orientation.obscuredEssential":-1}}]},"measured-ui-cost:1":{"kind":"computed","why":"UI p95 frame time stays within the profile allocation across at least profile.minUiFrames frames","conds":[["p95(uiCost.uiMs)","<=","P.uiBudgetMs","d"],["min(uiCost.uiMs)",">=",0,"u"],["len(uiCost.uiMs)",">=","P.minUiFrames","u"],["P.minUiFrames",">=",1,"u"]],"neg":[{"metrics.uiCost.uiMs":[1.5,1.6,1.7,1.8,1.9,2,2,2.1,2.1,2.2,2.2,2.3,2.3,2.4,2.5,2.6,2.8,3,3.1,3.3]}],"cases":[{"id":"measured-ui-cost:1#neg-uiMs","expect":"U","set":{"metrics.uiCost.uiMs":[-0.5,0.8,1.1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}},{"id":"measured-ui-cost:1#too-few-frames","expect":"U","set":{"metrics.uiCost.uiMs":[0.6,0.8,1.1,1.3,1.5]}},{"id":"measured-ui-cost:1#zero-min-frames","expect":"U","set":{"profile.minUiFrames":0}}]},"measured-ui-cost:2":{"kind":"computed","why":"layouts survive pseudo-localized text expansion","conds":[["expansion.factorTested",">=","P.pseudoLocExpansion","d"],["expansion.overflowingLayouts","==",0,"zero"],["expansion.factorTested",">",0,"u"],["expansion.overflowingLayouts",">=",0,"u"]],"neg":[{"metrics.expansion.factorTested":1.1},{"metrics.expansion.overflowingLayouts":3}],"cases":[{"id":"measured-ui-cost:2#zero-factor","expect":"U","set":{"metrics.expansion.factorTested":0}},{"id":"measured-ui-cost:2#neg-overflow","expect":"U","set":{"metrics.expansion.overflowingLayouts":-1}}]}},"checks":{"hud-chrome-coverage":{"areas":["hud-clarity"],"why":"HUD coverage stays within the approved viewport budget","conds":[["hudChrome.screenCoverPctMaxDuringPlay","<=","P.maxHudCoverPct","d"],["hudChrome.screenCoverPctMaxDuringPlay",">=",0,"u"],["hudChrome.screenCoverPctMaxDuringPlay","<=",100,"u"]],"neg":[{"metrics.hudChrome.screenCoverPctMaxDuringPlay":31}]},"hud-hierarchy":{"areas":["hud-clarity"],"why":"timed glance test confirms players spot the primary HUD items first","conds":[["hierarchy.glancePassRate",">=","P.minGlancePassRate","d"],["hierarchy.glancePassRate",">=",0,"u"],["hierarchy.glancePassRate","<=",1,"u"]],"neg":[{"metrics.hierarchy.glancePassRate":0.55}]},"optional-retry":{"kind":"computed","areas":["navigation"],"why":"For projects with a retry action, compare a no-input capture and one explicit retry gesture.","conds":[["retryInput.withoutGesture","==",0,"h"],["retryInput.afterGesture","==",1,"h"],["retryInput.withoutGesture",">=",0,"u"],["retryInput.afterGesture",">=",0,"u"]],"neg":[{"metrics.retryInput.withoutGesture":1},{"metrics.retryInput.afterGesture":2}]},"secondary-palette-cvd":{"areas":["hud-accessibility"],"why":"For projects with a second or alternate HUD palette, verify Machado CVD minimum deltaE on cvd.paletteB","conds":[["cvdMinDeltaE(cvd.paletteB)",">=","P.minCvdDeltaE","d"]],"neg":[{"metrics.cvd.paletteB":["#cc6666","#669966","#3949ab"]}]}}};
 cli(LENS, import.meta.url);
+```
+
+## fixtures/good-pack.json (synthetic)
+
+```json
+{
+ "packId": "example-09-pack",
+ "status": "VALID",
+ "gitSha": "example-git-sha",
+ "liveSha": "example-live-sha",
+ "synthetic": true,
+ "note": "Synthetic worked example for engine tests and onboarding. Models a cross-platform game with keyboard and gamepad on desktop (1280x720 and 1920x1080) and touch on phone. Text, orientation and expansion record measuredCases: 16 across all 4 states x 4 viewports. Not a measurement of any game; replace every value with data from your own evidence pack.",
+ "profile": {
+  "viewports": [
+   "desktop-1280",
+   "desktop-1920",
+   "phone-portrait",
+   "phone-landscape"
+  ],
+  "states": [
+   "busiest-moment",
+   "fail-state",
+   "inventory",
+   "results"
+  ],
+  "sizeUnit": "dp",
+  "referenceHeightPx": 720,
+  "minContrast": 4.5,
+  "minCvdDeltaE": 12,
+  "minTouchTarget": 44,
+  "minTouchSpacing": 8,
+  "minTextSize": 14,
+  "uiBudgetMs": 2,
+  "minUiFrames": 20,
+  "pseudoLocExpansion": 1.4,
+  "maxHudCoverPct": 20,
+  "minGlancePassRate": 0.85,
+  "cases": {
+   "elementContrast": [
+    {
+     "id": "text-0",
+     "element": "text",
+     "state": "busiest-moment",
+     "minimum": 4.5
+    },
+    {
+     "id": "text-1",
+     "element": "text",
+     "state": "fail-state",
+     "minimum": 4.5
+    },
+    {
+     "id": "text-2",
+     "element": "text",
+     "state": "inventory",
+     "minimum": 4.5
+    },
+    {
+     "id": "text-3",
+     "element": "text",
+     "state": "results",
+     "minimum": 4.5
+    },
+    {
+     "id": "graphic-0",
+     "element": "graphic",
+     "state": "busiest-moment",
+     "minimum": 3
+    },
+    {
+     "id": "graphic-1",
+     "element": "graphic",
+     "state": "fail-state",
+     "minimum": 3
+    },
+    {
+     "id": "graphic-2",
+     "element": "graphic",
+     "state": "inventory",
+     "minimum": 3
+    },
+    {
+     "id": "graphic-3",
+     "element": "graphic",
+     "state": "results",
+     "minimum": 3
+    },
+    {
+     "id": "focus-0",
+     "element": "focus",
+     "state": "busiest-moment",
+     "minimum": 3
+    },
+    {
+     "id": "focus-1",
+     "element": "focus",
+     "state": "fail-state",
+     "minimum": 3
+    },
+    {
+     "id": "focus-2",
+     "element": "focus",
+     "state": "inventory",
+     "minimum": 3
+    },
+    {
+     "id": "focus-3",
+     "element": "focus",
+     "state": "results",
+     "minimum": 3
+    }
+   ],
+   "actionBounds": [
+    {
+     "id": "keyboard-select-desktop-1280",
+     "control": "select",
+     "input": "keyboard",
+     "viewport": "desktop-1280"
+    },
+    {
+     "id": "pad-select-desktop-1280",
+     "control": "select",
+     "input": "pad",
+     "viewport": "desktop-1280"
+    },
+    {
+     "id": "keyboard-dismiss-desktop-1280",
+     "control": "dismiss",
+     "input": "keyboard",
+     "viewport": "desktop-1280"
+    },
+    {
+     "id": "pad-dismiss-desktop-1280",
+     "control": "dismiss",
+     "input": "pad",
+     "viewport": "desktop-1280"
+    },
+    {
+     "id": "keyboard-select-desktop-1920",
+     "control": "select",
+     "input": "keyboard",
+     "viewport": "desktop-1920"
+    },
+    {
+     "id": "pad-select-desktop-1920",
+     "control": "select",
+     "input": "pad",
+     "viewport": "desktop-1920"
+    },
+    {
+     "id": "keyboard-dismiss-desktop-1920",
+     "control": "dismiss",
+     "input": "keyboard",
+     "viewport": "desktop-1920"
+    },
+    {
+     "id": "pad-dismiss-desktop-1920",
+     "control": "dismiss",
+     "input": "pad",
+     "viewport": "desktop-1920"
+    }
+   ]
+  },
+  "contrastElements": [
+   "text",
+   "graphic",
+   "focus"
+  ],
+  "hudControls": [
+   "select",
+   "dismiss"
+  ],
+  "navInputs": [
+   "keyboard",
+   "pad"
+  ],
+  "navViewports": [
+   "desktop-1280",
+   "desktop-1920"
+  ]
+ },
+ "artifacts": [
+  {
+   "id": "art-priority",
+   "kind": "capture",
+   "path": "captures/priority.json",
+   "sha256": null
+  },
+  {
+   "id": "art-strings",
+   "kind": "static",
+   "path": "static/strings.json",
+   "sha256": null
+  },
+  {
+   "id": "art-contrast",
+   "kind": "capture",
+   "path": "captures/contrast.json",
+   "sha256": null
+  },
+  {
+   "id": "art-cvd",
+   "kind": "capture",
+   "path": "captures/cvd.json",
+   "sha256": null
+  },
+  {
+   "id": "art-focus",
+   "kind": "capture",
+   "path": "captures/focus.json",
+   "sha256": null
+  },
+  {
+   "id": "art-touch",
+   "kind": "capture",
+   "path": "captures/touch.json",
+   "sha256": null
+  },
+  {
+   "id": "art-text",
+   "kind": "capture",
+   "path": "captures/text.json",
+   "sha256": null
+  },
+  {
+   "id": "art-orientation",
+   "kind": "capture",
+   "path": "captures/orientation.json",
+   "sha256": null
+  },
+  {
+   "id": "art-uiCost",
+   "kind": "trace",
+   "path": "traces/uiCost.json",
+   "sha256": null
+  },
+  {
+   "id": "art-expansion",
+   "kind": "capture",
+   "path": "captures/expansion.json",
+   "sha256": null
+  },
+  {
+   "id": "art-hudChrome",
+   "kind": "capture",
+   "path": "captures/hudChrome.json",
+   "sha256": null
+  },
+  {
+   "id": "art-hierarchy",
+   "kind": "capture",
+   "path": "captures/hierarchy.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-elementContrast-text-0",
+   "kind": "capture",
+   "path": "receipts/elementContrast/text-0.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-elementContrast-text-1",
+   "kind": "capture",
+   "path": "receipts/elementContrast/text-1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-elementContrast-text-2",
+   "kind": "capture",
+   "path": "receipts/elementContrast/text-2.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-elementContrast-text-3",
+   "kind": "capture",
+   "path": "receipts/elementContrast/text-3.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-elementContrast-graphic-0",
+   "kind": "capture",
+   "path": "receipts/elementContrast/graphic-0.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-elementContrast-graphic-1",
+   "kind": "capture",
+   "path": "receipts/elementContrast/graphic-1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-elementContrast-graphic-2",
+   "kind": "capture",
+   "path": "receipts/elementContrast/graphic-2.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-elementContrast-graphic-3",
+   "kind": "capture",
+   "path": "receipts/elementContrast/graphic-3.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-elementContrast-focus-0",
+   "kind": "capture",
+   "path": "receipts/elementContrast/focus-0.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-elementContrast-focus-1",
+   "kind": "capture",
+   "path": "receipts/elementContrast/focus-1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-elementContrast-focus-2",
+   "kind": "capture",
+   "path": "receipts/elementContrast/focus-2.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-elementContrast-focus-3",
+   "kind": "capture",
+   "path": "receipts/elementContrast/focus-3.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-actionBounds-keyboard-select-desktop-1280",
+   "kind": "capture",
+   "path": "receipts/actionBounds/keyboard-select-desktop-1280.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-actionBounds-pad-select-desktop-1280",
+   "kind": "capture",
+   "path": "receipts/actionBounds/pad-select-desktop-1280.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-actionBounds-keyboard-dismiss-desktop-1280",
+   "kind": "capture",
+   "path": "receipts/actionBounds/keyboard-dismiss-desktop-1280.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-actionBounds-pad-dismiss-desktop-1280",
+   "kind": "capture",
+   "path": "receipts/actionBounds/pad-dismiss-desktop-1280.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-actionBounds-keyboard-select-desktop-1920",
+   "kind": "capture",
+   "path": "receipts/actionBounds/keyboard-select-desktop-1920.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-actionBounds-pad-select-desktop-1920",
+   "kind": "capture",
+   "path": "receipts/actionBounds/pad-select-desktop-1920.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-actionBounds-keyboard-dismiss-desktop-1920",
+   "kind": "capture",
+   "path": "receipts/actionBounds/keyboard-dismiss-desktop-1920.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-actionBounds-pad-dismiss-desktop-1920",
+   "kind": "capture",
+   "path": "receipts/actionBounds/pad-dismiss-desktop-1920.json",
+   "sha256": null
+  }
+ ],
+ "metrics": {
+  "priority": {
+   "artifact": "art-priority",
+   "statesCaptured": [
+    "busiest-moment",
+    "fail-state",
+    "inventory",
+    "results"
+   ],
+   "viewports": [
+    "desktop-1280",
+    "desktop-1920",
+    "phone-portrait",
+    "phone-landscape"
+   ],
+   "essentialMissing": 0
+  },
+  "strings": {
+   "artifact": "art-strings",
+   "inventoryComplete": true,
+   "hardcodedStrings": 0,
+   "measuredCases": 4
+  },
+  "contrast": {
+   "artifact": "art-contrast",
+   "source": "pack-screenshots",
+   "pairs": [
+    [
+     "#ffffff",
+     "#1b2330"
+    ],
+    [
+     "#ffe3e3",
+     "#2b1d22"
+    ],
+    [
+     "#f4f1e8",
+     "#20262e"
+    ],
+    [
+     "#e8f1ff",
+     "#2a3b52"
+    ]
+   ]
+  },
+  "cvd": {
+   "artifact": "art-cvd",
+   "paletteA": [
+    "#9e9e9e",
+    "#2e7d32",
+    "#1565c0",
+    "#6a1b9a",
+    "#ff8f00"
+   ],
+   "paletteB": [
+    "#bdbdbd",
+    "#00897b",
+    "#3949ab",
+    "#d81b60",
+    "#fdd835"
+   ],
+   "infoSurvivesGreyscale": true
+  },
+  "focus": {
+   "artifact": "art-focus",
+   "focusVisible": true,
+   "focusReturnsAfterDialog": true,
+   "navReachableActions": 2,
+   "hudActions": 2
+  },
+  "touch": {
+   "artifact": "art-touch",
+   "targetPx": [
+    48,
+    52,
+    44,
+    60,
+    46
+   ],
+   "minSpacing": 10
+  },
+  "text": {
+   "artifact": "art-text",
+   "minSizeLargeViewport": 14,
+   "minSizeSmallViewport": 14.5,
+   "measuredCases": 16
+  },
+  "orientation": {
+   "artifact": "art-orientation",
+   "clippedEssential": 0,
+   "obscuredEssential": 0,
+   "measuredCases": 16
+  },
+  "uiCost": {
+   "artifact": "art-uiCost",
+   "uiMs": [
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    1.0,
+    1.0,
+    1.1,
+    1.1,
+    1.2,
+    1.2,
+    1.2,
+    1.3,
+    1.3,
+    1.3,
+    1.4,
+    1.4,
+    1.4,
+    1.5,
+    1.6,
+    1.8
+   ]
+  },
+  "expansion": {
+   "artifact": "art-expansion",
+   "factorTested": 1.4,
+   "overflowingLayouts": 0,
+   "measuredCases": 16
+  },
+  "hudChrome": {
+   "artifact": "art-hudChrome",
+   "screenCoverPctMaxDuringPlay": 14,
+   "measuredCases": 4
+  },
+  "hierarchy": {
+   "artifact": "art-hierarchy",
+   "glancePassRate": 0.92,
+   "measuredCases": 12
+  },
+  "retryInput": {
+   "artifact": "art-focus",
+   "runs": 2,
+   "withoutGesture": 0,
+   "afterGesture": 1
+  }
+ },
+ "receipts": {
+  "elementContrast": [
+   {
+    "id": "text-0",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-elementContrast-text-0",
+    "element": "text",
+    "state": "busiest-moment",
+    "foreground": "#ffffff",
+    "background": "#1b2330"
+   },
+   {
+    "id": "text-1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-elementContrast-text-1",
+    "element": "text",
+    "state": "fail-state",
+    "foreground": "#ffe3e3",
+    "background": "#2b1d22"
+   },
+   {
+    "id": "text-2",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-elementContrast-text-2",
+    "element": "text",
+    "state": "inventory",
+    "foreground": "#f4f1e8",
+    "background": "#20262e"
+   },
+   {
+    "id": "text-3",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-elementContrast-text-3",
+    "element": "text",
+    "state": "results",
+    "foreground": "#e8f1ff",
+    "background": "#2a3b52"
+   },
+   {
+    "id": "graphic-0",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-elementContrast-graphic-0",
+    "element": "graphic",
+    "state": "busiest-moment",
+    "foreground": "#ffd84d",
+    "background": "#1b2330"
+   },
+   {
+    "id": "graphic-1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-elementContrast-graphic-1",
+    "element": "graphic",
+    "state": "fail-state",
+    "foreground": "#ff8a7a",
+    "background": "#2b1d22"
+   },
+   {
+    "id": "graphic-2",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-elementContrast-graphic-2",
+    "element": "graphic",
+    "state": "inventory",
+    "foreground": "#8fd3a8",
+    "background": "#20262e"
+   },
+   {
+    "id": "graphic-3",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-elementContrast-graphic-3",
+    "element": "graphic",
+    "state": "results",
+    "foreground": "#ffd84d",
+    "background": "#2a3b52"
+   },
+   {
+    "id": "focus-0",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-elementContrast-focus-0",
+    "element": "focus",
+    "state": "busiest-moment",
+    "foreground": "#7fd4ff",
+    "background": "#1b2330"
+   },
+   {
+    "id": "focus-1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-elementContrast-focus-1",
+    "element": "focus",
+    "state": "fail-state",
+    "foreground": "#7fd4ff",
+    "background": "#2b1d22"
+   },
+   {
+    "id": "focus-2",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-elementContrast-focus-2",
+    "element": "focus",
+    "state": "inventory",
+    "foreground": "#7fd4ff",
+    "background": "#20262e"
+   },
+   {
+    "id": "focus-3",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-elementContrast-focus-3",
+    "element": "focus",
+    "state": "results",
+    "foreground": "#9fe0ff",
+    "background": "#2a3b52"
+   }
+  ],
+  "actionBounds": [
+   {
+    "id": "keyboard-select-desktop-1280",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-actionBounds-keyboard-select-desktop-1280",
+    "control": "select",
+    "input": "keyboard",
+    "viewport": "desktop-1280",
+    "left": 560,
+    "top": 620,
+    "right": 720,
+    "bottom": 676,
+    "viewportWidth": 1280,
+    "viewportHeight": 720,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "pad-select-desktop-1280",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-actionBounds-pad-select-desktop-1280",
+    "control": "select",
+    "input": "pad",
+    "viewport": "desktop-1280",
+    "left": 560,
+    "top": 620,
+    "right": 720,
+    "bottom": 676,
+    "viewportWidth": 1280,
+    "viewportHeight": 720,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "keyboard-dismiss-desktop-1280",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-actionBounds-keyboard-dismiss-desktop-1280",
+    "control": "dismiss",
+    "input": "keyboard",
+    "viewport": "desktop-1280",
+    "left": 1200,
+    "top": 16,
+    "right": 1256,
+    "bottom": 72,
+    "viewportWidth": 1280,
+    "viewportHeight": 720,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "pad-dismiss-desktop-1280",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-actionBounds-pad-dismiss-desktop-1280",
+    "control": "dismiss",
+    "input": "pad",
+    "viewport": "desktop-1280",
+    "left": 1200,
+    "top": 16,
+    "right": 1256,
+    "bottom": 72,
+    "viewportWidth": 1280,
+    "viewportHeight": 720,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "keyboard-select-desktop-1920",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-actionBounds-keyboard-select-desktop-1920",
+    "control": "select",
+    "input": "keyboard",
+    "viewport": "desktop-1920",
+    "left": 840,
+    "top": 930,
+    "right": 1080,
+    "bottom": 1014,
+    "viewportWidth": 1920,
+    "viewportHeight": 1080,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "pad-select-desktop-1920",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-actionBounds-pad-select-desktop-1920",
+    "control": "select",
+    "input": "pad",
+    "viewport": "desktop-1920",
+    "left": 840,
+    "top": 930,
+    "right": 1080,
+    "bottom": 1014,
+    "viewportWidth": 1920,
+    "viewportHeight": 1080,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "keyboard-dismiss-desktop-1920",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-actionBounds-keyboard-dismiss-desktop-1920",
+    "control": "dismiss",
+    "input": "keyboard",
+    "viewport": "desktop-1920",
+    "left": 1800,
+    "top": 24,
+    "right": 1884,
+    "bottom": 108,
+    "viewportWidth": 1920,
+    "viewportHeight": 1080,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "pad-dismiss-desktop-1920",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-actionBounds-pad-dismiss-desktop-1920",
+    "control": "dismiss",
+    "input": "pad",
+    "viewport": "desktop-1920",
+    "left": 1800,
+    "top": 24,
+    "right": 1884,
+    "bottom": 108,
+    "viewportWidth": 1920,
+    "viewportHeight": 1080,
+    "reached": true,
+    "focusReturned": true
+   }
+  ]
+ }
+}
 ```
 
 ## engine/team-memory.mjs
@@ -906,7 +991,9 @@ export function append(root, record, { writes }) {
 }
 
 // ---------- CLI ----------
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Compare real paths, so the helper runs from a folder reached through a symlink (macOS /tmp, a linked checkout).
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
   const [cmd, ...rest] = process.argv.slice(2);
   const flag = (k) => (rest.includes(k) ? rest[rest.indexOf(k) + 1] : undefined);
   try {
@@ -938,1000 +1025,84 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 }
 ```
 
-## fixtures/good-pack.json (synthetic)
+## engine/write-pack.mjs
 
-```json
-{
- "packId": "example-09-pack",
- "status": "VALID",
- "gitSha": "example-git-sha",
- "liveSha": "example-live-sha",
- "synthetic": true,
- "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
- "profile": {
-  "viewports": [
-   "desktop-1280",
-   "phone-portrait",
-   "phone-landscape"
-  ],
-  "states": [
-   "busiest-moment",
-   "fail-state",
-   "inventory",
-   "results"
-  ],
-  "minContrast": 4.5,
-  "minCvdDeltaE": 12,
-  "minTouchTargetPx": 44,
-  "minTextPx": 12,
-  "uiBudgetMs": 2,
-  "pseudoLocExpansion": 1.4,
-  "maxHudCoverPct": 20,
-  "cases": {
-   "elementContrast": [
-    {
-     "id": "text-0",
-     "element": "text",
-     "state": "busiest-moment",
-     "minimum": 4.5
-    },
-    {
-     "id": "text-1",
-     "element": "text",
-     "state": "fail-state",
-     "minimum": 4.5
-    },
-    {
-     "id": "text-2",
-     "element": "text",
-     "state": "inventory",
-     "minimum": 4.5
-    },
-    {
-     "id": "text-3",
-     "element": "text",
-     "state": "results",
-     "minimum": 4.5
-    },
-    {
-     "id": "graphic-0",
-     "element": "graphic",
-     "state": "busiest-moment",
-     "minimum": 3
-    },
-    {
-     "id": "graphic-1",
-     "element": "graphic",
-     "state": "fail-state",
-     "minimum": 3
-    },
-    {
-     "id": "graphic-2",
-     "element": "graphic",
-     "state": "inventory",
-     "minimum": 3
-    },
-    {
-     "id": "graphic-3",
-     "element": "graphic",
-     "state": "results",
-     "minimum": 3
-    },
-    {
-     "id": "focus-0",
-     "element": "focus",
-     "state": "busiest-moment",
-     "minimum": 3
-    },
-    {
-     "id": "focus-1",
-     "element": "focus",
-     "state": "fail-state",
-     "minimum": 3
-    },
-    {
-     "id": "focus-2",
-     "element": "focus",
-     "state": "inventory",
-     "minimum": 3
-    },
-    {
-     "id": "focus-3",
-     "element": "focus",
-     "state": "results",
-     "minimum": 3
-    }
-   ],
-   "actionBounds": [
-    {
-     "id": "keyboard-select-desktop-1280",
-     "control": "select",
-     "input": "keyboard",
-     "viewport": "desktop-1280"
-    },
-    {
-     "id": "keyboard-select-phone-portrait",
-     "control": "select",
-     "input": "keyboard",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "keyboard-select-phone-landscape",
-     "control": "select",
-     "input": "keyboard",
-     "viewport": "phone-landscape"
-    },
-    {
-     "id": "pad-select-desktop-1280",
-     "control": "select",
-     "input": "pad",
-     "viewport": "desktop-1280"
-    },
-    {
-     "id": "pad-select-phone-portrait",
-     "control": "select",
-     "input": "pad",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "pad-select-phone-landscape",
-     "control": "select",
-     "input": "pad",
-     "viewport": "phone-landscape"
-    },
-    {
-     "id": "touch-select-desktop-1280",
-     "control": "select",
-     "input": "touch",
-     "viewport": "desktop-1280"
-    },
-    {
-     "id": "touch-select-phone-portrait",
-     "control": "select",
-     "input": "touch",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "touch-select-phone-landscape",
-     "control": "select",
-     "input": "touch",
-     "viewport": "phone-landscape"
-    },
-    {
-     "id": "keyboard-dismiss-desktop-1280",
-     "control": "dismiss",
-     "input": "keyboard",
-     "viewport": "desktop-1280"
-    },
-    {
-     "id": "keyboard-dismiss-phone-portrait",
-     "control": "dismiss",
-     "input": "keyboard",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "keyboard-dismiss-phone-landscape",
-     "control": "dismiss",
-     "input": "keyboard",
-     "viewport": "phone-landscape"
-    },
-    {
-     "id": "pad-dismiss-desktop-1280",
-     "control": "dismiss",
-     "input": "pad",
-     "viewport": "desktop-1280"
-    },
-    {
-     "id": "pad-dismiss-phone-portrait",
-     "control": "dismiss",
-     "input": "pad",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "pad-dismiss-phone-landscape",
-     "control": "dismiss",
-     "input": "pad",
-     "viewport": "phone-landscape"
-    },
-    {
-     "id": "touch-dismiss-desktop-1280",
-     "control": "dismiss",
-     "input": "touch",
-     "viewport": "desktop-1280"
-    },
-    {
-     "id": "touch-dismiss-phone-portrait",
-     "control": "dismiss",
-     "input": "touch",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "touch-dismiss-phone-landscape",
-     "control": "dismiss",
-     "input": "touch",
-     "viewport": "phone-landscape"
-    }
-   ]
-  },
-  "contrastElements": [
-   "text",
-   "graphic",
-   "focus"
-  ],
-  "hudControls": [
-   "select",
-   "dismiss"
-  ],
-  "hudInputs": [
-   "keyboard",
-   "pad",
-   "touch"
-  ]
- },
- "artifacts": [
-  {
-   "id": "art-priority",
-   "kind": "capture",
-   "path": "captures/priority.json",
-   "sha256": null
-  },
-  {
-   "id": "art-strings",
-   "kind": "static",
-   "path": "static/strings.json",
-   "sha256": null
-  },
-  {
-   "id": "art-contrast",
-   "kind": "capture",
-   "path": "captures/contrast.json",
-   "sha256": null
-  },
-  {
-   "id": "art-cvd",
-   "kind": "capture",
-   "path": "captures/cvd.json",
-   "sha256": null
-  },
-  {
-   "id": "art-focus",
-   "kind": "capture",
-   "path": "captures/focus.json",
-   "sha256": null
-  },
-  {
-   "id": "art-touch",
-   "kind": "capture",
-   "path": "captures/touch.json",
-   "sha256": null
-  },
-  {
-   "id": "art-text",
-   "kind": "capture",
-   "path": "captures/text.json",
-   "sha256": null
-  },
-  {
-   "id": "art-orientation",
-   "kind": "capture",
-   "path": "captures/orientation.json",
-   "sha256": null
-  },
-  {
-   "id": "art-uiCost",
-   "kind": "trace",
-   "path": "traces/uiCost.json",
-   "sha256": null
-  },
-  {
-   "id": "art-expansion",
-   "kind": "capture",
-   "path": "captures/expansion.json",
-   "sha256": null
-  },
-  {
-   "id": "art-hudChrome",
-   "kind": "capture",
-   "path": "captures/hudChrome.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-elementContrast-text-0",
-   "kind": "capture",
-   "path": "receipts/elementContrast/text-0.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-elementContrast-text-1",
-   "kind": "capture",
-   "path": "receipts/elementContrast/text-1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-elementContrast-text-2",
-   "kind": "capture",
-   "path": "receipts/elementContrast/text-2.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-elementContrast-text-3",
-   "kind": "capture",
-   "path": "receipts/elementContrast/text-3.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-elementContrast-graphic-0",
-   "kind": "capture",
-   "path": "receipts/elementContrast/graphic-0.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-elementContrast-graphic-1",
-   "kind": "capture",
-   "path": "receipts/elementContrast/graphic-1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-elementContrast-graphic-2",
-   "kind": "capture",
-   "path": "receipts/elementContrast/graphic-2.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-elementContrast-graphic-3",
-   "kind": "capture",
-   "path": "receipts/elementContrast/graphic-3.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-elementContrast-focus-0",
-   "kind": "capture",
-   "path": "receipts/elementContrast/focus-0.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-elementContrast-focus-1",
-   "kind": "capture",
-   "path": "receipts/elementContrast/focus-1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-elementContrast-focus-2",
-   "kind": "capture",
-   "path": "receipts/elementContrast/focus-2.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-elementContrast-focus-3",
-   "kind": "capture",
-   "path": "receipts/elementContrast/focus-3.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-keyboard-select-desktop-1280",
-   "kind": "capture",
-   "path": "receipts/actionBounds/keyboard-select-desktop-1280.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-keyboard-select-phone-portrait",
-   "kind": "capture",
-   "path": "receipts/actionBounds/keyboard-select-phone-portrait.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-keyboard-select-phone-landscape",
-   "kind": "capture",
-   "path": "receipts/actionBounds/keyboard-select-phone-landscape.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-pad-select-desktop-1280",
-   "kind": "capture",
-   "path": "receipts/actionBounds/pad-select-desktop-1280.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-pad-select-phone-portrait",
-   "kind": "capture",
-   "path": "receipts/actionBounds/pad-select-phone-portrait.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-pad-select-phone-landscape",
-   "kind": "capture",
-   "path": "receipts/actionBounds/pad-select-phone-landscape.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-touch-select-desktop-1280",
-   "kind": "capture",
-   "path": "receipts/actionBounds/touch-select-desktop-1280.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-touch-select-phone-portrait",
-   "kind": "capture",
-   "path": "receipts/actionBounds/touch-select-phone-portrait.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-touch-select-phone-landscape",
-   "kind": "capture",
-   "path": "receipts/actionBounds/touch-select-phone-landscape.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-keyboard-dismiss-desktop-1280",
-   "kind": "capture",
-   "path": "receipts/actionBounds/keyboard-dismiss-desktop-1280.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-keyboard-dismiss-phone-portrait",
-   "kind": "capture",
-   "path": "receipts/actionBounds/keyboard-dismiss-phone-portrait.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-keyboard-dismiss-phone-landscape",
-   "kind": "capture",
-   "path": "receipts/actionBounds/keyboard-dismiss-phone-landscape.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-pad-dismiss-desktop-1280",
-   "kind": "capture",
-   "path": "receipts/actionBounds/pad-dismiss-desktop-1280.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-pad-dismiss-phone-portrait",
-   "kind": "capture",
-   "path": "receipts/actionBounds/pad-dismiss-phone-portrait.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-pad-dismiss-phone-landscape",
-   "kind": "capture",
-   "path": "receipts/actionBounds/pad-dismiss-phone-landscape.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-touch-dismiss-desktop-1280",
-   "kind": "capture",
-   "path": "receipts/actionBounds/touch-dismiss-desktop-1280.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-touch-dismiss-phone-portrait",
-   "kind": "capture",
-   "path": "receipts/actionBounds/touch-dismiss-phone-portrait.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-touch-dismiss-phone-landscape",
-   "kind": "capture",
-   "path": "receipts/actionBounds/touch-dismiss-phone-landscape.json",
-   "sha256": null
+```js
+// Write a local evidence pack with artifact files and a game-evidence-v1 producer receipt.
+// Created by @meta_alchemist (https://x.com/meta_alchemist). Node 18+, no dependencies.
+// The receipt shape matches shared/lens-kit/lens-kit.mjs verifyLive().
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+
+export function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((k) => [k, canonical(value[k])]));
+  return value;
+}
+
+export function digest(value) {
+  return crypto.createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
+}
+
+export function hashFile(file) {
+  const hash = crypto.createHash("sha256");
+  const fd = fs.openSync(file, "r");
+  const buffer = Buffer.alloc(65536);
+  try {
+    let length;
+    while ((length = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, length));
+    return hash.digest("hex");
+  } finally {
+    fs.closeSync(fd);
   }
- ],
- "metrics": {
-  "priority": {
-   "artifact": "art-priority",
-   "statesCaptured": [
-    "busiest-moment",
-    "fail-state",
-    "inventory",
-    "results"
-   ],
-   "viewports": [
-    "desktop-1280",
-    "phone-portrait",
-    "phone-landscape"
-   ],
-   "essentialMissing": 0
-  },
-  "strings": {
-   "artifact": "art-strings",
-   "inventoryComplete": true,
-   "hardcodedStrings": 0,
-   "measuredCases": 1
-  },
-  "contrast": {
-   "artifact": "art-contrast",
-   "source": "pack-screenshots",
-   "pairs": [
-    [
-     "#ffffff",
-     "#1b2330"
-    ],
-    [
-     "#ffd84d",
-     "#20262e"
-    ],
-    [
-     "#e8f1ff",
-     "#2a3b52"
-    ]
-   ]
-  },
-  "cvd": {
-   "artifact": "art-cvd",
-   "paletteA": [
-    "#9e9e9e",
-    "#2e7d32",
-    "#1565c0",
-    "#6a1b9a",
-    "#ff8f00"
-   ],
-   "paletteB": [
-    "#bdbdbd",
-    "#00897b",
-    "#3949ab",
-    "#d81b60",
-    "#fdd835"
-   ],
-   "infoSurvivesGreyscale": true
-  },
-  "focus": {
-   "artifact": "art-focus",
-   "focusVisible": true,
-   "focusReturnsAfterDialog": true,
-   "navReachableActions": 2,
-   "hudActions": 2
-  },
-  "touch": {
-   "artifact": "art-touch",
-   "targetPx": [
-    48,
-    52,
-    44,
-    60,
-    46
-   ]
-  },
-  "text": {
-   "artifact": "art-text",
-   "minPxLargeViewport": 12,
-   "minPxSmallViewport": 12.5,
-   "measuredCases": 1
-  },
-  "orientation": {
-   "artifact": "art-orientation",
-   "clippedEssential": 0,
-   "obscuredEssential": 0,
-   "measuredCases": 1
-  },
-  "uiCost": {
-   "artifact": "art-uiCost",
-   "uiMs": [
-    0.6,
-    0.8,
-    1.1,
-    1.3,
-    1.5
-   ]
-  },
-  "expansion": {
-   "artifact": "art-expansion",
-   "factorTested": 1.4,
-   "overflowingLayouts": 0,
-   "measuredCases": 1
-  },
-  "hudChrome": {
-   "artifact": "art-hudChrome",
-   "screenCoverPctMaxDuringPlay": 14,
-   "measuredCases": 1
-  },
-  "retryInput": {
-   "artifact": "art-focus",
-   "runs": 2,
-   "withoutGesture": 0,
-   "afterGesture": 1
+}
+
+function writeArtifactFile(directory, artifact) {
+  const rel = artifact.path || `artifacts/${artifact.id}.json`;
+  if (path.isAbsolute(rel) || rel.split(/[\\/]/).includes("..")) throw new Error("artifact path must be relative and stay inside the pack folder");
+  const dest = path.join(directory, rel);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  if (artifact.body !== undefined) {
+    const body = artifact.body;
+    fs.writeFileSync(dest, Buffer.isBuffer(body) ? body : typeof body === "string" ? body : JSON.stringify(body, null, 2) + "\n");
+  } else if (!fs.existsSync(dest)) {
+    throw new Error(`missing artifact body and file for ${artifact.id}`);
   }
- },
- "receipts": {
-  "elementContrast": [
-   {
-    "id": "text-0",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-elementContrast-text-0",
-    "element": "text",
-    "state": "busiest-moment",
-    "foreground": "#ffffff",
-    "background": "#202020"
-   },
-   {
-    "id": "text-1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-elementContrast-text-1",
-    "element": "text",
-    "state": "fail-state",
-    "foreground": "#ffffff",
-    "background": "#202020"
-   },
-   {
-    "id": "text-2",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-elementContrast-text-2",
-    "element": "text",
-    "state": "inventory",
-    "foreground": "#ffffff",
-    "background": "#202020"
-   },
-   {
-    "id": "text-3",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-elementContrast-text-3",
-    "element": "text",
-    "state": "results",
-    "foreground": "#ffffff",
-    "background": "#202020"
-   },
-   {
-    "id": "graphic-0",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-elementContrast-graphic-0",
-    "element": "graphic",
-    "state": "busiest-moment",
-    "foreground": "#ffffff",
-    "background": "#202020"
-   },
-   {
-    "id": "graphic-1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-elementContrast-graphic-1",
-    "element": "graphic",
-    "state": "fail-state",
-    "foreground": "#ffffff",
-    "background": "#202020"
-   },
-   {
-    "id": "graphic-2",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-elementContrast-graphic-2",
-    "element": "graphic",
-    "state": "inventory",
-    "foreground": "#ffffff",
-    "background": "#202020"
-   },
-   {
-    "id": "graphic-3",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-elementContrast-graphic-3",
-    "element": "graphic",
-    "state": "results",
-    "foreground": "#ffffff",
-    "background": "#202020"
-   },
-   {
-    "id": "focus-0",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-elementContrast-focus-0",
-    "element": "focus",
-    "state": "busiest-moment",
-    "foreground": "#ffffff",
-    "background": "#202020"
-   },
-   {
-    "id": "focus-1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-elementContrast-focus-1",
-    "element": "focus",
-    "state": "fail-state",
-    "foreground": "#ffffff",
-    "background": "#202020"
-   },
-   {
-    "id": "focus-2",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-elementContrast-focus-2",
-    "element": "focus",
-    "state": "inventory",
-    "foreground": "#ffffff",
-    "background": "#202020"
-   },
-   {
-    "id": "focus-3",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-elementContrast-focus-3",
-    "element": "focus",
-    "state": "results",
-    "foreground": "#ffffff",
-    "background": "#202020"
-   }
-  ],
-  "actionBounds": [
-   {
-    "id": "keyboard-select-desktop-1280",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-keyboard-select-desktop-1280",
-    "control": "select",
-    "input": "keyboard",
-    "viewport": "desktop-1280",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "keyboard-select-phone-portrait",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-keyboard-select-phone-portrait",
-    "control": "select",
-    "input": "keyboard",
-    "viewport": "phone-portrait",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "keyboard-select-phone-landscape",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-keyboard-select-phone-landscape",
-    "control": "select",
-    "input": "keyboard",
-    "viewport": "phone-landscape",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "pad-select-desktop-1280",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-pad-select-desktop-1280",
-    "control": "select",
-    "input": "pad",
-    "viewport": "desktop-1280",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "pad-select-phone-portrait",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-pad-select-phone-portrait",
-    "control": "select",
-    "input": "pad",
-    "viewport": "phone-portrait",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "pad-select-phone-landscape",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-pad-select-phone-landscape",
-    "control": "select",
-    "input": "pad",
-    "viewport": "phone-landscape",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "touch-select-desktop-1280",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-touch-select-desktop-1280",
-    "control": "select",
-    "input": "touch",
-    "viewport": "desktop-1280",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "touch-select-phone-portrait",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-touch-select-phone-portrait",
-    "control": "select",
-    "input": "touch",
-    "viewport": "phone-portrait",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "touch-select-phone-landscape",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-touch-select-phone-landscape",
-    "control": "select",
-    "input": "touch",
-    "viewport": "phone-landscape",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "keyboard-dismiss-desktop-1280",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-keyboard-dismiss-desktop-1280",
-    "control": "dismiss",
-    "input": "keyboard",
-    "viewport": "desktop-1280",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "keyboard-dismiss-phone-portrait",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-keyboard-dismiss-phone-portrait",
-    "control": "dismiss",
-    "input": "keyboard",
-    "viewport": "phone-portrait",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "keyboard-dismiss-phone-landscape",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-keyboard-dismiss-phone-landscape",
-    "control": "dismiss",
-    "input": "keyboard",
-    "viewport": "phone-landscape",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "pad-dismiss-desktop-1280",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-pad-dismiss-desktop-1280",
-    "control": "dismiss",
-    "input": "pad",
-    "viewport": "desktop-1280",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "pad-dismiss-phone-portrait",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-pad-dismiss-phone-portrait",
-    "control": "dismiss",
-    "input": "pad",
-    "viewport": "phone-portrait",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "pad-dismiss-phone-landscape",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-pad-dismiss-phone-landscape",
-    "control": "dismiss",
-    "input": "pad",
-    "viewport": "phone-landscape",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "touch-dismiss-desktop-1280",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-touch-dismiss-desktop-1280",
-    "control": "dismiss",
-    "input": "touch",
-    "viewport": "desktop-1280",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "touch-dismiss-phone-portrait",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-touch-dismiss-phone-portrait",
-    "control": "dismiss",
-    "input": "touch",
-    "viewport": "phone-portrait",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "touch-dismiss-phone-landscape",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-actionBounds-touch-dismiss-phone-landscape",
-    "control": "dismiss",
-    "input": "touch",
-    "viewport": "phone-landscape",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   }
-  ]
- }
+  const { body, ...rest } = artifact;
+  return { ...rest, path: rel, sha256: hashFile(dest) };
+}
+
+// meta: { producer, profileId, device, hook, gameplayArtifact }
+export function writeEvidencePack(directory, pack, meta) {
+  if (!meta?.producer || !meta.profileId || !meta.device || !meta.hook || !meta.gameplayArtifact) {
+    throw new Error("producer receipt needs producer, profileId, device, hook and gameplayArtifact");
+  }
+  fs.mkdirSync(directory, { recursive: true });
+  const artifacts = (pack.artifacts || []).map((a) => writeArtifactFile(directory, a));
+  if (!artifacts.some((a) => a.id === meta.gameplayArtifact && ["capture", "trace"].includes(a.kind))) {
+    throw new Error("gameplayArtifact must be a capture or trace in the artifact list");
+  }
+  const profile = pack.profile || {};
+  const out = {
+    ...pack,
+    artifacts,
+    producerReceipt: {
+      schema: "game-evidence-v1",
+      producer: meta.producer,
+      profileId: meta.profileId,
+      packId: pack.packId,
+      gitSha: pack.gitSha,
+      liveSha: pack.liveSha,
+      device: meta.device,
+      hook: meta.hook,
+      gameplayArtifact: meta.gameplayArtifact,
+      profileSha256: digest(profile),
+      artifactsSha256: digest(artifacts),
+      observationsSha256: digest([pack.metrics ?? {}, pack.receipts ?? {}, pack.judgements ?? {}, pack.populations ?? {}, pack.openP0 ?? 0]),
+    },
+  };
+  fs.writeFileSync(path.join(directory, "pack.json"), JSON.stringify(out, null, 2) + "\n");
+  return out;
 }
 ```

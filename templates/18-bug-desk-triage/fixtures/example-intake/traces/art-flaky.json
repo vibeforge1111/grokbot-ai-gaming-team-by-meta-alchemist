@@ -1,0 +1,14 @@
+{
+  "id": "art-flaky",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic repeated-run log for flaky bugs proposed to leave flaky status using the 95% Wilson lower bound of reproduced/attempts. Not from a real game.",
+  "flakyRunsRequiredFloor": 10,
+  "reports": [
+    { "id": "FLK-1", "attempts": 10, "reproduced": 4, "wilsonLowP": 0.1682, "required95PctRuns": 17, "cleanRuns": 18, "fixedBelowCriterion": false },
+    { "id": "FLK-2", "attempts": 10, "reproduced": 3, "wilsonLowP": 0.1078, "required95PctRuns": 27, "cleanRuns": 28, "fixedBelowCriterion": false },
+    { "id": "FLK-3", "attempts": 20, "reproduced": 5, "wilsonLowP": 0.1119, "required95PctRuns": 26, "cleanRuns": 28, "fixedBelowCriterion": false },
+    { "id": "FLK-OPEN-4", "attempts": 20, "reproduced": 1, "wilsonLowP": 0.0089, "required95PctRuns": 336, "cleanRuns": 8, "status": "kept-open-as-flaky-excluded-from-exit" },
+    { "id": "FLK-OPEN-5", "attempts": 10, "reproduced": 1, "wilsonLowP": 0.0179, "required95PctRuns": 167, "cleanRuns": 4, "status": "kept-open-as-flaky-excluded-from-exit" }
+  ]
+}

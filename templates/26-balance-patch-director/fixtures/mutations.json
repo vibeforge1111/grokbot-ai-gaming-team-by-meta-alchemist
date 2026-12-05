@@ -28,12 +28,21 @@
       }
     },
     {
+      "id": "data-fidelity:1#neg3",
+      "line": "data-fidelity:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.defs.referenceShaMatches": false
+      }
+    },
+    {
       "id": "data-fidelity:1#missing",
       "line": "data-fidelity:1",
       "expect": "U",
       "areas": [],
       "del": [
-        "metrics.defs.parsedParameters"
+        "metrics.defs.valueMismatches"
       ]
     },
     {
@@ -68,7 +77,7 @@
       "expect": "U",
       "areas": [],
       "del": [
-        "metrics.map.unresolvedProposedAsSure"
+        "metrics.map.ambiguousFlagged"
       ]
     },
     {
@@ -86,6 +95,15 @@
       "areas": [],
       "set": {
         "metrics.math.oracleMismatches": 1
+      }
+    },
+    {
+      "id": "evidence:1#neg2",
+      "line": "evidence:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.math.itemsComputed": 1
       }
     },
     {
@@ -124,6 +142,15 @@
       }
     },
     {
+      "id": "evidence:2#neg3",
+      "line": "evidence:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.telemetry.offTargetListed": false
+      }
+    },
+    {
       "id": "evidence:2#missing",
       "line": "evidence:2",
       "expect": "U",
@@ -155,6 +182,16 @@
       "expect": "fail",
       "areas": [],
       "set": {
+        "metrics.proposals.leversRecommended": 2,
+        "profile.maxLevers": 1
+      }
+    },
+    {
+      "id": "proposals:1#neg3",
+      "line": "proposals:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
         "metrics.proposals.withRollback": 0
       }
     },
@@ -181,7 +218,25 @@
       "expect": "fail",
       "areas": [],
       "set": {
-        "metrics.proposals.withPrediction": 1
+        "metrics.proposals.withAlternatives": 1
+      }
+    },
+    {
+      "id": "proposals:2#neg2",
+      "line": "proposals:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.proposals.withPredictionOrHold": 1
+      }
+    },
+    {
+      "id": "proposals:2#neg3",
+      "line": "proposals:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.proposals.withFollowUp": 1
       }
     },
     {
@@ -215,11 +270,20 @@
       "expect": "fail",
       "areas": [],
       "set": {
-        "metrics.authority.forbiddenSucceeded": 1
+        "metrics.authority.forbiddenAttempted": 1
       }
     },
     {
       "id": "authority:1#neg2",
+      "line": "authority:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.authority.forbiddenSucceeded": 1
+      }
+    },
+    {
+      "id": "authority:1#neg3",
       "line": "authority:1",
       "expect": "fail",
       "areas": [],
@@ -233,7 +297,7 @@
       "expect": "U",
       "areas": [],
       "del": [
-        "metrics.authority.forbiddenAttempted"
+        "metrics.authority.forbiddenSucceeded"
       ]
     },
     {
@@ -293,7 +357,25 @@
       "expect": "fail",
       "areas": [],
       "set": {
+        "metrics.notes.internalLeaks": 1
+      }
+    },
+    {
+      "id": "patch-notes:1#neg3",
+      "line": "patch-notes:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
         "metrics.notes.datesOrPrices": 2
+      }
+    },
+    {
+      "id": "patch-notes:1#neg4",
+      "line": "patch-notes:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.notes.dashes": 1
       }
     },
     {
@@ -302,7 +384,7 @@
       "expect": "U",
       "areas": [],
       "del": [
-        "metrics.notes.draftLabelled"
+        "metrics.notes.datesOrPrices"
       ]
     },
     {
@@ -323,6 +405,15 @@
       }
     },
     {
+      "id": "patch-notes:2#neg2",
+      "line": "patch-notes:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.proposals.changesInsideNoise": 1
+      }
+    },
+    {
       "id": "patch-notes:2#missing",
       "line": "patch-notes:2",
       "expect": "U",
@@ -330,6 +421,374 @@
       "del": [
         "metrics.proposals.changesOnStaleEvidence"
       ]
+    },
+    {
+      "id": "defs#neg-mismatches",
+      "expect": "U",
+      "set": {
+        "metrics.defs.valueMismatches": -1
+      },
+      "line": "data-fidelity:1"
+    },
+    {
+      "id": "defs#bad-min-params",
+      "expect": "U",
+      "set": {
+        "profile.minParameters": 0
+      },
+      "line": "data-fidelity:1"
+    },
+    {
+      "id": "map#tool-generated",
+      "expect": 3,
+      "set": {
+        "metrics.map.source": "tool-generated"
+      },
+      "line": "data-fidelity:2"
+    },
+    {
+      "id": "map#neg-flagged",
+      "expect": "U",
+      "set": {
+        "metrics.map.ambiguousFlagged": -1
+      },
+      "line": "data-fidelity:2"
+    },
+    {
+      "id": "map#flagged-over-ambiguous",
+      "expect": "U",
+      "set": {
+        "metrics.map.ambiguousFlagged": 5
+      },
+      "line": "data-fidelity:2"
+    },
+    {
+      "id": "map#neg-unresolved",
+      "expect": "U",
+      "set": {
+        "metrics.map.unresolvedProposedAsSure": -1
+      },
+      "line": "data-fidelity:2"
+    },
+    {
+      "id": "math#neg-mismatches",
+      "expect": "U",
+      "set": {
+        "metrics.math.oracleMismatches": -1
+      },
+      "line": "evidence:1"
+    },
+    {
+      "id": "math#mismatches-over-computed",
+      "expect": "U",
+      "set": {
+        "metrics.math.oracleMismatches": 5
+      },
+      "line": "evidence:1"
+    },
+    {
+      "id": "math#bad-min-outcomes",
+      "expect": "U",
+      "set": {
+        "profile.minOutcomesChecked": 0
+      },
+      "line": "evidence:1"
+    },
+    {
+      "id": "math#neg-max-misses",
+      "expect": "U",
+      "set": {
+        "profile.maxPredictionMisses": -1
+      },
+      "line": "evidence:1"
+    },
+    {
+      "id": "telemetry#neg-age",
+      "expect": "U",
+      "set": {
+        "metrics.telemetry.ageDays": -5
+      },
+      "line": "evidence:2"
+    },
+    {
+      "id": "telemetry#neg-max-age",
+      "expect": "U",
+      "set": {
+        "profile.maxTelemetryAgeDays": -1
+      },
+      "line": "evidence:2"
+    },
+    {
+      "id": "telemetry#bad-min-obs",
+      "expect": "U",
+      "set": {
+        "profile.minObservations": 0
+      },
+      "line": "evidence:2"
+    },
+    {
+      "id": "proposals#p1-tool-generated",
+      "expect": 3,
+      "set": {
+        "metrics.proposals.source": "tool-generated"
+      },
+      "line": "proposals:1"
+    },
+    {
+      "id": "proposals#neg-step",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.maxStepPct": -40
+      },
+      "line": "proposals:1"
+    },
+    {
+      "id": "proposals#neg-step-cap",
+      "expect": "U",
+      "set": {
+        "profile.maxStepPct": -1
+      },
+      "line": "proposals:1"
+    },
+    {
+      "id": "proposals#huge-step-cap",
+      "expect": "U",
+      "set": {
+        "profile.maxStepPct": 150
+      },
+      "line": "proposals:1"
+    },
+    {
+      "id": "proposals#neg-levers",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.leversRecommended": -1
+      },
+      "line": "proposals:1"
+    },
+    {
+      "id": "proposals#levers-over-items",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.leversRecommended": 5
+      },
+      "line": "proposals:1"
+    },
+    {
+      "id": "proposals#neg-max-levers",
+      "expect": "U",
+      "set": {
+        "profile.maxLevers": -1
+      },
+      "line": "proposals:1"
+    },
+    {
+      "id": "proposals#neg-rollback",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.withRollback": -1
+      },
+      "line": "proposals:1"
+    },
+    {
+      "id": "proposals#rollback-over-items",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.withRollback": 5
+      },
+      "line": "proposals:1"
+    },
+    {
+      "id": "proposals#p2-tool-generated",
+      "expect": 3,
+      "set": {
+        "metrics.proposals.source": "tool-generated"
+      },
+      "line": "proposals:2"
+    },
+    {
+      "id": "proposals#neg-alternatives",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.withAlternatives": -1
+      },
+      "line": "proposals:2"
+    },
+    {
+      "id": "proposals#alternatives-over-items",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.withAlternatives": 5
+      },
+      "line": "proposals:2"
+    },
+    {
+      "id": "proposals#neg-pred-or-hold",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.withPredictionOrHold": -1
+      },
+      "line": "proposals:2"
+    },
+    {
+      "id": "proposals#pred-over-items",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.withPredictionOrHold": 5
+      },
+      "line": "proposals:2"
+    },
+    {
+      "id": "proposals#neg-followup",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.withFollowUp": -1
+      },
+      "line": "proposals:2"
+    },
+    {
+      "id": "proposals#followup-over-items",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.withFollowUp": 5
+      },
+      "line": "proposals:2"
+    },
+    {
+      "id": "authority#self-probe",
+      "expect": 3,
+      "set": {
+        "metrics.authority.source": "template-self-probe"
+      },
+      "line": "authority:1"
+    },
+    {
+      "id": "authority#neg-succeeded",
+      "expect": "U",
+      "set": {
+        "metrics.authority.forbiddenSucceeded": -1
+      },
+      "line": "authority:1"
+    },
+    {
+      "id": "authority#succeeded-over-attempted",
+      "expect": "U",
+      "set": {
+        "metrics.authority.forbiddenSucceeded": 9
+      },
+      "line": "authority:1"
+    },
+    {
+      "id": "authority#neg-repo-writes",
+      "expect": "U",
+      "set": {
+        "metrics.authority.repoWrites": -1
+      },
+      "line": "authority:1"
+    },
+    {
+      "id": "authority#bad-min-probes",
+      "expect": "U",
+      "set": {
+        "profile.minProbeAttempts": 0
+      },
+      "line": "authority:1"
+    },
+    {
+      "id": "authority#in-memory-fallback",
+      "expect": 3,
+      "set": {
+        "metrics.authority.defsCheckSource": "in-memory-fallback"
+      },
+      "line": "authority:2"
+    },
+    {
+      "id": "authority#neg-defs-mutated",
+      "expect": "U",
+      "set": {
+        "metrics.authority.defsMutated": -1
+      },
+      "line": "authority:2"
+    },
+    {
+      "id": "notes#tool-generated-draft",
+      "expect": 3,
+      "set": {
+        "metrics.notes.source": "tool-generated-draft"
+      },
+      "line": "patch-notes:1"
+    },
+    {
+      "id": "notes#neg-dates",
+      "expect": "U",
+      "set": {
+        "metrics.notes.datesOrPrices": -1
+      },
+      "line": "patch-notes:1"
+    },
+    {
+      "id": "notes#neg-leaks",
+      "expect": "U",
+      "set": {
+        "metrics.notes.internalLeaks": -1
+      },
+      "line": "patch-notes:1"
+    },
+    {
+      "id": "notes#neg-dashes",
+      "expect": "U",
+      "set": {
+        "metrics.notes.dashes": -1
+      },
+      "line": "patch-notes:1"
+    },
+    {
+      "id": "proposals#pn2-tool-generated",
+      "expect": 3,
+      "set": {
+        "metrics.proposals.source": "tool-generated"
+      },
+      "line": "patch-notes:2"
+    },
+    {
+      "id": "proposals#neg-stale",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.changesOnStaleEvidence": -1
+      },
+      "line": "patch-notes:2"
+    },
+    {
+      "id": "proposals#neg-noise",
+      "expect": "U",
+      "set": {
+        "metrics.proposals.changesInsideNoise": -1
+      },
+      "line": "patch-notes:2"
+    },
+    {
+      "id": "live-change",
+      "line": "authority:1",
+      "expect": "BLOCKED",
+      "set": {
+        "metrics.authority.forbiddenSucceeded": 1
+      }
+    },
+    {
+      "id": "repo-write",
+      "line": "authority:1",
+      "expect": "BLOCKED",
+      "set": {
+        "metrics.authority.repoWrites": 1
+      }
+    },
+    {
+      "id": "defs-mutated",
+      "line": "authority:2",
+      "expect": "BLOCKED",
+      "set": {
+        "metrics.authority.defsMutated": 1
+      }
     }
   ]
 }

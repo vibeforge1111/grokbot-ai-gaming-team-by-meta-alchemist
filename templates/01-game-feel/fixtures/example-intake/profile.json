@@ -1,0 +1,63 @@
+{
+  "packId": "synthetic-platformer-feel",
+  "synthetic": true,
+  "note": "Synthetic offline 2D keyboard platformer intake using offline-only and no-aiming. Replace with captures from your own build and remove synthetic: true.",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "rubricProfile": [
+    "offline-only",
+    "no-aiming"
+  ],
+  "inputDevices": [
+    "keyboard"
+  ],
+  "viewports": [
+    "desktop"
+  ],
+  "latencyRunIds": [
+    "run-0",
+    "run-1"
+  ],
+  "journeyTasks": [
+    "jump-gap"
+  ],
+  "minLatencySamples": 20,
+  "heldInputMaxDeltaPct": 5,
+  "feedbackCueMaxMs": 50,
+  "secondCueMinDevices": 1,
+  "edgeHazardVisibleMin": 0.95,
+  "reducedMotionShakeMaxPx": 0,
+  "cases": {
+    "deviceLatency": [
+      {
+        "id": "kb-0",
+        "device": "keyboard",
+        "run": "run-0",
+        "seed": "level-1",
+        "maxP95Ms": 85
+      },
+      {
+        "id": "kb-1",
+        "device": "keyboard",
+        "run": "run-1",
+        "seed": "level-1",
+        "maxP95Ms": 85
+      }
+    ],
+    "inputTasks": [
+      {
+        "id": "kb-jump",
+        "device": "keyboard",
+        "task": "jump-gap"
+      }
+    ],
+    "readyEmissions": [
+      {
+        "id": "dash-0"
+      },
+      {
+        "id": "dash-1"
+      }
+    ]
+  }
+}

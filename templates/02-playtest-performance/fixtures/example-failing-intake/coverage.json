@@ -1,0 +1,10 @@
+{
+  "artifact": "coverage-log",
+  "viewportsRun": [
+    "phone-portrait",
+    "desktop"
+  ],
+  "knownSeedsRun": 3,
+  "heldOutSeedsRun": 1,
+  "measuredCases": 4
+}

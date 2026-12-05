@@ -1,0 +1,16 @@
+{
+  "id": "art-occlusionProbe",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic sightline probe summary trace across approved routes. Not from a real game.",
+  "schema": "sightline-v1",
+  "captureFps": 60,
+  "probes": [
+    { "probeId": "p-001", "route": "approach", "camera": "player-follow", "frame": 0, "expectedVisible": true, "rayVisible": true },
+    { "probeId": "p-002", "route": "approach", "camera": "player-follow", "frame": 30, "expectedVisible": true, "rayVisible": true },
+    { "probeId": "p-003", "route": "approach", "camera": "player-follow", "frame": 60, "expectedVisible": true, "rayVisible": true },
+    { "probeId": "p-004", "route": "exit", "camera": "player-follow", "frame": 0, "expectedVisible": true, "rayVisible": true },
+    { "probeId": "p-005", "route": "exit", "camera": "player-follow", "frame": 30, "expectedVisible": true, "rayVisible": true },
+    { "probeId": "p-006", "route": "exit", "camera": "player-follow", "frame": 60, "expectedVisible": true, "rayVisible": true }
+  ]
+}

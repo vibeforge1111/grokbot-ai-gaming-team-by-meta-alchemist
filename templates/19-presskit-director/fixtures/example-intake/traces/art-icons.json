@@ -1,0 +1,38 @@
+{
+  "id": "art-icons",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic destination icon decode trace.",
+  "rows": [
+    {
+      "path": "icons/favicon-32.png",
+      "status": 200,
+      "decoded": true
+    },
+    {
+      "path": "icons/apple-touch-180.png",
+      "status": 200,
+      "decoded": true
+    },
+    {
+      "path": "icons/icon-192.png",
+      "status": 200,
+      "decoded": true
+    },
+    {
+      "path": "icons/icon-512.png",
+      "status": 200,
+      "decoded": true
+    },
+    {
+      "path": "icons/store-icon-512.png",
+      "status": 200,
+      "decoded": true
+    },
+    {
+      "path": "icons/press-badge-256.png",
+      "status": 200,
+      "decoded": true
+    }
+  ]
+}

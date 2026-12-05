@@ -15,6 +15,7 @@ import { rubricHash } from "./lib/hash.mjs";
 import { ruleWeights } from "../shared/lens-kit/lens-kit.mjs";
 import { checkChangelog } from "./lib/changelog.mjs";
 import { schemaVersion } from "./lib/team.mjs";
+import { partOf, bytes, SKILL_MAX_BYTES } from "./lib/skill-parts.mjs";
 
 const args = process.argv.slice(2);
 const json = args.includes("--json");
@@ -82,6 +83,17 @@ async function validateTemplate(dir) {
   rec(s, "rubric line ids unique", new Set(rub.lines.map((l) => l.id)).size === rub.lines.length);
   rec(s, "rubric hash recomputes (spec/RUBRIC_HASH.md)", rubricHash(rub) === rub.hash, `${rub.hash} vs ${rubricHash(rub)}`);
   rec(s, "template.json rubric id, version, hash match RUBRIC.json", man.rubric.id === rub.id && man.rubric.version === rub.version && man.rubric.hash === rub.hash && man.id === rub.id);
+  // Version strings in the installed memory must name the current template and rubric versions.
+  {
+    const mem = exists(path.join(dir, "MEMORY.md")) ? fs.readFileSync(path.join(dir, "MEMORY.md"), "utf8") : "";
+    const docs = ["README.md", "HOW-TO-USE.md", "PROMPTS.md", ...(exists(path.join(dir, "skills")) ? fs.readdirSync(path.join(dir, "skills")).map((k) => `skills/${k}/SKILL.md`) : [])]
+      .filter((f) => exists(path.join(dir, f))).map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n");
+    const teamVer = (mem.match(/TEAM: this is \S+ version (\d+\.\d+\.\d+)/) || [])[1];
+    rec(s, "the memory TEAM fact names the current template version", !teamVer || teamVer === man.version);
+    const esc = String(rub.id).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const stale = [...(mem + "\n" + docs).matchAll(new RegExp(`${esc} v(\\d+\\.\\d+\\.\\d+)`, "g"))].map((m) => m[1]).filter((v) => v !== rub.version);
+    rec(s, "memory, skills and docs name the current rubric version", stale.length === 0);
+  }
   rec(s, "RUBRIC.md matches the generated rubric", exists(path.join(dir, "RUBRIC.md")) && fs.readFileSync(path.join(dir, "RUBRIC.md"), "utf8") === rubricMarkdown(man.name, rub));
   rec(s, "every automated gate names a negative fixture", rub.lines.filter((l) => l.automatedGate).every((l) => l.negativeFixture?.cmd));
 
@@ -128,8 +140,40 @@ async function validateTemplate(dir) {
   rec(s, "getting-started skill exists and matches template.json", gs && gs === man.gettingStarted && rcp.skills.some((k) => k.name === gs) && /-getting-started$/.test(gs));
   rec(s, "template.json skills list matches recipe", JSON.stringify(man.skills) === JSON.stringify(rcp.skills.map((k) => k.name)));
   rec(s, "template.json routines list matches recipe", JSON.stringify(man.routines) === JSON.stringify(rcp.routines.map((r) => r.slug)));
-  const lensSkill = rcp.skills.find((k) => k.name.endsWith("-lens-engine"));
-  rec(s, "a -lens-engine skill embeds the engine byte for byte", lensSkill && ["engine/lens-kit.mjs", "engine/lens.mjs", "engine/team-memory.mjs"].every((f) => exists(path.join(dir, f)) && lensSkill.content.includes(fs.readFileSync(path.join(dir, f), "utf8").trim())));
+  // An engine skill over the paste limit comes in parts (<name>-part-2 ...); read the skill and its parts together.
+  const withParts = (skill) => skill && { name: skill.name, content: rcp.skills.filter((k) => k.name === skill.name || partOf(k.name) === skill.name).map((k) => k.content).join("\n") };
+  const lensSkill = withParts(rcp.skills.find((k) => k.name.endsWith("-lens-engine")));
+  {
+    const order = rcp.skills.map((k) => k.name), misplaced = [];
+    for (const [i, name] of order.entries()) {
+      const base = partOf(name);
+      if (!base) continue;
+      const n = Number(name.slice(base.length + "-part-".length));
+      if (order[i - n + 1] !== base) misplaced.push(name);
+    }
+    rec(s, "engine parts follow their engine skill in order (part 2 right after it, then 3 ...)", !misplaced.length, misplaced.join(", "));
+  }
+  rec(s, "a -lens-engine skill embeds the engine byte for byte", lensSkill && ["engine/lens-kit.mjs", "engine/lens.mjs", "engine/team-memory.mjs", ...["engine/write-pack.mjs", "engine/build-pack.mjs"].filter((f) => exists(path.join(dir, f)) && !(exists(path.join(dir, "engine/ENGINE.json")) && readJson(path.join(dir, "engine/ENGINE.json")).domain))].every((f) => exists(path.join(dir, f)) && lensSkill.content.includes(fs.readFileSync(path.join(dir, f), "utf8").trim())));
+  if (exists(path.join(dir, "engine/build-pack.mjs"))) {
+    rec(s, "engine/build-pack.mjs equals shared/lens-kit/build-pack.mjs", fs.readFileSync(path.join(dir, "engine/build-pack.mjs"), "utf8") === fs.readFileSync(path.join(ROOT, "shared/lens-kit/build-pack.mjs"), "utf8"));
+  }
+  // The memory fact that names the pack's metric groups must name the groups the worked example really carries.
+  const groupsFact = (rcp.memory || []).map((m) => /Metric groups read[^:]*: ([^.]+)\./.exec(m.content)).find(Boolean);
+  if (groupsFact && exists(path.join(dir, "fixtures/good-pack.json"))) {
+    const named = groupsFact[1].replace(/\([^)]*\)/g, "").split(/[,;]/).map((g) => g.slice(g.lastIndexOf(":") + 1).trim().split(" ")[0]).filter((g) => /^[a-z][A-Za-z0-9]*$/.test(g));
+    const real = Object.keys(readJson(path.join(dir, "fixtures/good-pack.json")).metrics || {});
+    const wrong = [...named.filter((g) => !real.includes(g)).map((g) => `${g} is not a group in the example pack`), ...real.filter((g) => !named.includes(g)).map((g) => `${g} is missing from the fact`)];
+    rec(s, "the memory fact lists the metric groups the worked example carries", !wrong.length, wrong.join("; "));
+  }
+  // A template that lists its own bundled files (engine/ENGINE.json "contract" and "domain") must embed the files as they are on disk today.
+  const bundle = exists(path.join(dir, "engine/ENGINE.json")) ? readJson(path.join(dir, "engine/ENGINE.json")) : {};
+  const stale = (skill, files) => (files || []).filter((f) => !exists(path.join(dir, f)) || !skill?.content.includes(fs.readFileSync(path.join(dir, f), "utf8").replace(/\n+$/, "")));
+  if (bundle.contract || bundle.domain) {
+    const domainSkill = withParts(rcp.skills.find((k) => k.name.endsWith("-domain-engine")));
+    const staleLens = stale(lensSkill, [...(bundle.embed || []), ...(domainSkill ? [] : bundle.domain || []), ...(bundle.contract || [])]);
+    const staleDomain = domainSkill ? stale(domainSkill, bundle.domain) : [];
+    rec(s, "bundled files in the engine skills match the files on disk (run npm run team)", !staleLens.length && !staleDomain.length, [...staleLens, ...staleDomain].join(", "));
+  }
   const paths = rcp.skills.map(k => path.join(dir, "skills", k.name, "SKILL.md"));
   const headers = skillHeaders(paths.map(p => exists(p) ? fs.readFileSync(p, "utf8") : ""));
   for (const [index, k] of rcp.skills.entries()) {
@@ -142,6 +186,7 @@ async function validateTemplate(dir) {
     rec(s, `skill ${k.name}: SKILL.md equals recipe content`, md.trimEnd() === k.content.trimEnd());
     rec(s, `skill ${k.name}: installed draft and branch rules`, md.includes(draftRule) && md.includes(branchRule));
     rec(s, `skill ${k.name}: carries credit`, md.includes(CREDIT));
+    rec(s, `skill ${k.name}: SKILL.md fits one paste (at most ${SKILL_MAX_BYTES} bytes)`, bytes(md) <= SKILL_MAX_BYTES, `${bytes(md)} bytes`);
   }
   rec(s, "memory carries the audit contract", rcp.memory.some((m) => /AUDIT CONTRACT V1|Audit contract v1/i.test(m.content)));
   const howto = fs.readFileSync(path.join(dir, "HOW-TO-USE.md"), "utf8");
@@ -176,6 +221,12 @@ for (const d of dirs) { const m = await validateTemplate(d); if (m) mans.push(m)
 if (!explicit.length) {
   const ids = mans.map((m) => m.id);
   rec("repo", "template ids unique", new Set(ids).size === ids.length);
+  // Skills from several bots can land in one folder (.claude/skills/<name>, .cursor/skills/<name>) or one chat, so a name
+  // must mean one skill across the whole kit.
+  const owners = new Map();
+  for (const m of mans) for (const name of m.skills || []) owners.set(name, [...(owners.get(name) || []), m.slug]);
+  const clashes = [...owners].filter(([, slugs]) => slugs.length > 1).map(([name, slugs]) => `${name} (${slugs.join(", ")})`);
+  rec("repo", "skill names are unique across the kit", clashes.length === 0, clashes.join("; "));
   const cat = exists(path.join(ROOT, "TEMPLATES.md")) ? fs.readFileSync(path.join(ROOT, "TEMPLATES.md"), "utf8") : "";
   const tpl = mans.filter((m) => !m.slug.startsWith("00-"));
   const notListed = tpl.filter((m) => !cat.includes(`templates/${m.slug}/`));

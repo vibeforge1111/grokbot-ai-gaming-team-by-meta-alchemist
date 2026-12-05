@@ -1,4 +1,4 @@
-# Playtest Bug Desk & Repro Triage Director in your pipeline
+# Playtest Bug Desk and Repro Triage Director in your pipeline
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
@@ -18,14 +18,14 @@ Template folder: [templates/18-bug-desk-triage](../../templates/18-bug-desk-tria
 
 ## Handoffs
 
-- **Takes from:** Manual or CI playtests, accessibility reviews and service logs where applicable. Every other template in the kit drafts its findings for Bug Desk, so one bug reported by several templates becomes one ticket.
-- **Hands to:** The owner, who reviews local drafts, sets priority and updates the tracker.
+- **Takes from:** Read-only `tracker-export` from the owner, local `ticket-draft` files from other templates in the kit, `incident-report` from Live Service (22), `support-case-draft` from Support Desk (23), and manual or CI playtest captures. Every other template in the kit drafts its findings for Bug Desk, so one bug reported by several templates becomes one ticket.
+- **Hands to:** The owner, who reviews local drafts, sets priority and updates the tracker. Producer (12) reads the ticket drafts and the grade record. Economy (06), Trailer (10) and Patch Notes (20) read the list of fixes verified on the fixed build (`change-list`).
 - **Findings:** one local ticket draft per finding for the human to review and file. Bug Desk (18) prepares the draft.
 
 ## Recommended process
 
-1. **Set up once:** run `bug-desk-triage-getting-started`; answer its questions about P0 scopes, the flaky run count and share links; write the answers into your game profile.
-2. **Get a pack:** Use your CI run or a manual capture for this build. Playtest QA (template 02) is coming later.
+1. **Set up once:** run `bug-desk-triage-getting-started`; answer its questions about P0 scopes, the per-report flaky run count, approved profiles (`no-flaky-reports`, `no-audit-defects`) and your issue tracker; write the answers into your game profile.
+2. **Get a pack:** Use your CI run or a manual capture for this build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 3. **duplicate-report-grouping:** propose candidate duplicate groups from crash reports, error logs, player reports and other templates' findings. The human confirms every merge.
 4. **minimal-repro-builder:** turn a crash, desync or report into a replay that fails on the affected build, shrink it to the smallest input, and keep flaky bugs flaky until they pass the profile's run count.
 5. **severity-and-regression-bisect:** record severity and confidence separately, keep P0 to the profile's scopes, send grading mistakes to the audit fix list, and bisect to the change that caused a regression.

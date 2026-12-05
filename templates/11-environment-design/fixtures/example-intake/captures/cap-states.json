@@ -1,0 +1,13 @@
+{
+  "id": "cap-states",
+  "kind": "capture",
+  "synthetic": true,
+  "note": "Synthetic bright, dark and crowded scene state captures for composition review. Not from a real game.",
+  "captures": [
+    { "shotId": "state-01", "scene": "plaza", "lighting": "bright-noon", "crowdLevel": "low", "focalCue": "exit-arch", "silhouetteReadable": true },
+    { "shotId": "state-02", "scene": "alley", "lighting": "night-lantern", "crowdLevel": "low", "focalCue": "climb-crate", "silhouetteReadable": true },
+    { "shotId": "state-03", "scene": "market", "lighting": "dusk", "crowdLevel": "high", "focalCue": "vendor-door", "silhouetteReadable": true },
+    { "shotId": "state-04", "scene": "courtyard", "lighting": "bright-noon", "crowdLevel": "medium", "focalCue": "fountain-switch", "silhouetteReadable": true },
+    { "shotId": "state-05", "scene": "bridge", "lighting": "night-rain", "crowdLevel": "high", "focalCue": "gate-lever", "silhouetteReadable": true }
+  ]
+}

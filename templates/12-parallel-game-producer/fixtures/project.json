@@ -9,7 +9,8 @@
     "bands": {
       "floor": 0.5,
       "pass": 0.75,
-      "target": 1
+      "target": 1,
+      "minCases": 2
     },
     "milestone": "one playable shift",
     "audience": "prototype review group",
@@ -20,7 +21,8 @@
       "art": 5,
       "producer": 3
     },
-    "reviewWindow": "one planning wave",
+    "waveLengthDays": 5,
+    "milestoneDays": 20,
     "firstTask": "capture",
     "decisionTask": "decision",
     "severities": [
@@ -168,6 +170,22 @@
           "role": "capture",
           "passed": true
         }
+      },
+      {
+        "id": "queue-label-overlap",
+        "severity": "P2",
+        "state": "closed",
+        "sourceFix": "cue spacing update",
+        "fixRole": "art",
+        "configState": "unneeded",
+        "verification": {
+          "gitSha": "synthetic-source-parallel-game-producer",
+          "liveSha": "synthetic-build-parallel-game-producer",
+          "scope": "management-prototype-review-a",
+          "source": "readability capture",
+          "role": "capture",
+          "passed": true
+        }
       }
     ],
     "reportedCounts": {
@@ -197,9 +215,22 @@
       {
         "id": "density",
         "role": "art",
-        "trigger": "queue cue obscured in the dense arrival case",
+        "impact": "high",
+        "likelihood": "medium",
+        "source": "readability receipt",
+        "trigger": "readability gate fails on queue cue in the dense arrival case",
         "fallback": "retain the current arrival pattern",
-        "decision": "second shift review"
+        "decision": "decision"
+      },
+      {
+        "id": "design-load",
+        "role": "design",
+        "impact": "medium",
+        "likelihood": "low",
+        "source": "balance worksheet",
+        "trigger": "model task hours in wave 1 exceed the 6-hour role envelope",
+        "fallback": "defer second shift tuning to wave 2",
+        "decision": "one playable shift"
       }
     ],
     "facts": [
@@ -296,7 +327,7 @@
       "scope": "management-prototype-review-a",
       "source": "synthetic review notes for the six slides",
       "role": "milestone reviewer",
-      "digest": "0b1f12c6527a5a2f40486665080b071d5ffa4db6e61553a59083943edb0859ef",
+      "digest": "ab2f46083f15caf37dce9977b20995022c623e4f49d6b8ecfba6d4254dfdb10f",
       "topics": {
         "promise": true,
         "proof": true,

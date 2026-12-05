@@ -1,0 +1,27 @@
+{
+  "packId": "synthetic-example-intake",
+  "synthetic": true,
+  "note": "Synthetic example intake folder. Replace every value and evidence file with captures from your own build and remove synthetic: true.",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "momentsMin": 3,
+  "earlyHookMin": 3,
+  "durationSMin": 4,
+  "durationSMax": 30,
+  "leadInSMin": 2,
+  "tailSMin": 1,
+  "minClipsForFullScore": 3,
+  "overlapMax": 0,
+  "unwatchableMax": 0,
+  "captionMissesMax": 0,
+  "rightsMissingMax": 0,
+  "loudnessLufsBand": [
+    -16,
+    -12
+  ],
+  "hookWindowS": 2.5,
+  "targetAspect": "9:16",
+  "safeAreaSpec": "9:16 vertical, top 15% and bottom 20% clear",
+  "safeAreaMissesMax": 0,
+  "truePeakDbtpMax": -1
+}

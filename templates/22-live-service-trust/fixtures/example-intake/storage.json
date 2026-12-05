@@ -1,0 +1,9 @@
+{
+  "artifact": "storage-trace",
+  "note": "Synthetic example storage trace summary.",
+  "cases": [
+    "storage-failure",
+    "corrupted"
+  ],
+  "stateLost": 0
+}

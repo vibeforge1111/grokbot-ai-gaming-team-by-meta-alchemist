@@ -4,8 +4,8 @@
   "slug": "27-retention-cohort-analytics",
   "name": "Retention and Cohort Analytics",
   "shortName": "Retention",
-  "version": "0.1.0",
-  "status": "preview",
+  "version": "3.0.0",
+  "status": "shipping",
   "summary": "Measure mature return cohorts with uncertainty ranges and draft a privacy-preserving review.",
   "stage": "Product analytics",
   "credit": "@meta_alchemist",
@@ -20,8 +20,10 @@
     "retention-cohorts-weekly-report",
     "retention-cohorts-release-compare",
     "retention-cohorts-export-check",
-    "file-to-shared-ledger",
+    "retention-cohorts-file-to-shared-ledger",
     "retention-cohorts-lens-engine",
+    "retention-cohorts-lens-engine-part-2",
+    "retention-cohorts-lens-engine-part-3",
     "retention-cohorts-domain-engine"
   ],
   "routines": [
@@ -32,8 +34,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-27-retention-cohort-analytics",
-    "version": "1.1.0",
-    "hash": "sha256:5956c48fa00b2ad3dded0fc7f4ea33706fd6e8e5146985d5c6bbad72d3427aad"
+    "version": "2.1.0",
+    "hash": "sha256:11267962515bb278691df367fbaf9b7577dcb5268eb9297c66d3af74cd30cab6"
   },
   "engine": {
     "cmd": [
@@ -41,6 +43,10 @@
       "engine/lens.mjs"
     ],
     "goodPack": "fixtures/good-pack.json"
+  },
+  "handoffs": {
+    "takesFrom": "de-identified session exports, optional lobby-fill proposals (25) and balance-patch drafts (26).",
+    "handsTo": "Game Loop (05), Economy (06), Parallel Game Producer and Pitch Architect (12), Bug Desk (18) and Balance Patch (26) as local drafts."
   },
   "teamSpec": "1.0.0",
   "compat": {
@@ -86,12 +92,14 @@
     {
       "artifact": "lobby-fill-proposal",
       "required": false,
-      "schema": "spec/artifacts/lobby-fill-proposal.schema.json"
+      "schema": "spec/artifacts/lobby-fill-proposal.schema.json",
+      "whenMissing": "Continue without it: pick before-and-after release comparison windows from the owner's build notes, and write \"ASSUMPTION: no lobby-fill-proposal available\" in the report."
     },
     {
       "artifact": "balance-patch-draft",
       "required": false,
-      "schema": "spec/artifacts/balance-patch-draft.schema.json"
+      "schema": "spec/artifacts/balance-patch-draft.schema.json",
+      "whenMissing": "Continue without it: pick before-and-after release comparison windows from the owner's build notes, and write \"ASSUMPTION: no balance-patch-draft available\" in the report."
     }
   ],
   "memory": {

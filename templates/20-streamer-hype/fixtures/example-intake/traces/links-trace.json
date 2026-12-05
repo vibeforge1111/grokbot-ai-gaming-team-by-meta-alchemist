@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "note": "Synthetic link resolution trace. Not a measurement of any game.",
+  "build": { "gitSha": "example-git-sha", "liveSha": "example-live-sha" },
+  "shareTag": "from=",
+  "checks": [
+    { "url": "https://example.game/?from=clip", "httpStatus": 200, "hasTag": true, "resolved": true },
+    { "url": "https://example.game/?from=share", "httpStatus": 200, "hasTag": true, "resolved": true }
+  ]
+}

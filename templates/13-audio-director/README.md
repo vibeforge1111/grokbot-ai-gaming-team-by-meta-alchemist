@@ -1,14 +1,14 @@
-# Sound Effects & Adaptive Music Director
+# Sound Effects and Adaptive Music Director
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Review sound effects, music transitions and mix levels against your game's feedback needs and device budgets.
 
-The short name of this template is Audio Director (13). It reviews any game's sound, recorded or generated ("procedural"), in any engine or audio middleware: an engine mixer (Unity, Unreal, Godot), FMOD or Wwise, a custom mixer, or Web Audio in a browser.
+The short name of this template is Audio (13). It reviews any game's sound, recorded or generated ("procedural"), in any engine or audio middleware: an engine mixer (Unity, Unreal, Godot), FMOD or Wwise, a custom mixer, or Web Audio in a browser.
 
-Rubric: `gbf-13-audio-director` v1.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-13-audio-director` v1.8.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
-Evidence comes from a CI run, a test harness or a manual capture of your build. Playtest QA (template 02) is coming later.
+Evidence comes from a CI run, a test harness or a manual capture of your build. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -19,21 +19,23 @@ Keep every message, post, upload, submission and tracker change as a local draft
 
 **When to use it.** When adding sound, or when important actions sound unclear.
 
-**Setup.** The Grok Bot share link is coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into a Grok Bot chat and say: "Save this as a skill." Save `audio-director-lens-engine` first, then `audio-director-getting-started`. Then save the rest: `sound-effect-bus-and-voice-limits`, `adaptive-music-stem-crossfader`, `optional-microphone-input`. Paste each fact in [MEMORY.md](MEMORY.md) and say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
+**What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
+
+**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `audio-director-lens-engine`, `audio-director-lens-engine-part-2` and `audio-director-lens-engine-part-3` first, then `audio-director-getting-started`. Then save the rest: `audio-startup-mix-spatial-and-captions`, `sound-effect-bus-and-voice-limits`, `adaptive-music-stem-crossfader`, `optional-microphone-input`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
 ```
-Run the audio-director-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, audio middleware if any, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run, test harness or manual capture>. Ask me which rubric profiles apply (`no-music`, `no-spoken-lines`, `no-spatial-audio`) and tell me which other lines do not apply and will stay unmeasured.
+Run the audio-director-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, audio middleware if any, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run, test harness or manual capture>. Ask me which rubric profiles apply (`no-input-unlock`, `no-music`, `no-spoken-lines`, `no-spatial-audio`).
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/13-audio-director`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
 ```
 
-The synthetic worked example prints verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
+The synthetic worked example prints a long record. Near the end it shows verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
 <!-- start:end -->
 
 ## Quick start
@@ -41,10 +43,12 @@ The synthetic worked example prints verdict **PASS** and grade **100/100**, with
 Run these from this folder (`templates/13-audio-director`):
 
 ```
-node engine/lens.mjs fixtures/good-pack.json      # grade the worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                 # rubric match, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # grade your own evidence pack
+node engine/lens.mjs fixtures/good-pack.json        # grade the worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs               # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                   # rubric match, recipe embed and text checks
+node engine/build-pack.mjs --groups                 # list the intake files needed for a real pack
+node engine/build-pack.mjs <intake> --out <dir>     # build a real pack with producer receipt
+node engine/lens.mjs <dir>/pack.json                # grade your own evidence pack
 ```
 
 The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, or has no liveSha, gitSha or packId.
@@ -52,8 +56,8 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: hard conditions at 1, normal ones at 2, level-4-only ones at 3. Receipt checks have the caps shown in the rubric. All conditions passing gives 4. A receipt is one row per approved test case (for example one music transition) with the values measured for it.
-- Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
+- A failed condition lowers the line according to severity: a severe breach drops it to level 0, a hard failure caps it at level 1, a normal budget breach caps it at level 2, and a polish-only check caps it at level 3. Range and validity guards (for impossible values such as negative counts, more correct trials than total trials, wrong target device, or a non-fresh loudness recording) return U instead of grading a malformed measurement, while partial coverage (unobserved music states, a loudness recording shorter than `profile.minLoudnessWindowS`, or fewer than `profile.leakSessions` sessions tested) caps the line as a measured gap so it never hides a worse failure on the same line. Receipt checks have the caps shown in the rubric, and `engine/build-pack.mjs` refuses non-stress or mismatched receipt rows on intake. All conditions passing gives 4. A receipt is one row per approved test case (for example one music transition) with the values measured for it.
+- All ten rubric lines are computed from measured pack metrics and case receipts (there are no judged lines). When missing or stale receipts leave a line U, any failure already proved by the pack metrics or complete rows stays visible in `findings` and gets a ticket candidate.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
 See `node engine/lens.mjs --meta` for the sample population (the array of samples or the case count) each line needs. Scalar summaries without a listed population require a positive `measuredCases`. Missing or empty evidence earns U. Each computed line requires an artifact of its declared type.
@@ -62,26 +66,30 @@ For real packs, supply the producer receipt (your capture tool's record of the b
 
 ## Pack fields (one row per rubric line)
 
+`P.` means a value from your game profile (`pack.profile`).
+
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `load-and-start:1` | Load cost and asset streaming | computed | `load.coldBytes`, `load.startLatencyMs` | load.coldBytes <= P.maxColdAudioBytes; p95(load.startLatencyMs) <= P.maxAudioStartMs |
-| `load-and-start:2` | Audio start on first input | computed | `gesture.device`, `gesture.firstInputHandlerMs` | `gesture.device == P.audioDevice`, `p95(gesture.firstInputHandlerMs) <= P.maxFirstInputHandlerMs` |
-| `music-and-mix:1` | Music system | computed | `music.statesObserved`, `music.statesSpecified`, `music.duckingObserved`, `receipts.transitions` | `missing(music.statesObserved,music.statesSpecified) == 0`, `music.duckingObserved is true`, approved receipt cases pass |
-| `music-and-mix:2` | Mix and bus structure | computed | `mix.worstCaseRecordings`, `mix.essentialCueMarginDb` | mix.worstCaseRecordings >= 1; min(mix.essentialCueMarginDb) >= P.minCueSeparationDb |
-| `loudness-and-voices:1` | Loudness and true-peak limiting | computed | `loudness.freshRecording`, `loudness.integratedLufs`, `loudness.truePeakDb`, `receipts.mixedPeak` | `loudness.freshRecording is true`, `absdiff(loudness.integratedLufs,P.targetLufs) <= P.lufsTolerance`, `loudness.truePeakDb <= P.maxTruePeakDb`, approved receipt cases pass |
-| `loudness-and-voices:2` | Active voice cap and stealing on the target device | computed | `voices.device`, `voices.peakVoices`, `receipts.voiceStress` | `voices.device == P.audioDevice`, `max(voices.peakVoices) <= P.voiceCap`, approved receipt cases pass |
-| `space-and-variety:1` | Spatial audio and occlusion | computed | `spatial.directionCorrect`, `spatial.directionTrials` | wilsonLow(spatial.directionCorrect,spatial.directionTrials) >= P.minSpatialDirectionLow |
-| `space-and-variety:2` | SFX variety and procedural pooling | computed | `variety.sameCuePerSecondMax` | variety.sameCuePerSecondMax <= P.maxSameCuePerSecond |
-| `voice-and-lifecycle:1` | Spoken lines and captions | computed | `captions.captionedMatching`, `captions.spokenLines`, `receipts.captionEvents` | `captions.captionedMatching == captions.spokenLines`, approved receipt cases pass |
-| `voice-and-lifecycle:2` | Lifecycle (mute, backgrounding, start rules, memory) | computed | `lifecycle.resumeAfterBackground`, `lifecycle.muteRespected`, `lifecycle.startBlockedHandled`, `lifecycle.leakedNodesAfterRepeatedSessions` | lifecycle.resumeAfterBackground is true (hard: level 1 on failure); lifecycle.muteRespected is true; lifecycle.startBlockedHandled is true; lifecycle.leakedNodesAfterRepeatedSessions == 0 |
+| `load-and-start:1` | Load cost and asset streaming | computed | `load.coldBytes`, `load.startLatencyMs` | `load.coldBytes <= P.maxColdAudioBytes` (level 2 up to `P.hardColdAudioBytes`, level 0 above), `p95(load.startLatencyMs) <= P.maxAudioStartMs` |
+| `load-and-start:2` | Audio start on first input | computed | `gesture.device`, `gesture.firstInputHandlerMs` | `p95(gesture.firstInputHandlerMs) <= P.maxFirstInputHandlerMs` (level 2 up to `P.hardFirstInputHandlerMs`, level 0 above; wrong `gesture.device` returns U) |
+| `music-and-mix:1` | Music system | computed | `music.statesObserved`, `receipts.transitions` | every state in `P.musicStates` is observed (unobserved states cap at level 2) and approved `transitions` case receipts pass (derived `scheduleErrorMs = absdiff(actualStartMs, scheduledMs)` and `gainJumpErrorDb = absdiff(diff(gainAfterDb, gainBeforeDb), expectedGainChangeDb)`) |
+| `music-and-mix:2` | Essential cues stand out in the busiest mix | computed | `mix.worstCaseRecordings`, `mix.essentialCueMarginDb` | `min(mix.essentialCueMarginDb) >= P.minCueSeparationDb` (level 2 down to `P.hardCueSeparationDb`, level 0 below) |
+| `loudness-and-voices:1` | Loudness and true-peak limiting | computed | `loudness.measuredCases`, `loudness.freshRecording`, `loudness.recordingDurationS`, `loudness.integratedLufs`, `loudness.truePeakDb`, `receipts.mixedPeak` | `loudness.truePeakDb <= P.maxTruePeakDb` (level 2 up to `P.hardTruePeakDb`, level 0 above), `absdiff(loudness.integratedLufs,P.targetLufs) <= P.lufsTolerance`, `loudness.recordingDurationS >= P.minLoudnessWindowS` (shorter recording caps at level 1), approved `mixedPeak` case receipts pass (non-fresh recording returns U) |
+| `loudness-and-voices:2` | Active voice cap and stealing on the target device | computed | `voices.device`, `voices.peakVoices`, `receipts.voiceStress` | `max(voices.peakVoices) <= P.voiceCap` (level 2 up to `P.hardVoiceCap`, level 0 above), approved `voiceStress` case receipts pass including `essentialStolen == 0` (wrong `voices.device` returns U) |
+| `space-and-variety:1` | Spatial direction identification | computed | `spatial.directionChoices`, `spatial.directionCorrect`, `spatial.directionTrials` | `wilsonLow(spatial.directionCorrect,spatial.directionTrials) >= P.minSpatialDirectionLow` (level 2 down to `P.hardSpatialDirectionLow`, level 0 below; mismatched `directionChoices` or thresholds at or below `1 / directionChoices` return U) |
+| `space-and-variety:2` | Same-cue repeat rate and sample variety | computed | `variety.measuredCases`, `variety.sameCuePerSecondMax`, `variety.maxIdenticalConsecutive` | `variety.sameCuePerSecondMax <= P.maxSameCuePerSecond` (level 2 up to `P.hardSameCuePerSecond`, level 0 above), `variety.maxIdenticalConsecutive <= P.maxIdenticalConsecutive` |
+| `voice-and-lifecycle:1` | Spoken lines and captions | computed | `captions.captionedMatching`, `captions.spokenLines`, `receipts.captionEvents` | `captions.captionedMatching == captions.spokenLines` (drops to level 0 on mismatch), approved `captionEvents` case receipts pass (derived `offsetMs = absdiff(captionMs, utteranceMs)`) |
+| `voice-and-lifecycle:2` | Lifecycle (mute, backgrounding, start rules, memory) | computed | `lifecycle.sessionsTested`, `lifecycle.measuredCases`, `lifecycle.resumeAfterBackground`, `lifecycle.muteRespected`, `lifecycle.startBlockedHandled`, `lifecycle.leakedNodesAfterRepeatedSessions` | `lifecycle.resumeAfterBackground is true`, `lifecycle.muteRespected is true`, `lifecycle.startBlockedHandled is true`, `lifecycle.leakedNodesAfterRepeatedSessions == 0` across at least `P.leakSessions` sessions (fewer sessions caps at level 1) |
 
 ## Growth checks (reported beside the grade, not scored)
 
 | Check | Areas | Reads | Passes when |
 |---|---|---|---|
 | `mic-fallback` | optional-input | `micFallback.tested`, `micFallback.openTracksAfterStop`, `micFallback.baselineAction`, `micFallback.deniedAction`, `micFallback.revokedAction` | denied and revoked access both tested; no microphone track left open after stopping; the alternative control gives the same action as the baseline after denied and after revoked access (all hard) |
+| `music-ducking` | audio-mix | `ducking.triggerCases`, `ducking.minDuckDbObserved` | `ducking.minDuckDbObserved >= P.minDuckDb` (when the design ducks music under dialogue or key SFX) |
+| `feedback-latency` | feedback-latency | `latency.device`, `latency.actionToSoundMs` | `p95(latency.actionToSoundMs) <= P.maxActionToSoundMs` (level 2 up to `P.hardActionToSoundMs`, level 0 above) on `P.audioDevice` with at least `P.minLatencySamples` samples (`>= 20`; fewer samples caps at level 1) |
 
-`mic-fallback` applies only when the game uses the microphone. Microphone input starts off and needs the owner's opt-in and the player's consent; see the `optional-microphone-input` skill. Leave `micFallback` out if your game does not use the microphone.
+`mic-fallback` applies only when the game uses the microphone. Microphone input starts off and needs the owner's opt-in and the player's consent; see the `optional-microphone-input` skill. `music-ducking` applies only when the game ducks music under voice or key sound effects. `feedback-latency` measures in-play action-to-audible latency (for example hit, jump or UI feedback triggers) on `P.audioDevice`. Leave any optional group out when you are not measuring it yet.
 
 ## Adapt to your game
 
@@ -97,29 +105,31 @@ Collect startup, mix and lifecycle evidence from your own audio stack. Name the 
 | Farming or life sim | The day is ending, a full inventory | A busy market or festival |
 | 3D arena game | Low health, an ability ready | A crowded fight |
 
-Browser-only checks: browsers start audio only after a first tap or key press (`load-and-start:2`) and may block autoplay (`lifecycle.startBlockedHandled`). In a native build, measure the first input handler on the target device anyway, and test the closest native case for autoplay (another app holding the audio, or a call interrupting it). Name that case in the report.
+Browser-only checks: browsers start audio only after a first tap or key press (`load-and-start:2`) and may block autoplay (`lifecycle.startBlockedHandled`). In a native or console build whose audio starts before player input, approve the `no-input-unlock` profile before scoring so `load-and-start:2` reads N/A and `load-and-start:1` takes the pillar's 20 points. For `lifecycle.startBlockedHandled`, test the closest native interruption case (another app holding audio focus or a call interrupting it) and name that case in the report.
 
-Some field names come from one kind of game: `captions.spokenLines` counts any spoken lines (narrator, characters or announcer), and `lifecycle.leakedNodesAfterRepeatedSessions` counts voices or audio nodes left after ten full play sessions (levels, races, rounds or in-game days).
+Some field names come from one kind of game: `captions.spokenLines` counts any spoken lines (narrator, characters or announcer), and `lifecycle.leakedNodesAfterRepeatedSessions` counts voices or audio nodes left after at least `profile.leakSessions` repeated full play sessions (levels, races, rounds or in-game days, recorded in `lifecycle.sessionsTested`).
 
 ### Lines that may not apply
 
-Three lines have an approved profile in `RUBRIC.json`. The owner approves the profile before scoring and sets it in the game profile, for example `"rubricProfile": ["no-spoken-lines", "no-spatial-audio"]` in `pack.profile`:
+Four lines have an approved profile in `RUBRIC.json`. The owner approves any that fit before scoring and sets them in the game profile, for example `"rubricProfile": ["no-input-unlock", "no-spoken-lines", "no-spatial-audio"]` in `pack.profile`:
 
 | Profile | Use when the game has | Line that reads N/A | Line that takes the pillar's 20 points | Group you can leave out |
 |---|---|---|---|---|
+| `no-input-unlock` | Native or console audio that starts before player input | `load-and-start:2` | `load-and-start:1` | `gesture` |
 | `no-music` | No music system | `music-and-mix:1` | `music-and-mix:2` | `music` |
 | `no-spoken-lines` | No spoken lines (narrator, characters or announcer) | `voice-and-lifecycle:1` | `voice-and-lifecycle:2` | `captions` |
 | `no-spatial-audio` | No positional or occluded sound | `space-and-variety:1` | `space-and-variety:2` | `spatial` |
 
-An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. A puzzle game with no spoken lines and no positional sound, for example, selects `["no-spoken-lines", "no-spatial-audio"]`. Name the profiles next to the grade.
+An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. A desktop puzzle game with no spoken lines and no positional sound, for example, selects `["no-input-unlock", "no-spoken-lines", "no-spatial-audio"]`. Name the profiles next to the grade.
 
-`load-and-start:2` has no profile. A native build whose audio starts before any input leaves `gesture` out; the line grades U (0 points, lower coverage) and the verdict stays CONDITIONAL. Say in the report that it does not apply, and never fill a line with made-up values.
+Any other line you cannot measure stays U (0 points, lower coverage) and the verdict stays CONDITIONAL. Say so in the report, and never fill a line with made-up values.
 
 ### Set up the pack
 
-- Measure loudness with an EBU R128 meter (the broadcast loudness standard) on a fresh in-game recording; write integrated LUFS (overall loudness) and true peak.
+- Measure loudness with an EBU R128 meter (the broadcast loudness standard) on a fresh, continuous representative gameplay recording lasting at least `profile.minLoudnessWindowS` seconds (recommended 1800 s / 30 minutes per ASWG-R001 game loudness guidance, or a shorter documented window for a vertical slice, covering idle, movement and active play); write `recordingDurationS`, integrated LUFS (overall loudness) and true peak.
 - Log peak active voices on the least capable supported audio device.
-- Copy `fixtures/good-pack.json`, keep its shape, and replace every value with numbers from your own build. Keep `synthetic` false (or remove it) for real packs.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: an intake `profile.json` holding your game profile thresholds and build IDs, one `<group>.json` per metric group, `case-receipts.json`, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. See `fixtures/example-intake/` for a complete synthetic intake folder you can pass to `engine/build-pack.mjs`. The producer writes the artifact files, their SHA-256 digests and the producer receipt (`producerReceipt`, distinct from per-case `case-receipts.json`), and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a producer receipt, grades INVALID.
+- If your build has no live deployment yet, set `liveSha` to the local build or commit id you tested and add a note saying it was a local run. All ten lines require recordings or runtime traces from a running build on the target device and stay U until captured.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls
@@ -127,7 +137,7 @@ An N/A line is not U and not a defect, and with every other line at level 3 or m
 - How loud the game should be overall, and the highest peak you allow, on each target device.
 - How many sounds may play at once on the weakest device, and how much audio may load before the first play.
 - If sounds are placed in space: how sure the direction test must be (`minSpatialDirectionLow`, the lowest share of correct answers the test may support, for example 0.8).
-- Which rubric profiles apply (`no-music`, `no-spoken-lines`, `no-spatial-audio`), approved before scoring and set as `rubricProfile` in the game profile.
+- Which rubric profiles apply (`no-input-unlock`, `no-music`, `no-spoken-lines`, `no-spatial-audio`), approved before scoring and set as `rubricProfile` in the game profile.
 
 ## Blockers
 
@@ -142,14 +152,15 @@ Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in yo
 | `game-profile` | consumes | required | The owner, via the getting-started skill | Run the getting-started skill first; lines with no threshold grade U |
 | `evidence-pack` | consumes | required | Your CI run, test harness or manual capture | No grade; the engine refuses the pack (INVALID) |
 | `feel-findings` | consumes | optional | Game Feel (01) | Grade without it; list the essential sounds with the owner instead |
+| `dialogue-draft` | consumes | optional | NPC and Lore (14) | Grade without it; ask the owner which spoken lines exist |
 | `audio-mix-report` | produces | optional | Game Feel (01), Trailer Director (10), Access, Input and Localization (21) | They measure loudness and caption timing themselves or leave it unmeasured |
-| `grade-record` | produces | required | Bug Desk (18), the owner | Nothing to compare next week; run the engine again |
-| `ticket-draft` | produces | optional | Bug Desk (18), then the human files it | Findings stay in the report only |
+| `grade-record` | produces | required | Producer (12), the owner | Nothing to compare next week; run the engine again |
+| `ticket-draft` | produces | optional | Producer (12) and Bug Desk (18), then the human files it | Findings stay in the report only |
 
 ## Files
 
-- `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine source so a new owner gets it without this folder.
+- `recipe.json`: the importable bot template. The `*-lens-engine` skill and its `-part-` skills carry the engine source so a new owner gets it without this folder. Each `SKILL.md` is under 64 KB, so it fits one paste.
 - `engine/lens-kit.mjs`, `engine/lens.mjs`: the engine (no dependencies, Node 18+).
-- `fixtures/good-pack.json`, `fixtures/mutations.json`: worked example and its negative and missing-input cases.
+- `fixtures/good-pack.json`, `fixtures/mutations.json`, `fixtures/example-intake/`: worked example, negative and missing-input cases, and a synthetic intake folder for `engine/build-pack.mjs`.
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.
 

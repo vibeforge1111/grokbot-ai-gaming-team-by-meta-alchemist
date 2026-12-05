@@ -1,0 +1,5 @@
+# Synthetic planned scenarios trace (not a measurement of any real game)
+build_live_sha=example-live-sha
+scenario=first-session status=PASS
+scenario=retry-after-fail status=PASS
+scenario=pause-resume-edge status=PASS

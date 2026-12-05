@@ -1,0 +1,34 @@
+{
+  "synthetic": true,
+  "note": "Synthetic idempotent reward claim retry trace on single local save path.",
+  "buildLiveSha": "example-live-sha",
+  "savePaths": [
+    "local-save"
+  ],
+  "retriesSimulated": 12,
+  "duplicateGrantsByPath": [
+    0
+  ],
+  "sampleEvents": [
+    {
+      "claimId": "quest-01-turnip",
+      "attempt": 1,
+      "granted": 50,
+      "totalBalance": 50
+    },
+    {
+      "claimId": "quest-01-turnip",
+      "attempt": 2,
+      "granted": 0,
+      "totalBalance": 50,
+      "deduped": true
+    },
+    {
+      "claimId": "quest-01-turnip",
+      "attempt": 3,
+      "granted": 0,
+      "totalBalance": 50,
+      "deduped": true
+    }
+  ]
+}

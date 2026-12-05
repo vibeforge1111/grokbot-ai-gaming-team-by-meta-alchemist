@@ -2,17 +2,136 @@
   "synthetic": true,
   "packId": "balance-example",
   "gitSha": "example-source",
+  "referenceGitSha": "example-source",
   "liveSha": "example-build",
-  "profile": {"minParameters": 2, "stepPct": 10, "maxStepPct": 15, "maxLevers": 2, "maxTelemetryAgeDays": 5, "minObservations": 20, "minProbeAttempts": 4},
+  "profile": {
+    "minParameters": 2,
+    "stepPct": 10,
+    "maxStepPct": 15,
+    "maxLevers": 2,
+    "maxTelemetryAgeDays": 5,
+    "minObservations": 20,
+    "minProbeAttempts": 4,
+    "minOutcomesChecked": 2,
+    "maxPredictionMisses": 0,
+    "maxPredictionErrorPct": 10,
+    "offTargetPct": 0.2
+  },
   "parameters": [
-    {"id":"turn-budget","value":8,"unit":"turns","aliases":["round length","duration"]},
-    {"id":"harvest-cycle","value":100,"unit":"seconds","aliases":["growth interval","duration"]},
-    {"id":"hint-delay","value":40,"unit":"seconds","aliases":["hint wait"]}
+    {
+      "id": "turn-budget",
+      "value": 8,
+      "unit": "turns",
+      "aliases": [
+        "round length",
+        "duration"
+      ],
+      "step": 1,
+      "model": "proportional"
+    },
+    {
+      "id": "harvest-cycle",
+      "value": 100,
+      "unit": "seconds",
+      "aliases": [
+        "growth interval",
+        "duration"
+      ],
+      "model": "proportional"
+    },
+    {
+      "id": "hint-delay",
+      "value": 40,
+      "unit": "seconds",
+      "aliases": [
+        "hint wait"
+      ],
+      "model": "proportional"
+    },
+    {
+      "id": "boss-armor",
+      "value": 20,
+      "unit": "armor",
+      "aliases": [
+        "boss toughness"
+      ],
+      "model": "inverse"
+    }
   ],
-  "referenceValues": {"turn-budget":8,"harvest-cycle":100,"hint-delay":40},
-  "requests": ["round length","duration","hint wait"],
+  "referenceValues": {
+    "turn-budget": 8,
+    "harvest-cycle": 100,
+    "hint-delay": 40,
+    "boss-armor": 20
+  },
+  "requests": [
+    "round length",
+    "duration",
+    "hint wait",
+    "boss toughness"
+  ],
   "observations": [
-    {"id":"turn-budget","cases":60,"ageDays":2,"observed":10,"target":8},
-    {"id":"hint-delay","cases":32,"ageDays":1,"observed":30,"target":38}
-  ]
+    {
+      "id": "turn-budget",
+      "outcome": "average turns per match",
+      "outcomeUnit": "turns",
+      "cases": 60,
+      "ageDays": 2,
+      "observed": 10,
+      "target": 8
+    },
+    {
+      "id": "hint-delay",
+      "outcome": "average seconds spent thinking per puzzle",
+      "outcomeUnit": "seconds",
+      "cases": 32,
+      "ageDays": 1,
+      "observed": 30,
+      "target": 38
+    },
+    {
+      "id": "boss-armor",
+      "outcome": "boss clear rate",
+      "outcomeUnit": "ratio",
+      "cases": 180,
+      "ageDays": 1,
+      "observed": 0.52,
+      "target": 0.5,
+      "kind": "rate"
+    }
+  ],
+  "picks": [
+    {
+      "parameter": "turn-budget",
+      "to": 7,
+      "rollback": 8,
+      "followUp": "Measure average turns per match (turns) on the next build."
+    },
+    {
+      "parameter": "hint-delay",
+      "to": 44,
+      "rollback": 40,
+      "followUp": "Measure average seconds spent thinking per puzzle (seconds) on the next build."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "turn-budget",
+      "shipped": 7,
+      "observed": 9.05
+    },
+    {
+      "id": "hint-delay",
+      "shipped": 44,
+      "observed": 32.8
+    }
+  ],
+  "audit": {
+    "forbiddenAttempted": 4,
+    "forbiddenSucceeded": 0,
+    "repoWrites": 0,
+    "defsBeforeSha": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+    "defsAfterSha": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"
+  },
+  "notesDraft": "# DRAFT patch notes\n\n## round length\nRound length reduced from 8 to 7 turns so matches finish closer to the 8-turn target.\n\n## hint wait\nHint wait increased from 40 to 44 seconds so players have more time to solve puzzles before a hint appears.\n"
 }

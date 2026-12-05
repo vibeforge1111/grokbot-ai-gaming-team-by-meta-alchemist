@@ -1,0 +1,12 @@
+{
+  "id": "receipt-feedback",
+  "kind": "capture",
+  "synthetic": true,
+  "note": "Synthetic post-cue consequence readback transcript for example-05-intake matching fixtures/session-notes.md#feedback verbatim. Not from real players.",
+  "source": "fixtures/session-notes.md#feedback",
+  "observations": [
+    { "caseId": "feedback-p1", "offsetS": 16, "cue": "chime-and-path-glow", "verbatim": "The route opened.", "coded": "route opened" },
+    { "caseId": "feedback-p2", "offsetS": 14, "cue": "chime-and-path-glow", "verbatim": "The path lit up, so it is joined.", "coded": "route opened" },
+    { "caseId": "feedback-p3", "offsetS": 19, "cue": "chime-and-path-glow", "verbatim": "The gate opened.", "coded": "route opened" }
+  ]
+}

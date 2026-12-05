@@ -11,9 +11,17 @@
    6
   ],
   "maxMultiAttackerErrS": 0.05,
-  "maxRewardIntervalWidth": 0.05,
+  "maxRewardRelativeWidth": 0.25,
   "maxProgressStepDays": 45,
+  "minAssumptions": 2,
+  "minRetries": 10,
   "minFreeShareOfPaid": 0.6,
+  "minFailurePathTests": 3,
+  "minBalanceOperations": 20,
+  "sinkToSourceBand": [
+   0.6,
+   1.15
+  ],
   "maxModelDeltaS": 0.5,
   "combatModel": "simultaneous",
   "cases": {
@@ -55,11 +63,14 @@
      "id": "cohort"
     }
    ]
-  }
+  },
+  "minSimulationRuns": 30,
+  "minChoiceEntropy": 0.6,
+  "savePaths": 2
  },
  "artifacts": [
   {
-   "id": "art-ttk",
+   "id": "art-timeToDefeat",
    "kind": "trace",
    "path": "traces/timeToDefeat.json",
    "sha256": null
@@ -71,7 +82,7 @@
    "sha256": null
   },
   {
-   "id": "art-loot",
+   "id": "art-randomRewards",
    "kind": "static",
    "path": "static/randomRewards.json",
    "sha256": null
@@ -101,7 +112,7 @@
    "sha256": null
   },
   {
-   "id": "art-f2p",
+   "id": "art-freeVsPaid",
    "kind": "static",
    "path": "static/freeVsPaid.json",
    "sha256": null
@@ -116,6 +127,12 @@
    "id": "art-balance",
    "kind": "trace",
    "path": "traces/balance.json",
+   "sha256": null
+  },
+  {
+   "id": "art-flow",
+   "kind": "static",
+   "path": "static/flow.json",
    "sha256": null
   },
   {
@@ -134,6 +151,12 @@
    "id": "sample-combat-config",
    "kind": "config",
    "path": "receipts/combat-config.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-progression-config",
+   "kind": "config",
+   "path": "receipts/progression-config.json",
    "sha256": null
   },
   {
@@ -171,12 +194,19 @@
    "kind": "static",
    "path": "receipts/simulationRun/cohort.json",
    "sha256": null
+  },
+  {
+   "id": "art-meta",
+   "kind": "static",
+   "path": "static/meta.json",
+   "sha256": null
   }
  ],
  "metrics": {
   "timeToDefeat": {
-   "artifact": "art-ttk",
+   "artifact": "art-timeToDefeat",
    "label": "sim",
+   "labelledSimulated": true,
    "perAttackP50S": [
     1.8,
     2.6,
@@ -207,10 +237,14 @@
    ]
   },
   "randomRewards": {
-   "artifact": "art-loot",
+   "artifact": "art-randomRewards",
    "drops": 20000,
    "rare": 1000,
-   "intervalsReported": true
+   "intervalsReported": true,
+   "configuredRate": 0.05,
+   "tiersChecked": 1,
+   "adjustedLow": 0.047064,
+   "adjustedHigh": 0.053108
   },
   "reachability": {
    "artifact": "art-reachability",
@@ -220,10 +254,19 @@
   "progression": {
    "artifact": "art-progression",
    "assumptionsStated": [
-    "daily-minutes",
-    "success-rate"
+    {
+     "name": "daily-minutes",
+     "value": "25 min/day",
+     "source": "measured"
+    },
+    {
+     "name": "success-rate",
+     "value": "72%",
+     "source": "assumed"
+    }
    ],
-   "stepDaysEstimate": 32
+   "measuredAssumptions": 1,
+   "stepDaysEstimate": 22
   },
   "storage": {
    "artifact": "art-storage",
@@ -241,14 +284,16 @@
   "rewards": {
    "artifact": "art-rewards",
    "retriesSimulated": 50,
-   "duplicateGrantsA": 0,
-   "duplicateGrantsB": 0
+   "duplicateGrantsByPath": [
+    0,
+    0
+   ]
   },
   "freeVsPaid": {
-   "artifact": "art-f2p",
-   "assumptionsStated": true,
+   "artifact": "art-freeVsPaid",
    "freeItemsPerPeriod": 42,
-   "paidItemsPerPeriod": 60
+   "paidItemsPerPeriod": 60,
+   "assumptionsWritten": true
   },
   "payments": {
    "artifact": "art-payments",
@@ -262,6 +307,14 @@
    "operations": 120,
    "mismatches": 0
   },
+  "flow": {
+   "artifact": "art-flow",
+   "sinkToSourceRatio": [
+    0.82,
+    0.91,
+    0.96
+   ]
+  },
   "storePricing": {
    "artifact": "art-storePricing",
    "items": 12,
@@ -273,6 +326,11 @@
    "paidOfferItems": 20,
    "reviewedItems": 20,
    "paidPowerItems": 0
+  },
+  "meta": {
+   "artifact": "art-meta",
+   "normalizedEntropy": 0.84,
+   "measuredCases": 500
   }
  },
  "receipts": {
@@ -282,7 +340,7 @@
     "liveSha": "example-live-sha",
     "artifact": "art-multiAttacker",
     "config": "sample-combat-config",
-    "timingTrace": "art-ttk",
+    "timingTrace": "art-timeToDefeat",
     "seed": "sample-seed",
     "rounding": "floor per contribution",
     "cadence": "config interval",
@@ -318,7 +376,8 @@
     "isolated": true,
     "expected": 0,
     "observed": 0,
-    "snapshot": "art-payments"
+    "snapshot": "art-payments",
+    "discrepancy": 0
    },
    {
     "id": "duplicate",
@@ -327,7 +386,8 @@
     "isolated": true,
     "expected": 1,
     "observed": 1,
-    "snapshot": "art-payments"
+    "snapshot": "art-payments",
+    "discrepancy": 0
    },
    {
     "id": "rollback",
@@ -336,7 +396,8 @@
     "isolated": true,
     "expected": 0,
     "observed": 0,
-    "snapshot": "art-payments"
+    "snapshot": "art-payments",
+    "discrepancy": 0
    }
   ],
   "simulationRun": [
@@ -348,7 +409,7 @@
     "seed": "sample-seed",
     "horizon": 60,
     "repetitions": 50,
-    "config": "sample-combat-config",
+    "config": "sample-progression-config",
     "lowDays": 18,
     "estimateDays": 22,
     "highDays": 28

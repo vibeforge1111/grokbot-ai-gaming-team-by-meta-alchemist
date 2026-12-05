@@ -1,0 +1,33 @@
+{
+  "id": "art-weight",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic scene texture download byte trace.",
+  "rows": [
+    {
+      "scene": "title-menu",
+      "compressedBytes": 14000000,
+      "atlasCount": 2
+    },
+    {
+      "scene": "stage-01",
+      "compressedBytes": 18500000,
+      "atlasCount": 3
+    },
+    {
+      "scene": "stage-02",
+      "compressedBytes": 21000000,
+      "atlasCount": 3
+    },
+    {
+      "scene": "shop-screen",
+      "compressedBytes": 15200000,
+      "atlasCount": 2
+    },
+    {
+      "scene": "boss-arena",
+      "compressedBytes": 20400000,
+      "atlasCount": 3
+    }
+  ]
+}

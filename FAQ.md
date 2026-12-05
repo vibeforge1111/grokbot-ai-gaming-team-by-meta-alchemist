@@ -6,9 +6,9 @@ Short answers for the first afternoon. The starter path is [Get started with you
 
 ## Which bots should I add first?
 
-Four, in this order: Game Feel (01), HUD (09), Bug Desk (18), Producer (12). They are all shipping bots. Reasons and first prompts are in the getting started guide. What is shipping, preview, or missing is listed in [READINESS.md](READINESS.md).
+Five, in this order: Game Feel (01), Game Loop (05), HUD (09), Bug Desk (18), Producer (12). They are all shipping bots. Game Loop joins the team; it does not replace Producer. Reasons and first prompts are in the getting started guide. What is shipping or still preview is listed in [READINESS.md](READINESS.md).
 
-Do not install all 23 on day one.
+Do not install every bot on day one.
 
 ## The catalog says Share link coming soon. Did I miss a button?
 
@@ -16,7 +16,7 @@ No. Grok Bot cannot import this repo from GitHub. A live install link looks like
 
 ## Which file do I paste?
 
-Inside the bot's `skills/` folder, each subfolder has one `SKILL.md`. Paste the whole file, including the top `---` block. Save the skill whose name ends in `-lens-engine` first, then the one that ends in `-getting-started`, then the others.
+Inside the bot's `skills/` folder, each subfolder has one `SKILL.md`. Paste the whole file, including the top `---` block. Save the skill whose name ends in `-lens-engine` first, with its parts (`-lens-engine-part-2` and so on), then the one that ends in `-getting-started`, then the others. Every `SKILL.md` is under 64 KB, so each one fits one paste. The engine is split into parts only to stay under that size.
 
 Then paste the facts in `MEMORY.md`.
 
@@ -86,25 +86,21 @@ node tests/lens-negative-fixtures.mjs
 
 The sample grade does not need `npm install`. This repo has no dependencies.
 
-## Why are some numbers missing?
+## Why are some numbers previews?
 
-02, 04, 07, 08, and 16 are not in this release. The reasons are in [CHANGELOG.md](CHANGELOG.md). The numbers that are here stay stable, so 03 stays 03 even though 02 is absent.
+Seven bots are in this release as previews: 02, 04, 07, 08, 16, 29, and 30. They work and their tests pass, but they are not yet held to the release standard. Each README lists what it still needs. 29 is Studio Director and 30 is Game Clipmaker. Numbers that are here stay stable.
 
-Playtest QA (template 02) is the one people ask about. Until it exists, capture evidence yourself, from a playtest or from CI, and hand it to Bug Desk.
+Playtest and Performance (template 02) is now a preview. You can try it for journeys and frame time. You can still capture evidence yourself, from a playtest or from CI, and hand it to Bug Desk.
 
 ## What does preview mean?
 
 The bot runs and its tests pass. It is not held to the release standard yet. Its README lists what it still needs. Use a preview to try an idea. Do not use it as the grade that decides a release. The starter team does not include a preview.
 
-Templates 23 through 28 also have no pipeline page yet. Use their HOW-TO-USE file. Their install notes mention importing `recipe.json`. If you do not see that action, paste skills the same way as the starter team.
+Every template has a pipeline page. Support Desk (23) through App Store (28) are shipping. The seven previews are listed in [READINESS.md](READINESS.md). Some install notes mention importing `recipe.json`. If you do not see that action, paste skills the same way as the starter team.
 
-## The bot says connectors, a bot editor, or a share link
+## The page says a bot editor, or a share link
 
-Those words appear in the preview install notes and in INSTALL.md. This repo does not describe a button for them.
-
-<!-- TODO: founder: confirm the Grok Bot labels for saving a skill, saving a memory fact, creating a routine, importing recipe.json, and "connectors". The public docs only repeat the chat phrases already in INSTALL.md. -->
-
-Until those labels are confirmed, use the chat phrases:
+Some install notes mention importing `recipe.json` into a bot editor, and INSTALL.md describes share links. Share links are not live yet, and this repo does not describe a button for the import. If you do not see one, use the chat phrases:
 
 > Save this as a skill.
 
@@ -118,12 +114,10 @@ Producer is the exception. Its routine prompt is not weekly until you choose a c
 
 [examples/pixel-pantry/](examples/pixel-pantry/) is a fictional cooking game. HUD and Bug Desk grade two synthetic builds. It is a demo of the before and after, not a template you add to Grok Bot.
 
-## Open questions
+## What is not confirmed yet
 
-These stay generic until a maintainer confirms them. The pages do not invent Grok Bot menus.
+These stay generic until they are confirmed. The pages do not invent Grok Bot menus.
 
 1. The exact app labels for saving a skill, saving memory, and creating a routine. The docs use the chat phrases from [INSTALL.md](INSTALL.md).
-2. Whether preview bots can import `recipe.json` in a bot editor, and what "leave connectors off" refers to. Newcomers are told to paste skills if they do not see an import action.
-3. Live `grokbot://` share links. All 23 bots still say Share link coming soon.
-4. Whether Game Loop (05, now shipping) should replace Producer in the starter four. This pass keeps Producer, because it reads the other three and plans the week. Game Loop stays the optional fifth when the question is the core loop.
-5. Pipeline pages for bots 23 through 28. They are not written here, because the repo does not have them yet.
+2. Whether your Grok Bot shows an import action for `recipe.json`. If you do not see one, paste the skills.
+3. Live `grokbot://` share links. Every bot still says Share link coming soon.

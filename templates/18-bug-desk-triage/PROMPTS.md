@@ -1,4 +1,4 @@
-# Playtest Bug Desk & Repro Triage Director: recommended prompts
+# Playtest Bug Desk and Repro Triage Director: recommended prompts
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
@@ -15,12 +15,12 @@ Run the bug-desk-triage-getting-started skill. Ask me one question at a time. My
 Decisions the bot will ask you about early, one question at a time:
 
 - Which kinds of bug may be P0 for your game (for example payments, lost saves or items players paid for).
-- How many clean runs in a row a flaky bug must pass before it counts as fixed.
-- Whether your game has share, invite or referral links (if not, that growth check stays unmeasured).
+- How many clean runs in a row each flaky bug must pass before it counts as fixed (or whether the `no-flaky-reports` / `no-audit-defects` profiles apply to this build).
+- Whether your game tracks external platform, store, deep-link or SDK integration bugs separately (`external-integration-intake`; if not, leave `integrationIntake` out and that growth check stays unmeasured).
 
 ## 2. Routine prompts
 
-**Playtest Bug Desk & Repro Triage Director: weekly grade** (create it as a routine; weekly by default, daily during a playtest week):
+**Playtest Bug Desk and Repro Triage Director: weekly grade** (create it as a routine; weekly by default, daily during a playtest week):
 
 ```
 Use the owner-approved pack for the intended build and profile. If capture or execution is unavailable, record NOT_RUN locally. Run `node engine/lens.mjs <pack.json>`. Draft a local report with verdict, grade, supported points, coverage, interval (the lowest and highest grade the U lines allow) and U lines. Record both build IDs and rubric hashes. Compare levels only for matching rubric hashes and profiles, and explain the cause of each change. Draft one local ticket candidate per measured finding with its pack and artifact IDs for human review. Only the human files or sends drafts. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default. Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -29,13 +29,13 @@ Use the owner-approved pack for the intended build and profile. If capture or ex
 Daily variant during an active playtest:
 
 ```
-Every day at <time>, check for a new evidence pack for Playtest Bug Desk & Repro Triage Director. If there is one, grade it with `node engine/lens.mjs <pack.json>` and save a local three-line draft for human review: verdict, grade with coverage, and the single biggest change since yesterday. If there is no new pack, record NOT_RUN in the local draft. Only the human reviews and sends it.
+Every day at <time>, check for a new evidence pack for Playtest Bug Desk and Repro Triage Director. If there is one, grade it with `node engine/lens.mjs <pack.json>` and save a local three-line draft for human review: verdict, grade with coverage, and the single biggest change since yesterday. If there is no new pack, record NOT_RUN in the local draft. Only the human reviews and sends it.
 ```
 
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the bug-desk-triage-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the bug-desk-triage-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **duplicate-report-grouping**: many crash reports, error logs, player reports or findings from other templates may describe the same bug.
@@ -68,8 +68,8 @@ Grade <pack.json> with the bug-desk-triage-lens-engine engine. Lead with verdict
 We are at <grade>/100 on gbf-18-bug-desk-triage. Pick the two lowest lines that are measured, propose the smallest fix for each, and tell me exactly what before and after evidence would prove it. Do not change thresholds. After I ship the fix, regrade the new pack and show the delta per line.
 ```
 
-## 5. External judge prompt (optional)
+## 5. External review prompt (optional)
 
 ```
-For human delivery only. Prepare a sanitized local brief for an independent reviewer. For judged lines return lineId, level, judge, evidenceIds and note. Cite an artifact of the required type or return U. For computed lines comment on evidence quality and retain the engine level.
+For human delivery only. Prepare a sanitized local brief for an independent QA reviewer. All ten lines in gbf-18-bug-desk-triage are computed from pack metrics, read-only tracker export populations and case receipts: comment on repro quality, deduplication accuracy and verification rigour while retaining every engine level.
 ```

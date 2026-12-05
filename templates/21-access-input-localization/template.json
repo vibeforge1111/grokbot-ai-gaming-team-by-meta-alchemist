@@ -5,7 +5,7 @@
   "slug": "21-access-input-localization",
   "name": "Access, Input and Localization QA",
   "shortName": "Access",
-  "version": "1.0.1",
+  "version": "2.1.0",
   "status": "shipping",
   "summary": "Check whether players can navigate, read and control your game across supported inputs, languages and accessibility settings.",
   "stage": "Polish, Ship",
@@ -22,8 +22,10 @@
     "readability-and-caption-evidence",
     "motion-flash-comfort-check",
     "string-inventory-and-pseudo-locale",
-    "file-to-shared-ledger",
-    "access-input-localization-lens-engine"
+    "draft-ledger-ticket",
+    "access-input-localization-lens-engine",
+    "access-input-localization-lens-engine-part-2",
+    "access-input-localization-lens-engine-part-3"
   ],
   "routines": [
     "access-input-localization-weekly-grade"
@@ -31,21 +33,16 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-21-access-input-localization",
-    "version": "1.2.0",
-    "hash": "sha256:6f75de48ce38d716710d749e86779f290245f33b76e9800faf86ad9a8bf8f593"
+    "version": "1.6.0",
+    "hash": "sha256:5a3878a59911b48677030969dc0a538ba09f6ae8c836cdeabde7133aaa81d3d2"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
-  "evidence": {
-    "legacyGrade": null,
-    "externalReviewMin": 4.5,
-    "externalReadiness": "after-fixes"
-  },
   "handoffs": {
-    "takesFrom": "HUD Designer and the playtest team.",
-    "handsTo": "Bug Desk (local ticket drafts)."
+    "takesFrom": "HUD (09) for hud-capture-set, Audio (13) for audio-mix-report, NPC and Lore (14) for dialogue-draft, and the playtest team or owner for tracker-export.",
+    "handsTo": "Bug Desk (local ticket drafts). NPC and Lore, Store Page and App Store read the access report."
   },
   "teamSpec": "1.0.0",
   "compat": {
@@ -105,12 +102,14 @@
     {
       "artifact": "tracker-export",
       "required": false,
-      "schema": "spec/artifacts/tracker-export.schema.json"
+      "schema": "spec/artifacts/tracker-export.schema.json",
+      "whenMissing": "Continue: draft new findings without duplicate-ticket cross-checks, and write \"ASSUMPTION: no tracker-export available\" in the report."
     },
     {
       "artifact": "dialogue-draft",
       "required": false,
-      "schema": "spec/artifacts/dialogue-draft.schema.json"
+      "schema": "spec/artifacts/dialogue-draft.schema.json",
+      "whenMissing": "Continue: build the caption cue list and string inventory directly from the build's text and audio files, and write \"ASSUMPTION: no dialogue-draft available\" in the report."
     }
   ],
   "memory": {

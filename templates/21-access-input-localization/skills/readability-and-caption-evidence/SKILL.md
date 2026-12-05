@@ -4,7 +4,7 @@ description: "Use when measuring text size and contrast over real game scenes, c
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -20,7 +20,7 @@ Rubric lines this feeds: `readability:1`, `readability:2`, `captions-and-assisti
 
 ## 1. Text size and contrast over real scenes
 
-Capture the smallest text and the lowest-contrast states on every viewport in the profile, including text over moving or busy scenes. Measure the rendered frame; a contrast value read from a style sheet alone does not count. Record `text.minPx` (the smallest rendered text height in pixels) and `text.pairs` (the foreground and background colour pairs you captured). The engine compares them with `profile.minTextPx` and `profile.minContrast`.
+Capture the smallest player-facing text and the lowest-contrast states on the smallest supported viewport in the profile, including text over moving or busy scenes. If `.grokbot-team/artifacts/hud-capture-set/` exists (from HUD 09), use those HUD captures as candidate scenes for text size, contrast and colour-backup checks, still measuring directly on the rendered frame. Measure only text that is currently active and readable to the player (exclude dimmed or occluded HUD text sitting behind an open modal overlay, and state the measured viewport width and height in the capture artifact). Measure the rendered frame; a contrast value read from a style sheet alone does not count. When text sits over a gradient or moving scene, sample the lowest-contrast background pixel behind the glyph; if the text has a solid opaque outline or backing plate enclosing each glyph, measure against that outline or plate edge (ignore faint soft drop shadows). Record `text.minPx` (the smallest rendered text height in CSS/rendered pixels on the smallest supported viewport), `text.pairs` (normal/small text foreground and background colour pairs, compared with `profile.minContrast`, e.g. 4.5:1) and `text.largePairs` (large headings at or above 18pt or 14pt bold, compared with `profile.minContrastLarge`, e.g. 3:1). (For reference, phone or desktop UI often sets `minTextPx` around 12 to 16 px, while TV or console 10-foot UI often needs 26 to 28 px at 1080p; take the floor from your platform's guideline.)
 
 Examples (illustrative): a racing game's lap counter over a bright sky, a farming sim's crop tooltip over grass, a strategy game's unit health numbers over terrain, a puzzle game's score over animated tiles.
 
@@ -32,13 +32,13 @@ Examples (illustrative): team colours in an arena game also get distinct shapes;
 
 ## 3. Captions, event by event
 
-List every sound that carries information the player needs (`captions.requiredCues`): spoken lines, warnings, a hazard approaching off screen, a timer running out. Match each one to a visible caption or a documented equivalent at the same playback time (`captions.captionedCues`). For each approved case in `profile.cases.cueMatches`, record a row in `receipts.cueMatches` with `event`, `caption`, `eventMs` and `captionMs`. The engine checks that the caption is the right one and that the delay is within `profile.maxCaptionOffsetMs`.
+List every sound that carries information the player needs (`captions.requiredCues`): spoken lines, warnings, a hazard approaching off screen, a timer running out. If `.grokbot-team/artifacts/audio-mix-report/` (13 Audio) or `.grokbot-team/artifacts/dialogue-draft/` (14 NPC and Lore) exists, use those exports to verify that every spoken line and gameplay audio cue is represented in the required cue list. Match each one to a visible caption or a documented equivalent at the same playback time (`captions.captionedCues`). For each approved case in `profile.cases.cueMatches`, record a row in `receipts.cueMatches` with `event`, `caption`, `eventMs`, `captionMs`, `textPx` (rendered caption text height, compared with `profile.minCaptionPx`), `backgroundPlate` (true when captions sit on an opaque or high-contrast backing plate) and `speakerLabelled` (true when speaker or sound-source tags such as `[Guide]` or `[Warning chime]` are shown). The engine checks identity, onset delay (`<= profile.maxCaptionOffsetMs`) and legibility (`textPx`, `backgroundPlate`, `speakerLabelled`).
 
-If no sound in your game carries information the player needs, record that decision with the profile approval. With zero required cues the line reads U, never a pass.
+If no sound in your game carries information the player needs, ask the owner to approve the `no-information-sound` profile before scoring (`captions-and-assistive-info:1` reads N/A and `captions-and-assistive-info:2` takes the pillar's 20 points). Without that profile approval, zero required cues read U, never a pass.
 
 ## 4. Menus and error messages
 
-Use every menu with each supported input, and read each error message: does it say what went wrong and what to do next? Record `menus.navigableWithSupportedInputs`, `menus.errorsUnderstandable` and `menus.measuredCases`. The first field is named for keyboard and gamepad. If your game supports neither (for example a touch-only phone game), leave `menus` out so the line stays U, and write the reason next to the profile approval.
+Use every menu in `profile.menus` with each input in `profile.devices`, and read each approved error message: does it say what went wrong and what to do next? Record `menus.navigableWithSupportedInputs`, `menus.errorsUnderstandable` and `menus.measuredCases` (total menu-device and error checks run). For each approved menu-device pair in `profile.cases.menuChecks`, record a row in `receipts.menuChecks` with `menu`, `device` and `reachable` (boolean; false drops `captions-and-assistive-info:2` to level 0). For each approved error state in `profile.cases.errorChecks`, record a row in `receipts.errorChecks` with `errorId`, `saysWhat` and `saysNext` (both booleans; either false caps the line at level 2). A touch-only game measures its menus with touch. Record `navigableWithSupportedInputs` false when any menu has an item one supported input cannot reach.
 
 Record missing evidence locally as a capture task.
 
@@ -53,5 +53,7 @@ Swap one caption so it no longer matches its event. `captions-and-assistive-info
 - Calling red and green "fine" because the shapes differ slightly; check the simulated view.
 
 Gather evidence for `node engine/lens.mjs <pack.json>`.
+
+Stop: if a capture is missing for a screen, or the caption log has no timestamps, do not estimate. Leave that group out so the line reads U, and list the capture that is needed.
 
 Record skipped capture or execution as NOT_RUN.

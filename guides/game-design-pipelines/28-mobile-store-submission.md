@@ -4,8 +4,6 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Review target-specific evidence and draft a store readiness checklist for a human release owner.
 
-**Status: preview, not shipping.** The template works and its tests pass, but it is not held to the release standard. It still uses lens-kit 1.1.0, it has no pack producer with receipts, the second non-Capacitor example is still missing, and one line probes this template's own code. Use it to draft a checklist. The human submits the build. Do not treat the grade as a release gate. The template README lists the remaining ship blockers.
-
 Template folder: [templates/28-mobile-store-submission](../../templates/28-mobile-store-submission/). Install and prompts: [HOW-TO-USE.md](../../templates/28-mobile-store-submission/HOW-TO-USE.md), [PROMPTS.md](../../templates/28-mobile-store-submission/PROMPTS.md).
 
 ## When to use it
@@ -28,6 +26,6 @@ Template folder: [templates/28-mobile-store-submission](../../templates/28-mobil
 
 1. **Set up once:** run `store-submission-getting-started` and answer its questions one at a time, including the target storefront.
 2. **Checklist:** run `store-submission-checklist` against the evidence you have. Use `store-submission-owner-answers` for questions only the owner can answer, and `store-submission-code-brief` for a local brief to your coding agent.
-3. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). For a real pack, run `node engine/lens.mjs <pack.json>`.
+3. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). For a real build, write a pack with `node mobile/run.mjs <checks.json or folder> --out pack-dir` (adding `--pack-id`, `--git-sha` and `--live-sha` for a folder), then run `node engine/lens.mjs pack-dir/pack.json`.
 4. **Stop before submit:** keep the checklist as a local draft. The release owner submits the build in the store console.
 

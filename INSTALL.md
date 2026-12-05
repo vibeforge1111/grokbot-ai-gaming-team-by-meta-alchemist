@@ -27,7 +27,7 @@ Works today, no link needed.
 1. **Skills.** Open the template's `skills/` folder. For each skill, paste the whole `SKILL.md` into a Grok Bot chat and say:
    > Save this as a skill.
 
-   Save the `*-lens-engine` skill first (it carries the engine code), then the `*-getting-started` skill, then the rest.
+   Save the `*-lens-engine` skill and its `*-lens-engine-part-*` skills first (together they carry the engine code), then the `*-getting-started` skill, then the rest. Every `SKILL.md` is under 64 KB, so each one fits one paste.
 2. **Memory.** Open `MEMORY.md`. Paste each fact and say:
    > Remember this for this project.
 3. **Routines.** Open `PROMPTS.md`, section 2. For each routine prompt say:

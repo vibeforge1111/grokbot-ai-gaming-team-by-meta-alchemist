@@ -5,7 +5,7 @@
   "slug": "15-mcp-anticheat",
   "name": "Server Fairness & Anti-Cheat Guard",
   "shortName": "Server Fairness",
-  "version": "1.0.1",
+  "version": "2.2.0",
   "status": "shipping",
   "summary": "For games with a server, compare scene data across engines and review whether the server enforces your game's rules fairly.",
   "stage": "Production, Live",
@@ -20,7 +20,9 @@
     "mcp-anticheat-getting-started",
     "cross-editor-scene-parity",
     "server-authority-fairness-audit",
-    "mcp-anticheat-lens-engine"
+    "mcp-anticheat-lens-engine",
+    "mcp-anticheat-lens-engine-part-2",
+    "mcp-anticheat-lens-engine-part-3"
   ],
   "routines": [
     "mcp-anticheat-weekly-grade"
@@ -28,21 +30,12 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-15-mcp-anticheat-director",
-    "version": "1.3.0",
-    "hash": "sha256:2e8217e291cc5846098308b08d4006a4b6d04362e0d7d4dae200384016dd01aa"
+    "version": "2.1.0",
+    "hash": "sha256:821e0f14e6440fd58079eb1fba722ec8b23bb799b66945394dd164f28b2b6730"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
-  },
-  "evidence": {
-    "legacyGrade": 75.5,
-    "externalReviewMin": 5.5,
-    "externalReadiness": "after-fixes"
-  },
-  "handoffs": {
-    "takesFrom": "Network QA and player reports.",
-    "handsTo": "Bug Desk (local ticket drafts), Live Service Trust (enforcement policy)."
   },
   "teamSpec": "1.0.0",
   "compat": {
@@ -97,7 +90,7 @@
       "artifact": "layout-brief",
       "required": false,
       "schema": "spec/artifacts/layout-brief.schema.json",
-      "whenMissing": "Continue: the owner lists the scenes in profile.cases.sceneParity, and the report says \"ASSUMPTION: no layout-brief available\"."
+      "whenMissing": "Continue: the owner names the scene in sceneClient.json and sceneServer.json (or skips them for games without level geometry), and the report says \"ASSUMPTION: no layout-brief available\"."
     },
     {
       "artifact": "tracker-export",

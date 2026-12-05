@@ -1,0 +1,13 @@
+# Synthetic shader compile log (not a measurement of any real game)
+build_git_sha=example-git-sha
+build_live_sha=example-live-sha
+backends_compiled=webgpu,webgl2 prewarm_ms=800 hitch_threshold_ms=33.34
+[OK] backend=webgpu target=wgsl shader=synthetic_water_surface compile_ms=142 first_use_frame_ms=14.2
+[OK] backend=webgpu target=wgsl shader=synthetic_foliage_wind compile_ms=198 first_use_frame_ms=15.1
+[OK] backend=webgpu target=wgsl shader=synthetic_terrain_triplanar compile_ms=245 first_use_frame_ms=16.0
+[OK] backend=webgpu target=wgsl shader=synthetic_post_bloom compile_ms=215 first_use_frame_ms=13.8
+[OK] backend=webgl2 target=glsl300es shader=synthetic_water_surface compile_ms=118 first_use_frame_ms=14.9
+[OK] backend=webgl2 target=glsl300es shader=synthetic_foliage_wind compile_ms=164 first_use_frame_ms=15.5
+[OK] backend=webgl2 target=glsl300es shader=synthetic_terrain_triplanar compile_ms=202 first_use_frame_ms=16.2
+[OK] backend=webgl2 target=glsl300es shader=synthetic_post_bloom compile_ms=180 first_use_frame_ms=14.1
+summary: shaders=4 backends=2 failures=0 first_use_hitches=0

@@ -1,0 +1,94 @@
+{
+  "deviceLatency": [
+    {
+      "id": "kb-0",
+      "liveSha": "example-live-sha",
+      "artifact": "feel-capture",
+      "device": "keyboard",
+      "run": "run-0",
+      "seed": "level-1",
+      "samples": 20,
+      "latencyMs": [
+        58,
+        60,
+        61,
+        62,
+        63,
+        64,
+        64,
+        65,
+        66,
+        66,
+        67,
+        68,
+        69,
+        70,
+        70,
+        71,
+        72,
+        73,
+        74,
+        76
+      ]
+    },
+    {
+      "id": "kb-1",
+      "liveSha": "example-live-sha",
+      "artifact": "feel-capture",
+      "device": "keyboard",
+      "run": "run-1",
+      "seed": "level-1",
+      "samples": 20,
+      "latencyMs": [
+        56,
+        59,
+        60,
+        62,
+        62,
+        63,
+        65,
+        66,
+        66,
+        67,
+        68,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        78
+      ]
+    }
+  ],
+  "inputTasks": [
+    {
+      "id": "kb-jump",
+      "liveSha": "example-live-sha",
+      "artifact": "feel-capture",
+      "device": "keyboard",
+      "task": "jump-gap",
+      "completed": true
+    }
+  ],
+  "readyEmissions": [
+    {
+      "id": "dash-0",
+      "liveSha": "example-live-sha",
+      "artifact": "ready-trace",
+      "caller": "dashReady",
+      "sourceLine": 42,
+      "emits": 1
+    },
+    {
+      "id": "dash-1",
+      "liveSha": "example-live-sha",
+      "artifact": "ready-trace",
+      "caller": "dashReady",
+      "sourceLine": 42,
+      "emits": 1
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "packId": "synthetic-static-crate-prop",
+  "synthetic": true,
+  "note": "Synthetic static hand-authored prop intake using static-props and hand-authored profiles. Replace with captures from your own build and remove synthetic: true.",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "rubricProfile": [
+    "static-props",
+    "hand-authored"
+  ],
+  "minSilhouetteContrast": 3,
+  "minSilhouettePx": 24,
+  "maxFootGapCm": 1.5,
+  "minColliderIoU": 0.65,
+  "minColliderIoUByType": {
+    "box": 0.72,
+    "capsule": 0.65,
+    "convex-hull": 0.85,
+    "mesh": 0.92
+  },
+  "frameP95BudgetMs": 11.1,
+  "minFrames": 20,
+  "maxDrawCalls": 250,
+  "maxLodSwapsPerSecond": 2,
+  "maxPaletteDeltaE": 6,
+  "currentArtRefVersion": "art-ref-v3",
+  "maxTrianglesByClass": {
+    "hero": 25000,
+    "prop": 5000
+  },
+  "maxTextureBytesByClass": {
+    "hero": 8388608,
+    "prop": 2097152
+  },
+  "viewports": [
+    "desktop",
+    "phone"
+  ],
+  "requiredSlopesDeg": [
+    0,
+    15
+  ],
+  "cases": {
+    "colliderViews": [
+      {
+        "id": "front",
+        "asset": "wooden-crate",
+        "view": "front",
+        "colliderType": "box",
+        "minIoU": 0.72,
+        "tool": "sample-export-v1"
+      },
+      {
+        "id": "side",
+        "asset": "wooden-crate",
+        "view": "side",
+        "colliderType": "box",
+        "minIoU": 0.72,
+        "tool": "sample-export-v1"
+      }
+    ],
+    "slopeContacts": [
+      {
+        "id": "0",
+        "slopeDeg": 0
+      },
+      {
+        "id": "15",
+        "slopeDeg": 15
+      }
+    ]
+  }
+}

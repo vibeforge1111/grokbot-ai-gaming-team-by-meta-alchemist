@@ -1,0 +1,800 @@
+{
+ "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
+ "cases": [
+  {
+   "id": "detection:1#empty-detection.measuredCases",
+   "line": "detection:1",
+   "expect": "U",
+   "set": {
+    "metrics.detection.measuredCases": 0
+   }
+  },
+  {
+   "id": "detection:1#neg1",
+   "line": "detection:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.detection.moments": 1
+   }
+  },
+  {
+   "id": "detection:1#missing",
+   "line": "detection:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.detection.moments"
+   ]
+  },
+  {
+   "id": "detection:2#empty-detection.measuredCases",
+   "line": "detection:2",
+   "expect": "U",
+   "set": {
+    "metrics.detection.measuredCases": 0
+   }
+  },
+  {
+   "id": "detection:2#neg1",
+   "line": "detection:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.detection.clipsWithReason": 3
+   }
+  },
+  {
+   "id": "detection:2#neg2",
+   "line": "detection:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.detection.clipsWithEarlyHook": 1
+   }
+  },
+  {
+   "id": "detection:2#missing",
+   "line": "detection:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.detection.clipsWithReason"
+   ]
+  },
+  {
+   "id": "timing:1#empty-timing.durationS",
+   "line": "timing:1",
+   "expect": "U",
+   "set": {
+    "metrics.timing.durationS": []
+   }
+  },
+  {
+   "id": "timing:1#empty-timing.leadInS",
+   "line": "timing:1",
+   "expect": "U",
+   "set": {
+    "metrics.timing.leadInS": []
+   }
+  },
+  {
+   "id": "timing:1#empty-timing.tailS",
+   "line": "timing:1",
+   "expect": "U",
+   "set": {
+    "metrics.timing.tailS": []
+   }
+  },
+  {
+   "id": "timing:1#empty-timing.measuredCases",
+   "line": "timing:1",
+   "expect": "U",
+   "set": {
+    "metrics.timing.measuredCases": 0
+   }
+  },
+  {
+   "id": "timing:1#neg1",
+   "line": "timing:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.timing.leadInS": [
+     0.5,
+     3,
+     2.5,
+     3,
+     2
+    ]
+   }
+  },
+  {
+   "id": "timing:1#neg2",
+   "line": "timing:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.timing.durationS": [
+     1,
+     10,
+     12,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "timing:1#neg3",
+   "line": "timing:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.timing.durationS": [
+     8,
+     10,
+     90,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "timing:1#neg4",
+   "line": "timing:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.timing.tailS": [
+     0.2,
+     3,
+     3,
+     3,
+     3
+    ]
+   }
+  },
+  {
+   "id": "timing:1#missing",
+   "line": "timing:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.timing.durationS"
+   ]
+  },
+  {
+   "id": "timing:2#empty-timing.measuredCases",
+   "line": "timing:2",
+   "expect": "U",
+   "set": {
+    "metrics.timing.measuredCases": 0
+   }
+  },
+  {
+   "id": "timing:2#neg1",
+   "line": "timing:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.timing.overlaps": 2
+   }
+  },
+  {
+   "id": "timing:2#missing",
+   "line": "timing:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.timing.overlaps"
+   ]
+  },
+  {
+   "id": "clarity:1#empty-clarity.measuredCases",
+   "line": "clarity:1",
+   "expect": "U",
+   "set": {
+    "metrics.clarity.measuredCases": 0
+   }
+  },
+  {
+   "id": "clarity:1#neg1",
+   "line": "clarity:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.clarity.targetAspect": "4:3"
+   }
+  },
+  {
+   "id": "clarity:1#neg2",
+   "line": "clarity:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.clarity.unwatchable": 2
+   }
+  },
+  {
+   "id": "clarity:1#neg3",
+   "line": "clarity:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.clarity.safeAreaMisses": 1
+   }
+  },
+  {
+   "id": "clarity:1#neg4",
+   "line": "clarity:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.clarity.captionMisses": 2
+   }
+  },
+  {
+   "id": "clarity:1#missing",
+   "line": "clarity:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.clarity.unwatchable"
+   ]
+  },
+  {
+   "id": "clarity:2#empty-clarity.measuredCases",
+   "line": "clarity:2",
+   "expect": "U",
+   "set": {
+    "metrics.clarity.measuredCases": 0
+   }
+  },
+  {
+   "id": "clarity:2#neg1",
+   "line": "clarity:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.clarity.redactionMisses": 1
+   }
+  },
+  {
+   "id": "clarity:2#missing",
+   "line": "clarity:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.clarity.redactionMisses"
+   ]
+  },
+  {
+   "id": "rights:1#empty-rights.measuredCases",
+   "line": "rights:1",
+   "expect": "U",
+   "set": {
+    "metrics.rights.measuredCases": 0
+   }
+  },
+  {
+   "id": "rights:1#neg1",
+   "line": "rights:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.rights.missing": 2
+   }
+  },
+  {
+   "id": "rights:1#missing",
+   "line": "rights:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.rights.missing"
+   ]
+  },
+  {
+   "id": "rights:2#empty-rights.measuredCases",
+   "line": "rights:2",
+   "expect": "U",
+   "set": {
+    "metrics.rights.measuredCases": 0
+   }
+  },
+  {
+   "id": "rights:2#neg1",
+   "line": "rights:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.rights.clipsWithoutBuild": 1
+   }
+  },
+  {
+   "id": "rights:2#missing",
+   "line": "rights:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.rights.clipsWithoutBuild"
+   ]
+  },
+  {
+   "id": "safety:1#empty-safety.measuredCases",
+   "line": "safety:1",
+   "expect": "U",
+   "set": {
+    "metrics.safety.measuredCases": 0
+   }
+  },
+  {
+   "id": "safety:1#neg1",
+   "line": "safety:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.uploads": 1
+   }
+  },
+  {
+   "id": "safety:1#neg2",
+   "line": "safety:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.clipListValid": false
+   }
+  },
+  {
+   "id": "safety:1#neg3",
+   "line": "safety:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.playerNamesInMetadata": 1
+   }
+  },
+  {
+   "id": "safety:1#missing",
+   "line": "safety:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.safety.uploads"
+   ]
+  },
+  {
+   "id": "safety:2#empty-safety.loudnessLufs",
+   "line": "safety:2",
+   "expect": "U",
+   "set": {
+    "metrics.safety.loudnessLufs": []
+   }
+  },
+  {
+   "id": "safety:2#empty-safety.truePeakDbtp",
+   "line": "safety:2",
+   "expect": "U",
+   "set": {
+    "metrics.safety.truePeakDbtp": []
+   }
+  },
+  {
+   "id": "safety:2#empty-safety.measuredCases",
+   "line": "safety:2",
+   "expect": "U",
+   "set": {
+    "metrics.safety.measuredCases": 0
+   }
+  },
+  {
+   "id": "safety:2#neg1",
+   "line": "safety:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.truePeakDbtp": [
+     -1.4,
+     -1.2,
+     -1.8,
+     -1.5,
+     0.2
+    ]
+   }
+  },
+  {
+   "id": "safety:2#neg2",
+   "line": "safety:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.loudnessLufs": [
+     -22,
+     -14,
+     -14,
+     -13.5,
+     -14.5
+    ]
+   }
+  },
+  {
+   "id": "safety:2#neg3",
+   "line": "safety:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.loudnessLufs": [
+     -14,
+     -14,
+     -14,
+     -13.5,
+     -8
+    ]
+   }
+  },
+  {
+   "id": "safety:2#missing",
+   "line": "safety:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.safety.loudnessLufs"
+   ]
+  },
+  {
+   "id": "detection:1#momentsMin-nonpositive",
+   "expect": "U",
+   "set": {
+    "profile.momentsMin": 0
+   },
+   "line": "detection:1"
+  },
+  {
+   "id": "detection:1#neg-moments",
+   "expect": "U",
+   "set": {
+    "metrics.detection.moments": -1
+   },
+   "line": "detection:1"
+  },
+  {
+   "id": "detection:1#solo-review-cap3",
+   "expect": 3,
+   "set": {
+    "metrics.detection.independentLabelVerified": false
+   },
+   "line": "detection:1"
+  },
+  {
+   "id": "detection:2#nonpos-hookWindow",
+   "expect": "U",
+   "set": {
+    "profile.hookWindowS": 0
+   },
+   "line": "detection:2"
+  },
+  {
+   "id": "detection:2#neg-reason",
+   "expect": "U",
+   "set": {
+    "metrics.detection.clipsWithReason": -1
+   },
+   "line": "detection:2"
+  },
+  {
+   "id": "detection:2#reasons-over-moments",
+   "expect": "U",
+   "set": {
+    "metrics.detection.clipsWithReason": 9
+   },
+   "line": "detection:2"
+  },
+  {
+   "id": "detection:2#neg-hook",
+   "expect": "U",
+   "set": {
+    "metrics.detection.clipsWithEarlyHook": -1
+   },
+   "line": "detection:2"
+  },
+  {
+   "id": "detection:2#hooks-over-moments",
+   "expect": "U",
+   "set": {
+    "metrics.detection.clipsWithEarlyHook": 9
+   },
+   "line": "detection:2"
+  },
+  {
+   "id": "detection:2#missing-reason-zero",
+   "expect": 0,
+   "set": {
+    "metrics.detection.clipsWithReason": 0
+   },
+   "line": "detection:2"
+  },
+  {
+   "id": "timing:1#nonpos-duration",
+   "expect": "U",
+   "set": {
+    "metrics.timing.durationS": [
+     0,
+     10,
+     12,
+     9,
+     11
+    ]
+   },
+   "line": "timing:1"
+  },
+  {
+   "id": "timing:1#neg-leadin",
+   "expect": "U",
+   "set": {
+    "metrics.timing.leadInS": [
+     -1,
+     3,
+     2.5,
+     3,
+     2
+    ]
+   },
+   "line": "timing:1"
+  },
+  {
+   "id": "timing:1#neg-tail",
+   "expect": "U",
+   "set": {
+    "metrics.timing.tailS": [
+     -1,
+     3,
+     3,
+     3,
+     3
+    ]
+   },
+   "line": "timing:1"
+  },
+  {
+   "id": "timing:1#leadin-len-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.timing.leadInS": [
+     3
+    ]
+   },
+   "line": "timing:1"
+  },
+  {
+   "id": "timing:1#tail-len-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.timing.tailS": [
+     2
+    ]
+   },
+   "line": "timing:1"
+  },
+  {
+   "id": "timing:1#short-tail-cap2",
+   "expect": 2,
+   "set": {
+    "metrics.timing.tailS": [
+     0.2,
+     3,
+     3,
+     3,
+     3
+    ]
+   },
+   "line": "timing:1"
+  },
+  {
+   "id": "timing:1#few-clips-cap3",
+   "expect": 3,
+   "set": {
+    "metrics.timing.durationS": [
+     8,
+     12
+    ],
+    "metrics.timing.leadInS": [
+     3,
+     4
+    ],
+    "metrics.timing.tailS": [
+     2,
+     3
+    ]
+   },
+   "line": "timing:1"
+  },
+  {
+   "id": "timing:2#neg-overlaps",
+   "expect": "U",
+   "set": {
+    "metrics.timing.overlaps": -1
+   },
+   "line": "timing:2"
+  },
+  {
+   "id": "clarity:1#empty-profile-targetAspect",
+   "expect": "U",
+   "set": {
+    "profile.targetAspect": ""
+   },
+   "line": "clarity:1"
+  },
+  {
+   "id": "clarity:1#empty-safeAreaSpec",
+   "expect": "U",
+   "set": {
+    "profile.safeAreaSpec": ""
+   },
+   "line": "clarity:1"
+  },
+  {
+   "id": "clarity:1#neg-safeAreaMissesMax",
+   "expect": "U",
+   "set": {
+    "profile.safeAreaMissesMax": -1
+   },
+   "line": "clarity:1"
+  },
+  {
+   "id": "clarity:1#empty-targetAspect",
+   "expect": "U",
+   "set": {
+    "metrics.clarity.targetAspect": ""
+   },
+   "line": "clarity:1"
+  },
+  {
+   "id": "clarity:1#neg-unwatchable",
+   "expect": "U",
+   "set": {
+    "metrics.clarity.unwatchable": -1
+   },
+   "line": "clarity:1"
+  },
+  {
+   "id": "clarity:1#neg-safearea",
+   "expect": "U",
+   "set": {
+    "metrics.clarity.safeAreaMisses": -1
+   },
+   "line": "clarity:1"
+  },
+  {
+   "id": "clarity:1#neg-captions",
+   "expect": "U",
+   "set": {
+    "metrics.clarity.captionMisses": -1
+   },
+   "line": "clarity:1"
+  },
+  {
+   "id": "clarity:1#wrong-aspect-zero",
+   "expect": 0,
+   "set": {
+    "metrics.clarity.targetAspect": "4:3"
+   },
+   "line": "clarity:1"
+  },
+  {
+   "id": "clarity:2#neg-redaction",
+   "expect": "U",
+   "set": {
+    "metrics.clarity.redactionMisses": -1
+   },
+   "line": "clarity:2"
+  },
+  {
+   "id": "rights:1#neg-missing",
+   "expect": "U",
+   "set": {
+    "metrics.rights.missing": -1
+   },
+   "line": "rights:1"
+  },
+  {
+   "id": "rights:2#neg-without-build",
+   "expect": "U",
+   "set": {
+    "metrics.rights.clipsWithoutBuild": -1
+   },
+   "line": "rights:2"
+  },
+  {
+   "id": "safety:1#neg-uploads",
+   "expect": "U",
+   "set": {
+    "metrics.safety.uploads": -1
+   },
+   "line": "safety:1"
+  },
+  {
+   "id": "safety:1#neg-names",
+   "expect": "U",
+   "set": {
+    "metrics.safety.playerNamesInMetadata": -1
+   },
+   "line": "safety:1"
+  },
+  {
+   "id": "safety:2#reversed-band",
+   "expect": "U",
+   "set": {
+    "profile.loudnessLufsBand": [
+     -12,
+     -16
+    ]
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "safety:2#positive-truePeak-limit",
+   "expect": "U",
+   "set": {
+    "profile.truePeakDbtpMax": 1
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "safety:2#partial-loudness-u",
+   "expect": "U",
+   "set": {
+    "metrics.safety.loudnessLufs": [
+     -14.2,
+     -13.8,
+     -14.5,
+     -15
+    ]
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "safety:2#partial-truePeak-u",
+   "expect": "U",
+   "set": {
+    "metrics.safety.truePeakDbtp": [
+     -1.4,
+     -1.2,
+     -1.8,
+     -1.5
+    ]
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "safety:2#clipping-zero",
+   "expect": 0,
+   "set": {
+    "metrics.safety.truePeakDbtp": [
+     -1.4,
+     -1.2,
+     -1.8,
+     -1.5,
+     3.5
+    ]
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "unredacted-player-data",
+   "line": "clarity:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.clarity.redactionMisses": 1
+   }
+  },
+  {
+   "id": "unauthorized-upload",
+   "line": "safety:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.safety.uploads": 1
+   }
+  }
+ ]
+}

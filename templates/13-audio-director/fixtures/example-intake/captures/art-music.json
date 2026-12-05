@@ -1,0 +1,13 @@
+{
+  "id": "art-music",
+  "kind": "capture",
+  "synthetic": true,
+  "note": "Synthetic adaptive music state transition log across approved states. Not from a real game.",
+  "events": [
+    { "timeMs": 0, "state": "browse", "activeStems": ["pad-calm", "pluck-a"], "rmsDb": -18.0 },
+    { "timeMs": 4004.5, "state": "build", "activeStems": ["pad-calm", "perc-drive", "bass-a"], "rmsDb": -15.2 },
+    { "timeMs": 6200, "state": "build", "activeStems": ["pad-calm", "perc-drive", "bass-a"], "rmsDb": -15.3 },
+    { "timeMs": 8493.5, "state": "browse", "activeStems": ["pad-calm", "pluck-a"], "rmsDb": -18.1 },
+    { "timeMs": 12000, "state": "browse", "activeStems": ["pad-calm", "pluck-a"], "rmsDb": -18.0 }
+  ]
+}

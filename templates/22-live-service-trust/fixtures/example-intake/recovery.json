@@ -1,0 +1,8 @@
+{
+  "artifact": "recovery-trace",
+  "note": "Synthetic example crash recovery summary.",
+  "cases": [
+    "crash"
+  ],
+  "unrecovered": 0
+}

@@ -1,0 +1,14 @@
+{
+  "id": "art-closure",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic independent closure verification replay log on example-live-sha. Not from a real game.",
+  "fixedBuild": "example-live-sha",
+  "verifications": [
+    { "ticket": "B-1", "fixer": "fix-role", "verifier": "review-role", "step": "replay-seed-101", "passed": true, "rawArtifactsKept": true },
+    { "ticket": "B-1", "fixer": "fix-role", "verifier": "review-role", "step": "assert-receipt-persisted", "passed": true, "rawArtifactsKept": true },
+    { "ticket": "B-2", "fixer": "fix-role", "verifier": "review-role", "step": "replay-seed-202", "passed": true, "rawArtifactsKept": true },
+    { "ticket": "B-2", "fixer": "fix-role", "verifier": "review-role", "step": "assert-scroll-arrow-clear", "passed": true, "rawArtifactsKept": true },
+    { "ticket": "summary", "fixer": "fix-role", "verifier": "review-role", "closedCount": 2, "selfVerifiedCount": 0 }
+  ]
+}

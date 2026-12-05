@@ -1,0 +1,20 @@
+{
+  "artifact": "receipt-state",
+  "samples": [
+    {
+      "caseId": "state-p1",
+      "expected": "connected",
+      "actual": "connected"
+    },
+    {
+      "caseId": "state-p2",
+      "expected": "connected",
+      "actual": "connected"
+    },
+    {
+      "caseId": "state-p3",
+      "expected": "connected",
+      "actual": "connected"
+    }
+  ]
+}

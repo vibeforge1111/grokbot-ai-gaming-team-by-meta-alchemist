@@ -1,5 +1,5 @@
 {
-  "lensVersion": "2.0.0",
+  "lensVersion": "2.3.0",
   "lines": {
     "milestone:1": {
       "kind": "computed",
@@ -13,6 +13,104 @@
               "testable": false
             }
           ]
+        }
+      ],
+      "cases": [
+        {
+          "id": "milestone:1#band-0",
+          "expect": 0,
+          "set": {
+            "metrics.scope.samples": [
+              {
+                "caseId": "scope-b0-0",
+                "testable": false
+              },
+              {
+                "caseId": "scope-b0-1",
+                "testable": false
+              },
+              {
+                "caseId": "scope-b0-2",
+                "testable": false
+              },
+              {
+                "caseId": "scope-b0-3",
+                "testable": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "milestone:1#band-1",
+          "expect": 1,
+          "set": {
+            "metrics.scope.samples": [
+              {
+                "caseId": "scope-b1-0",
+                "testable": true
+              },
+              {
+                "caseId": "scope-b1-1",
+                "testable": false
+              },
+              {
+                "caseId": "scope-b1-2",
+                "testable": false
+              },
+              {
+                "caseId": "scope-b1-3",
+                "testable": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "milestone:1#band-2",
+          "expect": 2,
+          "set": {
+            "metrics.scope.samples": [
+              {
+                "caseId": "scope-b2-0",
+                "testable": true
+              },
+              {
+                "caseId": "scope-b2-1",
+                "testable": true
+              },
+              {
+                "caseId": "scope-b2-2",
+                "testable": false
+              },
+              {
+                "caseId": "scope-b2-3",
+                "testable": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "milestone:1#band-3",
+          "expect": 3,
+          "set": {
+            "metrics.scope.samples": [
+              {
+                "caseId": "scope-b3-0",
+                "testable": true
+              },
+              {
+                "caseId": "scope-b3-1",
+                "testable": true
+              },
+              {
+                "caseId": "scope-b3-2",
+                "testable": true
+              },
+              {
+                "caseId": "scope-b3-3",
+                "testable": false
+              }
+            ]
+          }
         }
       ]
     },
@@ -30,6 +128,120 @@
             }
           ]
         }
+      ],
+      "cases": [
+        {
+          "id": "milestone:2#band-0",
+          "expect": 0,
+          "set": {
+            "metrics.capacity.samples": [
+              {
+                "caseId": "capacity-b0-0",
+                "hours": 12,
+                "role": "design"
+              },
+              {
+                "caseId": "capacity-b0-1",
+                "hours": 12,
+                "role": "design"
+              },
+              {
+                "caseId": "capacity-b0-2",
+                "hours": 12,
+                "role": "design"
+              },
+              {
+                "caseId": "capacity-b0-3",
+                "hours": 12,
+                "role": "design"
+              }
+            ]
+          }
+        },
+        {
+          "id": "milestone:2#band-1",
+          "expect": 1,
+          "set": {
+            "metrics.capacity.samples": [
+              {
+                "caseId": "capacity-b1-0",
+                "hours": 4,
+                "role": "design"
+              },
+              {
+                "caseId": "capacity-b1-1",
+                "hours": 12,
+                "role": "design"
+              },
+              {
+                "caseId": "capacity-b1-2",
+                "hours": 12,
+                "role": "design"
+              },
+              {
+                "caseId": "capacity-b1-3",
+                "hours": 12,
+                "role": "design"
+              }
+            ]
+          }
+        },
+        {
+          "id": "milestone:2#band-2",
+          "expect": 2,
+          "set": {
+            "metrics.capacity.samples": [
+              {
+                "caseId": "capacity-b2-0",
+                "hours": 4,
+                "role": "design"
+              },
+              {
+                "caseId": "capacity-b2-1",
+                "hours": 4,
+                "role": "design"
+              },
+              {
+                "caseId": "capacity-b2-2",
+                "hours": 12,
+                "role": "design"
+              },
+              {
+                "caseId": "capacity-b2-3",
+                "hours": 12,
+                "role": "design"
+              }
+            ]
+          }
+        },
+        {
+          "id": "milestone:2#band-3",
+          "expect": 3,
+          "set": {
+            "metrics.capacity.samples": [
+              {
+                "caseId": "capacity-b3-0",
+                "hours": 4,
+                "role": "design"
+              },
+              {
+                "caseId": "capacity-b3-1",
+                "hours": 4,
+                "role": "design"
+              },
+              {
+                "caseId": "capacity-b3-2",
+                "hours": 4,
+                "role": "design"
+              },
+              {
+                "caseId": "capacity-b3-3",
+                "hours": 12,
+                "role": "design"
+              }
+            ]
+          }
+        }
       ]
     },
     "workstreams:1": {
@@ -45,20 +257,233 @@
             }
           ]
         }
+      ],
+      "cases": [
+        {
+          "id": "workstreams:1#band-0",
+          "expect": 0,
+          "set": {
+            "metrics.dependency.samples": [
+              {
+                "caseId": "dependency-b0-0",
+                "ready": false
+              },
+              {
+                "caseId": "dependency-b0-1",
+                "ready": false
+              },
+              {
+                "caseId": "dependency-b0-2",
+                "ready": false
+              },
+              {
+                "caseId": "dependency-b0-3",
+                "ready": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "workstreams:1#band-1",
+          "expect": 1,
+          "set": {
+            "metrics.dependency.samples": [
+              {
+                "caseId": "dependency-b1-0",
+                "ready": true
+              },
+              {
+                "caseId": "dependency-b1-1",
+                "ready": false
+              },
+              {
+                "caseId": "dependency-b1-2",
+                "ready": false
+              },
+              {
+                "caseId": "dependency-b1-3",
+                "ready": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "workstreams:1#band-2",
+          "expect": 2,
+          "set": {
+            "metrics.dependency.samples": [
+              {
+                "caseId": "dependency-b2-0",
+                "ready": true
+              },
+              {
+                "caseId": "dependency-b2-1",
+                "ready": true
+              },
+              {
+                "caseId": "dependency-b2-2",
+                "ready": false
+              },
+              {
+                "caseId": "dependency-b2-3",
+                "ready": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "workstreams:1#band-3",
+          "expect": 3,
+          "set": {
+            "metrics.dependency.samples": [
+              {
+                "caseId": "dependency-b3-0",
+                "ready": true
+              },
+              {
+                "caseId": "dependency-b3-1",
+                "ready": true
+              },
+              {
+                "caseId": "dependency-b3-2",
+                "ready": true
+              },
+              {
+                "caseId": "dependency-b3-3",
+                "ready": false
+              }
+            ]
+          }
+        }
       ]
     },
     "workstreams:2": {
       "kind": "computed",
-      "why": "Inspect actual or proposed wave membership. Check exclusive resource keys, including a role assigned to two jobs; capture the conflicting pair.",
+      "why": "Inspect actual or proposed wave membership. Check exclusive resource keys in each observed wave; capture the conflicting pair.",
       "miss": "locks.samples",
       "neg": [
         {
           "metrics.locks.samples": [
             {
               "caseId": "locks-1",
-              "conflictFree": false
+              "conflictFree": false,
+              "unverifiedClash": false
             }
           ]
+        }
+      ],
+      "cases": [
+        {
+          "id": "workstreams:2#band-0",
+          "expect": 0,
+          "set": {
+            "metrics.locks.samples": [
+              {
+                "caseId": "locks-b0-0",
+                "conflictFree": false,
+                "unverifiedClash": false
+              },
+              {
+                "caseId": "locks-b0-1",
+                "conflictFree": false,
+                "unverifiedClash": false
+              },
+              {
+                "caseId": "locks-b0-2",
+                "conflictFree": false,
+                "unverifiedClash": false
+              },
+              {
+                "caseId": "locks-b0-3",
+                "conflictFree": false,
+                "unverifiedClash": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "workstreams:2#band-1",
+          "expect": 1,
+          "set": {
+            "metrics.locks.samples": [
+              {
+                "caseId": "locks-b1-0",
+                "conflictFree": true,
+                "unverifiedClash": false
+              },
+              {
+                "caseId": "locks-b1-1",
+                "conflictFree": false,
+                "unverifiedClash": false
+              },
+              {
+                "caseId": "locks-b1-2",
+                "conflictFree": false,
+                "unverifiedClash": false
+              },
+              {
+                "caseId": "locks-b1-3",
+                "conflictFree": false,
+                "unverifiedClash": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "workstreams:2#band-2",
+          "expect": 2,
+          "set": {
+            "metrics.locks.samples": [
+              {
+                "caseId": "locks-b2-0",
+                "conflictFree": true,
+                "unverifiedClash": false
+              },
+              {
+                "caseId": "locks-b2-1",
+                "conflictFree": true,
+                "unverifiedClash": false
+              },
+              {
+                "caseId": "locks-b2-2",
+                "conflictFree": false,
+                "unverifiedClash": false
+              },
+              {
+                "caseId": "locks-b2-3",
+                "conflictFree": false,
+                "unverifiedClash": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "workstreams:2#band-3",
+          "expect": 3,
+          "set": {
+            "metrics.locks.samples": [
+              {
+                "caseId": "locks-b3-0",
+                "conflictFree": true,
+                "unverifiedClash": false
+              },
+              {
+                "caseId": "locks-b3-1",
+                "conflictFree": true,
+                "unverifiedClash": false
+              },
+              {
+                "caseId": "locks-b3-2",
+                "conflictFree": true,
+                "unverifiedClash": false
+              },
+              {
+                "caseId": "locks-b3-3",
+                "conflictFree": false,
+                "unverifiedClash": false
+              }
+            ]
+          }
         }
       ]
     },
@@ -76,6 +501,120 @@
             }
           ]
         }
+      ],
+      "cases": [
+        {
+          "id": "ledger:1#band-0",
+          "expect": 0,
+          "set": {
+            "metrics.counts.samples": [
+              {
+                "caseId": "counts-b0-0",
+                "derived": 2,
+                "reported": 7
+              },
+              {
+                "caseId": "counts-b0-1",
+                "derived": 2,
+                "reported": 7
+              },
+              {
+                "caseId": "counts-b0-2",
+                "derived": 2,
+                "reported": 7
+              },
+              {
+                "caseId": "counts-b0-3",
+                "derived": 2,
+                "reported": 7
+              }
+            ]
+          }
+        },
+        {
+          "id": "ledger:1#band-1",
+          "expect": 1,
+          "set": {
+            "metrics.counts.samples": [
+              {
+                "caseId": "counts-b1-0",
+                "derived": 2,
+                "reported": 2
+              },
+              {
+                "caseId": "counts-b1-1",
+                "derived": 2,
+                "reported": 7
+              },
+              {
+                "caseId": "counts-b1-2",
+                "derived": 2,
+                "reported": 7
+              },
+              {
+                "caseId": "counts-b1-3",
+                "derived": 2,
+                "reported": 7
+              }
+            ]
+          }
+        },
+        {
+          "id": "ledger:1#band-2",
+          "expect": 2,
+          "set": {
+            "metrics.counts.samples": [
+              {
+                "caseId": "counts-b2-0",
+                "derived": 2,
+                "reported": 2
+              },
+              {
+                "caseId": "counts-b2-1",
+                "derived": 2,
+                "reported": 2
+              },
+              {
+                "caseId": "counts-b2-2",
+                "derived": 2,
+                "reported": 7
+              },
+              {
+                "caseId": "counts-b2-3",
+                "derived": 2,
+                "reported": 7
+              }
+            ]
+          }
+        },
+        {
+          "id": "ledger:1#band-3",
+          "expect": 3,
+          "set": {
+            "metrics.counts.samples": [
+              {
+                "caseId": "counts-b3-0",
+                "derived": 2,
+                "reported": 2
+              },
+              {
+                "caseId": "counts-b3-1",
+                "derived": 2,
+                "reported": 2
+              },
+              {
+                "caseId": "counts-b3-2",
+                "derived": 2,
+                "reported": 2
+              },
+              {
+                "caseId": "counts-b3-3",
+                "derived": 2,
+                "reported": 7
+              }
+            ]
+          }
+        }
       ]
     },
     "ledger:2": {
@@ -90,6 +629,104 @@
               "verified": false
             }
           ]
+        }
+      ],
+      "cases": [
+        {
+          "id": "ledger:2#band-0",
+          "expect": 0,
+          "set": {
+            "metrics.closure.samples": [
+              {
+                "caseId": "closure-b0-0",
+                "verified": false
+              },
+              {
+                "caseId": "closure-b0-1",
+                "verified": false
+              },
+              {
+                "caseId": "closure-b0-2",
+                "verified": false
+              },
+              {
+                "caseId": "closure-b0-3",
+                "verified": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "ledger:2#band-1",
+          "expect": 1,
+          "set": {
+            "metrics.closure.samples": [
+              {
+                "caseId": "closure-b1-0",
+                "verified": true
+              },
+              {
+                "caseId": "closure-b1-1",
+                "verified": false
+              },
+              {
+                "caseId": "closure-b1-2",
+                "verified": false
+              },
+              {
+                "caseId": "closure-b1-3",
+                "verified": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "ledger:2#band-2",
+          "expect": 2,
+          "set": {
+            "metrics.closure.samples": [
+              {
+                "caseId": "closure-b2-0",
+                "verified": true
+              },
+              {
+                "caseId": "closure-b2-1",
+                "verified": true
+              },
+              {
+                "caseId": "closure-b2-2",
+                "verified": false
+              },
+              {
+                "caseId": "closure-b2-3",
+                "verified": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "ledger:2#band-3",
+          "expect": 3,
+          "set": {
+            "metrics.closure.samples": [
+              {
+                "caseId": "closure-b3-0",
+                "verified": true
+              },
+              {
+                "caseId": "closure-b3-1",
+                "verified": true
+              },
+              {
+                "caseId": "closure-b3-2",
+                "verified": true
+              },
+              {
+                "caseId": "closure-b3-3",
+                "verified": false
+              }
+            ]
+          }
         }
       ]
     },
@@ -106,6 +743,104 @@
             }
           ]
         }
+      ],
+      "cases": [
+        {
+          "id": "release-decision:1#band-0",
+          "expect": 0,
+          "set": {
+            "metrics.gate.samples": [
+              {
+                "caseId": "gate-b0-0",
+                "passed": false
+              },
+              {
+                "caseId": "gate-b0-1",
+                "passed": false
+              },
+              {
+                "caseId": "gate-b0-2",
+                "passed": false
+              },
+              {
+                "caseId": "gate-b0-3",
+                "passed": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "release-decision:1#band-1",
+          "expect": 1,
+          "set": {
+            "metrics.gate.samples": [
+              {
+                "caseId": "gate-b1-0",
+                "passed": true
+              },
+              {
+                "caseId": "gate-b1-1",
+                "passed": false
+              },
+              {
+                "caseId": "gate-b1-2",
+                "passed": false
+              },
+              {
+                "caseId": "gate-b1-3",
+                "passed": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "release-decision:1#band-2",
+          "expect": 2,
+          "set": {
+            "metrics.gate.samples": [
+              {
+                "caseId": "gate-b2-0",
+                "passed": true
+              },
+              {
+                "caseId": "gate-b2-1",
+                "passed": true
+              },
+              {
+                "caseId": "gate-b2-2",
+                "passed": false
+              },
+              {
+                "caseId": "gate-b2-3",
+                "passed": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "release-decision:1#band-3",
+          "expect": 3,
+          "set": {
+            "metrics.gate.samples": [
+              {
+                "caseId": "gate-b3-0",
+                "passed": true
+              },
+              {
+                "caseId": "gate-b3-1",
+                "passed": true
+              },
+              {
+                "caseId": "gate-b3-2",
+                "passed": true
+              },
+              {
+                "caseId": "gate-b3-3",
+                "passed": false
+              }
+            ]
+          }
+        }
       ]
     },
     "release-decision:2": {
@@ -120,6 +855,104 @@
               "actionable": false
             }
           ]
+        }
+      ],
+      "cases": [
+        {
+          "id": "release-decision:2#band-0",
+          "expect": 0,
+          "set": {
+            "metrics.risk.samples": [
+              {
+                "caseId": "risk-b0-0",
+                "actionable": false
+              },
+              {
+                "caseId": "risk-b0-1",
+                "actionable": false
+              },
+              {
+                "caseId": "risk-b0-2",
+                "actionable": false
+              },
+              {
+                "caseId": "risk-b0-3",
+                "actionable": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "release-decision:2#band-1",
+          "expect": 1,
+          "set": {
+            "metrics.risk.samples": [
+              {
+                "caseId": "risk-b1-0",
+                "actionable": true
+              },
+              {
+                "caseId": "risk-b1-1",
+                "actionable": false
+              },
+              {
+                "caseId": "risk-b1-2",
+                "actionable": false
+              },
+              {
+                "caseId": "risk-b1-3",
+                "actionable": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "release-decision:2#band-2",
+          "expect": 2,
+          "set": {
+            "metrics.risk.samples": [
+              {
+                "caseId": "risk-b2-0",
+                "actionable": true
+              },
+              {
+                "caseId": "risk-b2-1",
+                "actionable": true
+              },
+              {
+                "caseId": "risk-b2-2",
+                "actionable": false
+              },
+              {
+                "caseId": "risk-b2-3",
+                "actionable": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "release-decision:2#band-3",
+          "expect": 3,
+          "set": {
+            "metrics.risk.samples": [
+              {
+                "caseId": "risk-b3-0",
+                "actionable": true
+              },
+              {
+                "caseId": "risk-b3-1",
+                "actionable": true
+              },
+              {
+                "caseId": "risk-b3-2",
+                "actionable": true
+              },
+              {
+                "caseId": "risk-b3-3",
+                "actionable": false
+              }
+            ]
+          }
         }
       ]
     },
@@ -136,6 +969,104 @@
             }
           ]
         }
+      ],
+      "cases": [
+        {
+          "id": "pitch:1#band-0",
+          "expect": 0,
+          "set": {
+            "metrics.claims.samples": [
+              {
+                "caseId": "claims-b0-0",
+                "grounded": false
+              },
+              {
+                "caseId": "claims-b0-1",
+                "grounded": false
+              },
+              {
+                "caseId": "claims-b0-2",
+                "grounded": false
+              },
+              {
+                "caseId": "claims-b0-3",
+                "grounded": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "pitch:1#band-1",
+          "expect": 1,
+          "set": {
+            "metrics.claims.samples": [
+              {
+                "caseId": "claims-b1-0",
+                "grounded": true
+              },
+              {
+                "caseId": "claims-b1-1",
+                "grounded": false
+              },
+              {
+                "caseId": "claims-b1-2",
+                "grounded": false
+              },
+              {
+                "caseId": "claims-b1-3",
+                "grounded": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "pitch:1#band-2",
+          "expect": 2,
+          "set": {
+            "metrics.claims.samples": [
+              {
+                "caseId": "claims-b2-0",
+                "grounded": true
+              },
+              {
+                "caseId": "claims-b2-1",
+                "grounded": true
+              },
+              {
+                "caseId": "claims-b2-2",
+                "grounded": false
+              },
+              {
+                "caseId": "claims-b2-3",
+                "grounded": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "pitch:1#band-3",
+          "expect": 3,
+          "set": {
+            "metrics.claims.samples": [
+              {
+                "caseId": "claims-b3-0",
+                "grounded": true
+              },
+              {
+                "caseId": "claims-b3-1",
+                "grounded": true
+              },
+              {
+                "caseId": "claims-b3-2",
+                "grounded": true
+              },
+              {
+                "caseId": "claims-b3-3",
+                "grounded": false
+              }
+            ]
+          }
+        }
       ]
     },
     "pitch:2": {
@@ -150,6 +1081,104 @@
               "reviewed": false
             }
           ]
+        }
+      ],
+      "cases": [
+        {
+          "id": "pitch:2#band-0",
+          "expect": 0,
+          "set": {
+            "metrics.review.samples": [
+              {
+                "caseId": "review-b0-0",
+                "reviewed": false
+              },
+              {
+                "caseId": "review-b0-1",
+                "reviewed": false
+              },
+              {
+                "caseId": "review-b0-2",
+                "reviewed": false
+              },
+              {
+                "caseId": "review-b0-3",
+                "reviewed": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "pitch:2#band-1",
+          "expect": 1,
+          "set": {
+            "metrics.review.samples": [
+              {
+                "caseId": "review-b1-0",
+                "reviewed": true
+              },
+              {
+                "caseId": "review-b1-1",
+                "reviewed": false
+              },
+              {
+                "caseId": "review-b1-2",
+                "reviewed": false
+              },
+              {
+                "caseId": "review-b1-3",
+                "reviewed": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "pitch:2#band-2",
+          "expect": 2,
+          "set": {
+            "metrics.review.samples": [
+              {
+                "caseId": "review-b2-0",
+                "reviewed": true
+              },
+              {
+                "caseId": "review-b2-1",
+                "reviewed": true
+              },
+              {
+                "caseId": "review-b2-2",
+                "reviewed": false
+              },
+              {
+                "caseId": "review-b2-3",
+                "reviewed": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "pitch:2#band-3",
+          "expect": 3,
+          "set": {
+            "metrics.review.samples": [
+              {
+                "caseId": "review-b3-0",
+                "reviewed": true
+              },
+              {
+                "caseId": "review-b3-1",
+                "reviewed": true
+              },
+              {
+                "caseId": "review-b3-2",
+                "reviewed": true
+              },
+              {
+                "caseId": "review-b3-3",
+                "reviewed": false
+              }
+            ]
+          }
         }
       ]
     }

@@ -1,0 +1,38 @@
+{
+  "id": "art-decode",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic asset decode log for a complete build.",
+  "rows": [
+    {
+      "atlas": "ui-icons-0",
+      "referenced": 64,
+      "decoded": 64,
+      "failed": 0
+    },
+    {
+      "atlas": "player-anim-0",
+      "referenced": 80,
+      "decoded": 80,
+      "failed": 0
+    },
+    {
+      "atlas": "world-tiles-0",
+      "referenced": 96,
+      "decoded": 96,
+      "failed": 0
+    },
+    {
+      "atlas": "items-tiers-0",
+      "referenced": 40,
+      "decoded": 40,
+      "failed": 0
+    },
+    {
+      "atlas": "effects-0",
+      "referenced": 32,
+      "decoded": 32,
+      "failed": 0
+    }
+  ]
+}

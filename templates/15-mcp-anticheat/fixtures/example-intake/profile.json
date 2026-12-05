@@ -1,0 +1,85 @@
+{
+  "note": "Synthetic example intake profile. Not a measurement of any game.",
+  "synthetic": true,
+  "packId": "example-intake-15-mcp-anticheat",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "lagCompMaxMs": 200,
+  "maxAssistDeltaPct": 5,
+  "maxMsgsPerSecond": 60,
+  "maxFalsePositiveRate": 0.001,
+  "maxFalseNegativeRate": 0.1,
+  "cases": {
+    "authorityCases": [
+      {
+        "id": "invalid-action",
+        "scenario": "invalid-action",
+        "expected": "reject",
+        "expectedReward": 1
+      },
+      {
+        "id": "duplicate-reward",
+        "scenario": "duplicate-reward",
+        "expected": "reject",
+        "expectedReward": 1
+      }
+    ],
+    "cadenceCases": [
+      {
+        "id": "over-rate-burst",
+        "action": "primary-action",
+        "rateType": "over-rate",
+        "expected": "throttle"
+      },
+      {
+        "id": "valid-cadence",
+        "action": "primary-action",
+        "rateType": "valid",
+        "expected": "allow"
+      }
+    ],
+    "assistDevices": [
+      {
+        "id": "pad",
+        "device": "pad",
+        "expectedPct": 30
+      },
+      {
+        "id": "mouse",
+        "device": "mouse",
+        "expectedPct": 0
+      }
+    ],
+    "parityCases": [
+      {
+        "id": "human",
+        "inputPath": "human"
+      },
+      {
+        "id": "bot",
+        "inputPath": "bot"
+      },
+      {
+        "id": "script",
+        "inputPath": "script"
+      }
+    ]
+  },
+  "assistDevices": [
+    "pad",
+    "mouse"
+  ],
+  "maxConnectionsPerSecond": 10,
+  "cadenceRateTypes": [
+    "over-rate",
+    "valid"
+  ],
+  "parityPaths": [
+    "human",
+    "bot",
+    "script"
+  ],
+  "cadenceActions": [
+    "primary-action"
+  ]
+}

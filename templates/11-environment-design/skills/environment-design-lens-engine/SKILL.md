@@ -8,701 +8,440 @@ description: "Use before the first grade: write the Environment Design Director 
 
 # Environment Design Director: lens engine
 
-Write these four files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
+Write these seven files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. The files come in three skills, so each paste stays under 64 KB: this one, `environment-design-lens-engine-part-2` and `environment-design-lens-engine-part-3`. Save all three. Each file starts with a heading that gives its path. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
 
 Run `node engine/lens.mjs --meta` for weights, metric fields and required populations. Record skipped captures as NOT_RUN.
 
-For a real pack set synthetic to false. Store artifact files under the pack directory with relative paths and bare hexadecimal SHA-256 digests. Include producerReceipt with schema game-evidence-v1, producer, profileId, packId, gitSha, liveSha, device, hook and gameplayArtifact (a capture or trace ID). Include artifactsSha256 for the artifact list, profileSha256 for the effective profile and observationsSha256 for the array [metrics, receipts, judgements, populations, openP0], using an empty object for absent collections and zero for an absent openP0. Hash compact UTF-8 JSON with object keys sorted recursively and array order preserved. The human verifies the producer and approves the profile before accepting a real grade.
+To build a real pack, put your files in an intake folder and run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. `node engine/build-pack.mjs --groups` lists the files this template reads. The producer writes the artifact files, their digests and the producer receipt, and it refuses a real pack whose evidence files are missing. If you write a pack by hand instead: set synthetic to false. Store artifact files under the pack directory with relative paths and bare hexadecimal SHA-256 digests. Include producerReceipt with schema game-evidence-v1, producer, profileId, packId, gitSha, liveSha, device, hook and gameplayArtifact (a capture or trace ID). Include artifactsSha256 for the artifact list, profileSha256 for the effective profile and observationsSha256 for the array [metrics, receipts, judgements, populations, openP0], using an empty object for absent collections and zero for an absent openP0. Hash compact UTF-8 JSON with object keys sorted recursively and array order preserved. The human verifies the producer and approves the profile before accepting a real grade.
 
-## engine/lens-kit.mjs
+## When to stop
 
-```js
-// lens-kit v1.3.1: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
-// Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
-
-export const KIT_VERSION = "1.3.1";
-const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
-
-// ---------- numeric and perceptual helpers (all pure) ----------
-const num = (a) => (Array.isArray(a) && a.every(Number.isFinite) ? a : []);
-const sorted = (a) => num(a).slice().sort((x, y) => x - y);
-export function pct(a, p) { const s = sorted(a); if (!s.length) return undefined; const i = Math.min(s.length - 1, Math.max(0, Math.ceil((p / 100) * s.length) - 1)); return s[i]; }
-export function slope(a) { const y = num(a), n = y.length; if (n < 2) return undefined; const mx = (n - 1) / 2, my = y.reduce((s, v) => s + v, 0) / n; let nu = 0, de = 0; y.forEach((v, i) => { nu += (i - mx) * (v - my); de += (i - mx) ** 2; }); return nu / de; }
-export function wilson(k, n, z = 1.96) { if (!(n > 0)) return undefined; const p = k / n, d = 1 + (z * z) / n, c = p + (z * z) / (2 * n), m = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n)); return [(c - m) / d, (c + m) / d]; }
-const hex = (h) => { const s = String(h).replace("#", ""); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255); };
-const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-export function relLum(h) { const [r, g, b] = hex(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
-export function contrast(a, b) { const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
-function toLab(rgbLin) { const [r, g, b] = rgbLin; let X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883; const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); [X, Y, Z] = [f(X), f(Y), f(Z)]; return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; }
-const dE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-// Machado et al. 2009 full-severity matrices, applied in linear RGB.
-const CVD = { protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]], tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]] };
-const mul = (m, v) => m.map((r) => Math.min(1, Math.max(0, r[0] * v[0] + r[1] * v[1] + r[2] * v[2])));
-export function cvdMinDeltaE(palette) { const P = (palette || []).map((h) => hex(h).map(lin)); if (P.length < 2) return undefined; let min = Infinity; for (const m of Object.values(CVD)) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) min = Math.min(min, dE(toLab(mul(m, P[i])), toLab(mul(m, P[j])))); return min; }
-export function deltaE(a, b) { return dE(toLab(hex(a).map(lin)), toLab(hex(b).map(lin))); }
-export function flashesPerSecondMax(lum, fps) { const L = num(lum); if (!L.length || !(fps > 0)) return undefined; const ev = []; for (let i = 1; i < L.length; i++) { const hi = Math.max(L[i], L[i - 1]), lo = Math.min(L[i], L[i - 1]); if (hi - lo >= 0.1 && lo < 0.8) ev.push(i); } let best = 0; for (let i = 0; i < ev.length; i++) { let j = i; while (j < ev.length && ev[j] - ev[i] < fps) j++; best = Math.max(best, Math.floor((j - i) / 2)); } return best; }
-export function knnOutliers(points, k = 4, mult = 2) { const P = points || []; if (P.length <= k) return undefined; const d = P.map((p, i) => { const ds = P.map((q, j) => (i === j ? Infinity : Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]))).sort((x, y) => x - y); return ds.slice(0, k).reduce((s, v) => s + v, 0) / k; }); const mu = d.reduce((s, v) => s + v, 0) / d.length, sd = Math.sqrt(d.reduce((s, v) => s + (v - mu) ** 2, 0) / d.length); return d.map((v, i) => (v > mu + mult * sd ? i : -1)).filter((i) => i >= 0); }
-export function multiAttackerMaxErr(examples, model = "simultaneous") {
-  if (!Array.isArray(examples) || !examples.length) return undefined;
-  let worst = 0;
-  for (const e of examples) {
-    if (!e || (e.model ?? "simultaneous") !== model || !Number.isFinite(e.hp) || e.hp <= 0 || !Number.isFinite(e.reportedTtkS) || e.reportedTtkS < 0) return undefined;
-    let predicted;
-    if (model === "simultaneous") {
-      if (!Number.isFinite(e.damage) || e.damage <= 0 || !Number.isSafeInteger(e.attackers) || e.attackers <= 0 || !Number.isFinite(e.intervalS) || e.intervalS <= 0) return undefined;
-      predicted = (Math.ceil(e.hp / (e.damage * e.attackers)) - 1) * e.intervalS;
-    } else if (model === "event-ledger" && Array.isArray(e.events)) {
-      let remaining = e.hp, previous = 0;
-      for (const event of e.events) {
-        if (!event || !Number.isFinite(event.timeS) || event.timeS < previous || !Number.isFinite(event.applied) || event.applied < 0) return undefined;
-        previous = event.timeS;
-        remaining -= event.applied;
-        if (remaining <= 0 && predicted === undefined) predicted = event.timeS;
-      }
-    }
-    if (!Number.isFinite(predicted)) return undefined;
-    worst = Math.max(worst, Math.abs(predicted - e.reportedTtkS));
-  }
-  return worst;
-}
-export function shingles(s, n = 3) { const t = String(s).toLowerCase().replace(/\d+/g, "#"); const out = new Set(); for (let i = 0; i + n <= t.length; i++) out.add(t.slice(i, i + n)); return out; }
-export function jaccard(a, b) { const A = shingles(a), B = shingles(b); let i = 0; for (const x of A) if (B.has(x)) i++; return i / (A.size + B.size - i || 1); }
-
-// ---------- case rows (used by rubrics with rowBinding or receiptPolicy) ----------
-const scalar = value => typeof value === "boolean" || Number.isFinite(value)
-  || (typeof value === "string" && value.trim().length > 0);
-const nonnegative = value => Number.isFinite(value) && value >= 0;
-function validRows(rows) {
-  return Array.isArray(rows) && rows.length > 0
-    && rows.every(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN")
-    && new Set(rows.map(row => row.caseId)).size === rows.length;
-}
-function boundRow(row, binding, profile) {
-  if (!row || !binding.fields.every(field => typeof row[field] === "string" && row[field].trim())) return false;
-  for (const [field, key] of Object.entries(binding.profile ?? {})) {
-    if (!scalar(profile[key]) || row[field] !== profile[key]) return false;
-  }
-  for (const [field, expected] of Object.entries(binding.values ?? {})) {
-    if (row[field] !== expected) return false;
-  }
-  return (binding.distinct ?? []).every(([a, b]) => row[a] !== row[b]);
-}
-function share(rows, predicate) {
-  if (!validRows(rows)) return undefined;
-  const results = rows.map(predicate);
-  if (results.includes(undefined)) return undefined;
-  return results.filter(result => result === true).length / rows.length;
-}
-function equalValue(a, b) {
-  if (scalar(a) && scalar(b) && typeof a === typeof b) return a === b;
-}
-// A witnessed failure remains blocking even if a separate outcome is unknown.
-function observedFailure(rows, key, value) {
-  if (!Array.isArray(rows) || !rows.length) return undefined;
-  if (rows.some(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN" && row[key] === value)) return true;
-  if (validRows(rows) && rows.every(row => equalValue(row[key], value) !== undefined)) return false;
-}
-
-export const FNS = {
-  equalShare: (rows, expected, actual) => share(rows, row => equalValue(row[expected], row[actual])),
-  valueShare: (rows, field, value) => share(rows, row => equalValue(row[field], value)),
-  elapsedShare: (rows, start, end, budget) => share(rows, row => {
-    if (nonnegative(budget) && nonnegative(row[start]) && nonnegative(row[end]) && row[end] >= row[start]) {
-      return row[end] - row[start] <= budget;
-    }
-  }),
-  withinShare: (rows, field, limits, roleField) => share(rows, row => {
-    const limit = roleField ? limits?.[row[roleField]] : limits;
-    if (nonnegative(row[field]) && nonnegative(limit)) return row[field] <= limit;
-  }),
-  observedFailure,
-  p50: (a) => pct(a, 50), p95: (a) => pct(a, 95), p99: (a) => pct(a, 99), max: (a) => (num(a).length ? Math.max(...num(a)) : undefined), min: (a) => (num(a).length ? Math.min(...num(a)) : undefined),
-  mean: (a) => (num(a).length ? num(a).reduce((s, v) => s + v, 0) / num(a).length : undefined), sum: (a) => num(a).reduce((s, v) => s + v, 0), len: (a) => (Array.isArray(a) ? a.length : a && typeof a === "object" ? Object.keys(a).length : undefined),
-  countTrue: (a) => (Array.isArray(a) ? a.filter(Boolean).length : undefined), countFalse: (a) => (Array.isArray(a) ? a.filter((x) => !x).length : undefined),
-  countEq: (a, v) => (Array.isArray(a) ? a.filter((x) => x === v).length : undefined), countGt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x > v).length : undefined), countLt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x < v).length : undefined),
-  absdiff: (a, b) => Math.abs(a - b), diff: (a, b) => a - b, ratio: (a, b) => (b ? a / b : undefined), slope, wilsonLow: (k, n) => wilson(k, n)?.[0], wilsonWidth: (k, n) => { const w = wilson(k, n); return w && w[1] - w[0]; },
-  contrastMin: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.min(...pairs.map(([f, b]) => contrast(f, b))) : undefined), cvdMinDeltaE, deltaEMax: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.max(...pairs.map(([a, b]) => deltaE(a, b))) : undefined),
-  flashesPerSecondMax, outlierCount: (pts, k, m) => knnOutliers(pts, k, m)?.length, injectedCaught: (pts, idx) => { const o = knnOutliers(pts); return o && (idx || []).every((i) => o.includes(i)); },
-  multiAttackerMaxErr, missing: (have, need) => (Array.isArray(have) && Array.isArray(need) ? need.filter((x) => !have.includes(x)).length : undefined),
-  extra: (have, allowed) => (Array.isArray(have) && Array.isArray(allowed) ? have.filter((x) => !allowed.includes(x)).length : undefined),
-  dupCount: (a) => (Array.isArray(a) ? a.length - new Set(a.map((x) => JSON.stringify(x))).size : undefined),
-  allEq: (a) => (Array.isArray(a) && a.length ? a.length >= 2 && a.every((x) => JSON.stringify(x) === JSON.stringify(a[0])) : undefined),
-  countWhere: (a, key) => (Array.isArray(a) ? a.filter((x) => x && x[key]).length : undefined), countWhereNot: (a, key) => (Array.isArray(a) ? a.filter((x) => !(x && x[key])).length : undefined),
-  maxOf: (a, key) => (Array.isArray(a) && a.length ? Math.max(...a.map((x) => Number(x?.[key]))) : undefined), minOf: (a, key) => (Array.isArray(a) && a.length ? Math.min(...a.map((x) => Number(x?.[key]))) : undefined),
-  countFieldsEq: (a, k1, k2) => (Array.isArray(a) ? a.filter((x) => x && x[k1] === x[k2]).length : undefined),
-  maxSimilarDistinct: (pairs) => (Array.isArray(pairs) ? pairs.filter((p) => !p.sameRoot && p.autoMerged).length : undefined),
-  coversTasks: (rows, devices, tasks) => devices.every(device =>
-    tasks.every(task => rows.some(row => row.device === device && row.task === task))),
-  creatorLogComplete: rows => {
-    if (!Array.isArray(rows) || rows.some(row => !row || !nonblank(row.observedOn) || !nonblank(row.sourceRef) || !nonblank(row.reason))) return undefined;
-    if (rows.some(row => row.sourceOpened !== true)) return undefined;
-    return rows.every(row => row.reviewed === true);
-  },
-  taggedLinks: (links, tag) => links.filter(link => {
-    try {
-      const url = new URL(link);
-      return ["http:", "https:"].includes(url.protocol) && url.searchParams.getAll(tag.replace(/=$/, "")).some(Boolean);
-    } catch { return false; }
-  }).length,
-  matchCount: (a, re) => (Array.isArray(a) ? a.filter((s) => new RegExp(re, "i").test(String(s))).length : undefined),
-};
-
-// ---------- pack access ----------
-export function getPath(o, p) { return String(p).split(".").reduce((a, k) => (a == null ? undefined : a[k]), o); }
-export function setPath(o, p, v) { const ks = String(p).split("."); let c = o; for (const k of ks.slice(0, -1)) { if (c[k] == null || typeof c[k] !== "object") c[k] = {}; c = c[k]; } if (v === "__DELETE__") delete c[ks.at(-1)]; else c[ks.at(-1)] = v; }
-export function validatePack(pack) {
-  if (!pack || typeof pack !== "object") return "evidence pack missing";
-  if (pack.status !== "VALID") return `evidence pack status is ${pack.status ?? "absent"}, not VALID`;
-  if (typeof pack.liveSha !== "string" || !pack.liveSha.trim()) return "no liveSha in the pack: no grade without live build identity";
-  if (typeof pack.gitSha !== "string" || !pack.gitSha.trim()) return "no gitSha in the pack";
-  if (typeof pack.packId !== "string" || !pack.packId.trim()) return "no packId in the pack";
-  if (!Array.isArray(pack.artifacts) || pack.artifacts.some(a => !a || typeof a.id !== "string" || !a.id.trim())) return "invalid artifacts list";
-  if (pack.openP0 != null && (!Number.isSafeInteger(pack.openP0) || pack.openP0 < 0)) return "invalid open P0 population";
-  if (new Set(pack.artifacts.map(a => a.id)).size !== pack.artifacts.length) return "duplicate artifact id";
-  return null;
-}
-const artifactIds = (pack) => new Set((pack.artifacts || []).map((a) => a.id));
-
-function observed(value) {
-  if (value == null || (typeof value === "number" && !Number.isFinite(value))) return false;
-  if (typeof value === "string") return value.trim().length > 0;
-  if (Array.isArray(value)) return value.length > 0 && value.every(observed);
-  if (typeof value === "object") return Object.keys(value).length > 0;
-  return true;
-}
-
-function resolveArg(tok, pack, profile, used) {
-  const t = tok.trim();
-  if (/^-?\d+(\.\d+)?(e-?\d+)?$/i.test(t)) return Number(t);
-  if (/^".*"$/.test(t) || /^'.*'$/.test(t)) return t.slice(1, -1);
-  if (/^\[.*\]$/.test(t)) return JSON.parse(t);
-  if (t === "true" || t === "false") return t === "true";
-  if (t.startsWith("P.")) { const v = getPath(profile, t.slice(2)); used.profile.push(t); return observed(v) ? v : undefined; }
-  used.groups.add(t.split(".")[0]); used.paths.push(t);
-  const value = getPath(pack.metrics || {}, t);
-  return observed(value) ? value : undefined;
-}
-function evalExpr(e, pack, profile, used) {
-  if (typeof e !== "string") return e;
-  const m = e.match(/^(\w+)\((.*)\)$/);
-  if (!m) return resolveArg(e, pack, profile, used);
-  const fn = FNS[m[1]]; if (!fn) throw new Error(`unknown lens function ${m[1]}`);
-  const parts = []; let depth = 0, cur = "";
-  for (const ch of m[2]) { if ((ch === "(" || ch === "[") && ++depth) cur += ch; else if ((ch === ")" || ch === "]") && depth--) cur += ch; else if (ch === "," && depth === 0) { parts.push(cur); cur = ""; } else cur += ch; }
-  parts.push(cur);
-  const args = parts.map((a) => (/^\s*\w+\(.*\)\s*$/.test(a) ? evalExpr(a.trim(), pack, profile, used) : resolveArg(a, pack, profile, used)));
-  if (args.some((a) => a === undefined)) return undefined;
-  try {
-    const value = fn(...args);
-    return observed(value) ? value : undefined;
-  } catch (error) {
-    if (!(error instanceof TypeError || error instanceof RangeError)) throw error;
-    return undefined;
-  }
-}
-const OPS = {
-  "<=": (a, b) => a <= b, "<": (a, b) => a < b, ">=": (a, b) => a >= b, ">": (a, b) => a > b, "==": (a, b) => JSON.stringify(a) === JSON.stringify(b), "!=": (a, b) => JSON.stringify(a) !== JSON.stringify(b),
-  in: (a, b) => Array.isArray(b) && b.includes(a), covers: (a, b) => Array.isArray(a) && Array.isArray(b) && b.every((x) => a.includes(x)),
-  all: (a) => Array.isArray(a) ? a.length > 0 && a.every(Boolean) : a && typeof a === "object" ? Object.values(a).length > 0 && Object.values(a).every(Boolean) : false,
-  none: (a) => Array.isArray(a) ? a.every((x) => !x) : a && typeof a === "object" ? Object.values(a).every((x) => !x) : false,
-  true: (a) => a === true, false: (a) => a === false, nonEmpty: (a) => (Array.isArray(a) ? a.length > 0 : typeof a === "string" ? a.length > 0 : a && typeof a === "object" ? Object.keys(a).length > 0 : false),
-};
-const UNARY = new Set(["all", "none", "true", "false", "nonEmpty"]);
-
-// Evaluates one computed spec (rubric line or growth check). Missing data gives U; never a defect.
-export function evalComputed(spec, pack, profile, sampleFields = {}, line, evidenceType, receiptPolicy, receiptFields = []) {
-  const used = { groups: new Set(), paths: [], profile: [] }, findings = [];
-  let level = 4, missing = spec.conds.length ? null : "no measured conditions";
-  if (spec.rowBinding) {
-    const binding = spec.rowBinding;
-    const rows = pack.metrics?.[binding.group]?.samples;
-    if (!validRows(rows) || !rows.every(row => boundRow(row, binding, profile))) {
-      missing = `metrics.${binding.group} needs the declared case provenance`;
-    }
-  }
-  for (const c of spec.conds) {
-    const [lhs, op, rhs, tier = "d"] = c;
-    const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
-    if (a === undefined || (!UNARY.has(op) && b === undefined)) { missing = missing || `${lhs}${UNARY.has(op) ? "" : ` or ${rhs}`} not in pack`; continue; }
-    if ((["<", "<=", ">", ">="].includes(op) && (!Number.isFinite(a) || !Number.isFinite(b))) ||
-        (["true", "false"].includes(op) && typeof a !== "boolean")) {
-      missing ||= `invalid measured type for ${lhs}`;
-      continue;
-    }
-    if (!OPS[op](a, b)) { findings.push(`${lhs} = ${JSON.stringify(a)} fails ${op}${UNARY.has(op) ? "" : ` ${rhs} (${JSON.stringify(b)})`}${c[4] ? `: ${c[4]}` : ""}`); level = Math.min(level, LEVEL_FOR_FAIL[tier] ?? 2); }
-  }
-  const ids = artifactIds(pack), ev = [];
-  for (const g of used.groups) {
-    const group = pack.metrics?.[g];
-    const fields = new Set(sampleFields[g] || ["measuredCases"]);
-    if (group && "measuredCases" in Object(group)) fields.add("measuredCases");
-    for (const field of fields) {
-      const value = group?.[field];
-      const count = Array.isArray(value) && observed(value) ? value.length : value;
-      if (!Number.isSafeInteger(count) || count <= 0) missing ||= `metrics.${g}.${field} needs a nonempty sample or positive case count`;
-      const minCases = profile?.bands?.minCases;
-      if (Number.isSafeInteger(minCases) && minCases >= 1) {
-        const observedCount = Array.isArray(value)
-          ? value.filter(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN").length
-          : (Number.isSafeInteger(count) ? count : 0);
-        if (observedCount < minCases) {
-          missing ||= `metrics.${g}.${field} has ${observedCount} observed case(s); profile.bands.minCases requires ${minCases}`;
-        }
-      }
-    }
-    const artifact = group?.artifactsByLine?.[line] ?? group?.artifact;
-    if (ids.has(artifact)) ev.push(artifact);
-    else missing ||= `metrics.${g} has no artifact id present in pack.artifacts`;
-    if (receiptPolicy === "build-scope-line-v1") {
-      const receipt = pack.artifacts.find(item => item.id === artifact);
-      const boundContext = receiptFields.every(field => scalar(profile[field])
-        && receipt?.context?.[field] === profile[field]);
-      if (!receipt || group?.status === "NOT_RUN" || receipt.status === "NOT_RUN" || !boundContext || typeof receipt.source !== "string" || !receipt.source.trim()
-          || receipt.gitSha !== pack.gitSha || receipt.liveSha !== pack.liveSha
-          || typeof profile.scope !== "string" || !profile.scope.trim()
-          || receipt.scope !== profile.scope || receipt.lineId !== line) {
-        missing ||= `metrics.${g} needs a receipt for this build, scope and line`;
-      }
-    }
-  }
-  if (evidenceType && !pack.artifacts.some(a => ev.includes(a.id) && a.kind === evidenceType)) missing ||= `line needs ${evidenceType} evidence`;
-  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared" };
-  return { level, evidenceIds: [...new Set(ev)], findings, evidenceMode: "pack-declared" };
-}
-// Judged lines: a human or model judgement is accepted only with evidence that exists in this pack and matches the line's evidence type.
-export function evalJudged(id, evidenceType, pack) {
-  const j = pack.judgements?.[id];
-  if (!j) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no judgement recorded" };
-  const ids = artifactIds(pack), kinds = Object.fromEntries((pack.artifacts || []).map((a) => [a.id, a.kind]));
-  if (![0, 1, 2, 3, 4].includes(j.level)) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement level not 0 to 4" };
-  if (typeof j.judge !== "string" || !j.judge.trim()) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement has no named judge" };
-  if (!Array.isArray(j.evidenceIds) || !j.evidenceIds.length || !j.evidenceIds.every((e) => ids.has(e))) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement cites evidence that is not in this pack" };
-  if (evidenceType && !j.evidenceIds.some((e) => kinds[e] === evidenceType)) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: line needs ${evidenceType} evidence` };
-  return { level: j.level, evidenceIds: j.evidenceIds, findings: j.level < 3 ? [j.note || "judged below pass"] : [], judge: j.judge };
-}
-
-// Contribution = weight * level / 4.
-export function scoreLevels(rubric, levels, applicable = true, openP0 = 0) {
-  let supported = 0, evaluated = 0, belowPass = 0;
-  for (const l of rubric.lines) { const lv = levels[l.id]; if (lv !== undefined && lv !== "U" && lv !== "NA") { supported += (l.weight * lv) / 4; evaluated += l.weight; if (lv < l.passAt) belowPass++; } }
-  const coverage = evaluated / 100;
-  return { supportedPoints: +supported.toFixed(2), coverage: +coverage.toFixed(2), grade: +supported.toFixed(2), verdict: openP0 > 0 ? "BLOCKED" : belowPass > 0 || coverage < 1 ? "CONDITIONAL" : "PASS",
-    interval: { low: +supported.toFixed(2), high: +(supported + (100 - evaluated)).toFixed(2), note: "low treats UNMEASURED as 0, high as full credit" } };
-}
-const key = (...p) => crypto.createHash("sha256").update(p.join("|")).digest("hex").slice(0, 16);
-
-// A case inventory belongs to the approved profile. Each observation cites the live build
-// and an artifact of the line's declared kind. Incomplete coverage earns U.
-const nonblank = value => typeof value === "string" && value.trim().length > 0;
-const receiptTypes = {
-  ids: value => Array.isArray(value) && value.length > 0 && value.every(nonblank) && new Set(value).size === value.length,
-  samples: value => Array.isArray(value) && value.length > 0 && value.every(x => Number.isFinite(x) && x >= 0),
-  text: nonblank, count: value => Number.isSafeInteger(value) && value >= 0,
-  positive: value => Number.isSafeInteger(value) && value > 0,
-  number: Number.isFinite, bool: value => typeof value === "boolean",
-  sha256: value => typeof value === "string" && /^[a-f0-9]{64}$/i.test(value),
-  color: value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)
-};
-function receiptLevel(rule, line, pack, profile, previous) {
-  const inventory = profile.cases?.[rule.name], rows = pack.receipts?.[rule.name];
-  const missing = reason => ({ level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: " + rule.name + " " + reason });
-  if (rule.inventorySource) {
-    const exportRecord = pack.populations?.[rule.name];
-    if (exportRecord?.source !== "read-only-export" || exportRecord.liveSha !== pack.liveSha ||
-        !pack.artifacts.some(a => a.id === exportRecord.artifact && a.kind === rule.inventorySource) ||
-        !Number.isSafeInteger(exportRecord.count) || exportRecord.count < 0) return missing("needs the reviewed intake export");
-    if (!Array.isArray(inventory) || exportRecord.count !== inventory.length) return missing("case list disagrees with intake export");
-    const memberRows = getPath({ metrics: pack.metrics }, rule.members.path);
-    if (!exportRecord.count && Array.isArray(rows) && rows.length === 0 && Array.isArray(memberRows) && memberRows.length === 0) {
-      return missing("has a verified empty intake export; zero executed cases");
-    }
-  }
-  const keyed = entries => Array.isArray(entries) && entries.length > 0 &&
-    entries.every(e => nonblank(e?.id)) && new Set(entries.map(e => e.id)).size === entries.length;
-  if (!keyed(inventory) || !keyed(rows) || rows.length !== inventory.length) return missing("needs one row for each approved case");
-  const context = { profile, metrics: pack.metrics };
-  if (rule.population) {
-    const source = getPath(context, rule.population);
-    if (rows.length !== (Array.isArray(source) ? source.length : source)) return missing("does not match the measured population");
-  }
-  if (rule.members) {
-    const { path, field, caseField } = rule.members;
-    const source = getPath(context, path);
-    const keys = inventory.map(c => c[caseField]);
-    if (!Array.isArray(source) || source.length !== keys.length || new Set(keys).size !== keys.length ||
-        !keys.every(k => source.some(record => record?.[field] === k))) return missing("does not match the source case IDs");
-  }
-  if (rule.axes) {
-    const axes = Object.entries(rule.axes);
-    let size = 1;
-    for (const [field, source] of axes) {
-      const axis = getPath(context, source);
-      if (!Array.isArray(axis) || !axis.length || new Set(axis).size !== axis.length ||
-          !rows.every(row => axis.includes(row[field]))) return missing("needs the approved " + field + " axis");
-      size *= axis.length;
-    }
-    const combinations = rows.map(row => JSON.stringify(axes.map(([field]) => row[field])));
-    if (rows.length !== size || new Set(combinations).size !== size) return missing("needs the complete case matrix");
-  }
-  if (previous.level === "U") return previous;
-  const cases = new Map(inventory.map(e => [e.id, e]));
-  const artifacts = new Map(pack.artifacts.map(a => [a.id, a.kind]));
-  const evidenceIds = new Set(previous.evidenceIds);
-  if (rule.inventorySource) evidenceIds.add(pack.populations[rule.name].artifact);
-  const findings = [...previous.findings];
-  let level = previous.level;
-  const mismatched = new Set();
-  let mismatchCap = 3;
-  for (const entry of rows) {
-    const row = { ...entry };
-    const target = cases.get(row.id);
-    if (!target || row.liveSha !== pack.liveSha || (row.status !== undefined && row.status !== "RUN") || artifacts.get(row.artifact) !== line.evidence) return missing("needs a current " + line.evidence + " for " + row.id);
-    evidenceIds.add(row.artifact);
-    for (const [field, type] of Object.entries(rule.fields)) {
-      const valid = type.startsWith("artifact:") ? artifacts.get(row[field]) === type.slice(9) : receiptTypes[type](row[field]);
-      if (!valid) return missing(row.id + " needs " + field + " (" + type + ")");
-      if (type.startsWith("artifact:")) evidenceIds.add(row[field]);
-    }
-    for (const [field, [fn, left, right]] of Object.entries(rule.derive || {})) {
-      const operations = { last: list => list.at(-1), ancestorBehind: (chain, live) => chain.includes(live) ? live !== chain.at(-1) : undefined, p95: FNS.p95, length: a => a.length, contrast, deltaE, diff: FNS.diff, ratio: FNS.ratio, absdiff: FNS.absdiff, different: (a, b) => a !== b };
-      row[field] = operations[fn](row[left], row[right]);
-    }
-    for (const [field, op, targetValue, cap] of rule.tests) {
-      const match = typeof targetValue === "string" && /^(case|row|profile|pack)\.(.+)$/.exec(targetValue);
-      const expected = match ? getPath({case: target, row, profile, pack}, targetValue) : targetValue;
-      const actual = row[field];
-      if (typeof actual !== typeof expected || !observed(expected)) return missing(row.id + " needs a comparable " + targetValue);
-      if (!OPS[op](actual, expected)) {
-        findings.push(rule.name + "/" + row.id + ": " + field + " fails " + op + " " + targetValue);
-        if (rule.matchRate?.fields.includes(field)) {
-          mismatched.add(row.id);
-          mismatchCap = Math.min(mismatchCap, cap);
-        } else level = Math.min(level, cap);
-      }
-    }
-  }
-  if (rule.matchRate) {
-    const minimum = getPath(context, rule.matchRate.minimum), matched = rows.length - mismatched.size;
-    if (!Number.isFinite(minimum) || minimum < 0 || minimum > 1) return missing("needs a match rate between zero and one");
-    if (getPath(context, rule.matchRate.matched) !== matched) {
-      findings.push(rule.name + ": reported matches disagree with decoded events");
-      level = Math.min(level, 1);
-    } else if (mismatched.size) level = Math.min(level, matched / rows.length >= minimum ? 3 : mismatchCap);
-  }
-  if (rule.spread) {
-    const maximum = getPath(context, rule.spread.maximum);
-    if (rows.length < 2 || !Number.isFinite(maximum)) return missing("needs two devices and an approved spread");
-    const values = rows.map(row => row[rule.spread.field]);
-    if (Math.max(...values) - Math.min(...values) > maximum) {
-      findings.push(rule.name + ": measured device spread exceeds the approved maximum");
-      level = Math.min(level, 1);
-    }
-  }
-  return { ...previous, level, findings, evidenceIds: [...evidenceIds] };
-}
-
-
-// Non-synthetic packs identify a producer's reviewed profile and the local artifact bytes.
-function canonical(value) {
-  if (Array.isArray(value)) return value.map(canonical);
-  if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])]));
-  return value;
-}
-function hashFile(file) {
-  const hash = crypto.createHash("sha256");
-  const fd = fs.openSync(file, "r"), buffer = Buffer.alloc(65536);
-  try {
-    let length;
-    while ((length = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, length));
-    return hash.digest("hex");
-  } finally { fs.closeSync(fd); }
-}
-function verifyLive(pack, profile, directory) {
-  if (pack.synthetic === true) return null;
-  const r = pack.producerReceipt;
-  if (!r || r.schema !== "game-evidence-v1" || !nonblank(r.producer) || !nonblank(r.profileId) ||
-      r.packId !== pack.packId || r.gitSha !== pack.gitSha || r.liveSha !== pack.liveSha) return "missing or incompatible producer receipt";
-  if (!directory) return "local evidence directory required to verify artifact bytes";
-  const digest = value => crypto.createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
-  if (r.artifactsSha256 !== digest(pack.artifacts)) return "artifact manifest differs from producer receipt";
-  if (r.profileSha256 !== digest(profile)) return "profile differs from producer receipt";
-  if (r.observationsSha256 !== digest([pack.metrics ?? {}, pack.receipts ?? {}, pack.judgements ?? {}, pack.populations ?? {}, pack.openP0 ?? 0])) return "observations differ from producer receipt";
-  if (!nonblank(r.device) || !nonblank(r.hook) || !pack.artifacts.some(a => a.id === r.gameplayArtifact && ["capture", "trace"].includes(a.kind))) return "missing gameplay sample, hook or device";
-  try {
-    const root = fs.realpathSync(directory);
-    for (const a of pack.artifacts) {
-      if (!nonblank(a.path) || path.isAbsolute(a.path) || !/^[a-f0-9]{64}$/i.test(a.sha256 || "")) return "missing artifact path or SHA-256";
-      const file = fs.realpathSync(path.resolve(root, a.path));
-      const rel = path.relative(root, file);
-      if (!rel || rel.startsWith(".." + path.sep) || rel === ".." || path.isAbsolute(rel) || !fs.statSync(file).isFile()) return "artifact outside local evidence files";
-      if (hashFile(file) !== a.sha256.toLowerCase()) return "artifact bytes differ from producer receipt";
-    }
-  } catch { return "artifact file unavailable"; }
-  return null;
-}
-
-
-// Approved rubric profiles mark lines (and, optionally, release blockers) not applicable before scoring.
-// Rule: inside a pillar, the applicable line takes the pillar's points; when a whole pillar is not applicable,
-// its points are shared out over the remaining lines in proportion to their weights. A single profile keeps
-// the weights written in the rubric (the validator checks they follow this rule).
-export function ruleWeights(R, notApplicable) {
-  const w = Object.fromEntries(R.lines.map((l) => [l.id, l.weight]));
-  let freed = 0;
-  // Group by pillar; the engine's embedded rubric has no pillar names, and line ids are always "<pillar-slug>:<n>".
-  const pillars = new Map();
-  for (const l of R.lines) { const k = l.pillar ?? String(l.id).split(":")[0]; if (!pillars.has(k)) pillars.set(k, []); pillars.get(k).push(l); }
-  for (const lines of pillars.values()) {
-    const open = lines.filter((l) => !notApplicable.has(l.id));
-    const total = lines.reduce((t, l) => t + l.weight, 0), current = open.reduce((t, l) => t + l.weight, 0);
-    for (const l of lines) w[l.id] = notApplicable.has(l.id) ? 0 : current ? (l.weight * total) / current : 0;
-    if (!open.length) freed += total;
-  }
-  const open = R.lines.filter((l) => w[l.id] > 0), current = open.reduce((t, l) => t + w[l.id], 0);
-  if (!open.length) return null;
-  if (freed) for (const l of open) w[l.id] = (w[l.id] * (current + freed)) / current;
-  return w;
-}
-export function profileWeights(R, pname) {
-  if (pname == null || pname === "" || (Array.isArray(pname) && !pname.length)) return { weights: null, names: [], offBlockers: new Set() };
-  const names = [].concat(pname);
-  const unknown = names.find((n) => typeof n !== "string" || !R.profiles?.[n]);
-  if (unknown !== undefined) return { error: `unknown rubric profile ${unknown}` };
-  const offBlockers = new Set(names.flatMap((n) => R.profiles[n].blockersNotApplicable || []));
-  if (names.length === 1) return { weights: R.profiles[names[0]].weights, names, offBlockers };
-  const na = new Set(names.flatMap((n) => Object.entries(R.profiles[n].weights).filter(([, w]) => w === 0).map(([id]) => id)));
-  const weights = ruleWeights(R, na);
-  return weights ? { weights, names, offBlockers } : { error: `rubric profiles ${names.join(", ")} leave no line to score` };
-}
-
-export function grade(LENS, pack, profileOverride, directory) {
-  const profile = { ...(pack?.profile || {}), ...(profileOverride || {}) };
-  const R = LENS.rubric, bad = validatePack(pack) || verifyLive(pack, profile, directory);
-  const head = { templateId: R.id, rubricVersion: R.version, rubricHash: R.hash, engine: { kit: KIT_VERSION, lens: LENS.lensVersion }, evidenceNote: "Synthetic examples use declared artifacts. For a real pack the engine checks local artifact bytes and the producer receipt. Measurements and producer identity still require owner review." };
-  if (bad) return { ...head, packId: pack?.packId ?? null, gitSha: pack?.gitSha ?? null, liveSha: pack?.liveSha ?? null, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: bad };
-  const base = { ...head, packId: pack.packId, gitSha: pack.gitSha, liveSha: pack.liveSha, synthetic: !!pack.synthetic };
-  if (LENS.applicability) { const v = getPath(pack.metrics || {}, LENS.applicability.path); if (v === false || v === undefined || v === null) return { ...base, applicable: false, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "PASS", reason: `N/A: ${LENS.applicability.gate}` }; }
-  if (R.receiptPolicy === "build-scope-line-v1" && profile.bands != null) {
-    const { floor, pass, target } = profile.bands;
-    if ([floor, pass, target].some(value => !Number.isFinite(value)) || !(0 < floor && floor < pass && pass < target && target <= 1)) {
-      return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null,
-        verdict: "INVALID", reason: "profile.bands requires 0 < floor < pass < target <= 1" };
-    }
-  }
-  // Optional. When set, a line with fewer observed cases than minCases reads U.
-  if (profile.bands != null && profile.bands.minCases != null) {
-    const minCases = profile.bands.minCases;
-    if (!Number.isSafeInteger(minCases) || minCases < 1) {
-      return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null,
-        verdict: "INVALID", reason: "profile.bands.minCases must be a positive integer when set" };
-    }
-  }
-  const levels = {}, lines = [], tickets = [];
-  // Approved rubric profile (for example single-language): reweights lines; a weight-0 line is N/A by profile and never a defect.
-  // Several profiles may be combined (for example ["no-aiming", "offline-only"]); see profileWeights.
-  const pname = profile.rubricProfile, applied = profileWeights(R, pname), pw = applied.weights;
-  if (applied.error) return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: applied.error };
-  const RL = R.lines.map((l) => (pw && l.id in pw ? { ...l, weight: pw[l.id] } : l)), RW = { ...R, lines: RL };
-  for (const rl of RL) {
-    if (rl.weight === 0) { levels[rl.id] = "NA"; lines.push({ id: rl.id, kind: "profile", level: "NA", evidenceIds: [], findings: [], reason: `N/A by approved rubric profile ${applied.names.join(", ")}` }); continue; }
-    const spec = LENS.lines[rl.id];
-    let r = !spec ? { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no lens for this line" } : spec.kind === "judged" ? evalJudged(rl.id, rl.evidence, pack) : evalComputed(spec, pack, profile, R.sampleFields, rl.id, rl.evidence, R.receiptPolicy, R.receiptFields);
-    for (const rule of rl.receipts || []) {
-      if (r.level === "U" && !rule.inventorySource) break;
-      r = receiptLevel(rule, rl, pack, profile, r);
-    }
-    levels[rl.id] = r.level; lines.push({ id: rl.id, kind: spec?.kind ?? "none", ...r });
-    if (typeof r.level === "number" && r.level < rl.passAt) tickets.push({ key: key(R.id, rl.id, r.findings[0] || ""), lineId: rl.id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" });
-  }
-  const checks = Object.entries(LENS.checks || {}).map(([id, spec]) => { const r = evalComputed(spec, pack, profile, R.sampleFields); if (typeof r.level === "number" && r.level < 3) tickets.push({ key: key(R.id, id, r.findings[0] || ""), checkId: id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" }); return { id, areas: spec.areas || [], pass: typeof r.level === "number" ? r.level >= 3 : null, ...r }; });
-  const blocking = [], unmeasuredBlockers = [];
-  // A blocker on a line that the approved rubric profile marks not applicable (weight 0) does not apply.
-  for (const rule of (R.releaseBlockers || []).filter((b) => RL.find((l) => l.id === b.line)?.weight !== 0 && !applied.offBlockers.has(b.id))) {
-    // Evaluate the safety evidence independently. A missing sibling metric cannot hide measured loss.
-    const result = evalComputed({ conds: [rule.condition] }, pack, profile, R.sampleFields, rule.line, rule.evidence, R.receiptPolicy, R.receiptFields);
-    if (result.level === "U") unmeasuredBlockers.push(rule.id);
-    else if (result.findings.length) blocking.push({ id: rule.id, reason: rule.reason, evidenceIds: result.evidenceIds });
-  }
-  for (const line of RL) for (const rule of line.receipts || []) {
-    if (!rule.blockOn || line.weight === 0) continue;
-    const rows = pack.receipts?.[rule.name], cases = profile.cases?.[rule.name];
-    if (!Array.isArray(rows) || !Array.isArray(cases)) continue;
-    for (const row of rows) {
-      if (!row || (row.status !== undefined && row.status !== "RUN") || row.liveSha !== pack.liveSha || !cases.some(c => c?.id === row.id) ||
-          !pack.artifacts.some(a => a.id === row.artifact && a.kind === line.evidence)) continue;
-      for (const [field, op, target] of rule.tests.filter(([field]) => rule.blockOn.includes(field))) {
-        const expected = typeof target === "string" && target.startsWith("profile.") ? getPath(profile, target.slice(8)) : target;
-        if (receiptTypes[rule.fields[field]](row[field]) && typeof row[field] === typeof expected && !OPS[op](row[field], expected)) {
-          blocking.push({ id: rule.name + "/" + row.id + "/" + field, reason: rule.description, evidenceIds: [row.artifact] });
-        }
-      }
-    }
-  }
-  if (R.receiptPolicy === "build-scope-line-v1" && pack.openP0 > 0) {
-    blocking.push({ id: "open-p0", reason: "The pack reports an unresolved P0.", evidenceIds: [] });
-  }
-  const score = scoreLevels(RW, levels, true, pack.openP0 || 0);
-  if (blocking.length) { score.verdict = "BLOCKED"; score.grade = 0; }
-  else if (unmeasuredBlockers.length && score.verdict === "PASS") score.verdict = "CONDITIONAL";
-  return { ...base, applicable: true, lines, ...(pname ? { rubricProfile: pname } : {}), ...score, ...(blocking.length || R.releaseBlockers?.length ? { blocking, unmeasuredBlockers } : {}), checks, tickets };
-}
-
-// ---------- fixtures ----------
-// When a pack sets minCases, a one-row failure would read U. Repeat the provided rows so the fixture stays a measured miss.
-function padMutationSet(set, minCases) {
-  if (!(minCases >= 1) || !set) return set;
-  const out = { ...set };
-  for (const [key, value] of Object.entries(out)) {
-    if (!Array.isArray(value) || value.length === 0 || value.length >= minCases) continue;
-    if (!value.every(row => row && typeof row.caseId === "string" && row.caseId.trim())) continue;
-    const padded = [...value];
-    let i = 0;
-    while (padded.length < minCases) {
-      const src = value[i % value.length];
-      i += 1;
-      const row = { ...src, caseId: `${src.caseId}-x${padded.length + 1}` };
-      if (typeof src.offerRef === "string" && src.offerRef) row.offerRef = `${src.offerRef}-x${padded.length + 1}`;
-      padded.push(row);
-    }
-    out[key] = padded;
-  }
-  return out;
-}
-
-export function mutations(LENS, good) {
-  const cases = [];
-  const minCases = good?.profile?.bands?.minCases;
-  const all = [...Object.entries(LENS.lines).map(([id, s]) => [id, s]), ...Object.entries(LENS.checks || {}).map(([id, s]) => [id, s])];
-  for (const [id, s] of all) {
-    if (s.kind === "judged") {
-      cases.push({ id: `${id}#empty`, line: id, expect: "U", set: { [`judgements.${id}.evidenceIds`]: [] } });
-      continue;
-    }
-    const { groups, paths } = inputs(s);
-    const empty = new Map();
-    for (const path of paths) if (Array.isArray(getPath(good.metrics, path))) empty.set(path, []);
-    for (const group of groups) for (const field of LENS.rubric.sampleFields?.[group] || ["measuredCases"]) {
-      const path = `${group}.${field}`;
-      empty.set(path, Array.isArray(getPath(good.metrics, path)) ? [] : 0);
-    }
-    for (const [path, value] of empty) cases.push({ id: `${id}#empty-${path}`, line: id, expect: "U", set: { [`metrics.${path}`]: value } });
-    for (const [i, n] of (s.neg || []).entries()) cases.push({ id: `${id}#neg${i + 1}`, line: id, expect: "fail", areas: s.areas || [], set: padMutationSet(n, minCases) });
-    const first = s.miss || s.conds.map((c) => String(c[0]).match(/(?<![\w.])(?!P\.)[a-zA-Z]\w*\.[\w.]+/)?.[0]).find(Boolean);
-    if (first) cases.push({ id: `${id}#missing`, line: id, expect: "U", areas: [], del: [`metrics.${first}`] });
-  }
-  for (const line of LENS.rubric.lines) for (const rule of line.receipts || []) {
-    const path = "receipts." + rule.name;
-    const common = { line: line.id, expect: "U" };
-    cases.push({ ...common, id: rule.name + "#missing-row", set: { [path]: good.receipts[rule.name].slice(1) } });
-    cases.push({ ...common, id: rule.name + "#stale", set: { [path + ".0.liveSha"]: "other-build" } });
-    cases.push({ ...common, id: rule.name + "#artifact", set: { [path + ".0.artifact"]: "unknown-artifact" } });
-  }
-  for (const line of Object.keys(LENS.lines)) for (const fixture of LENS.lines[line].cases || []) cases.push({ ...fixture, line });
-  for (const rule of LENS.rubric.releaseBlockers || []) {
-    cases.push({ id: rule.id, line: rule.line, expect: "BLOCKED", set: padMutationSet(rule.fixture, minCases) });
-  }
-  if (LENS.rubric.receiptPolicy === "build-scope-line-v1") {
-    cases.push({ id: "open-p0", line: null, expect: "BLOCKED", set: { openP0: 1 } });
-  }
-  return { note: "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.", cases };
-}
-export function applyCase(good, c) { const p = JSON.parse(JSON.stringify(good)); for (const [k, v] of Object.entries(c.set || {})) setPath(p, k, v); for (const k of c.del || []) setPath(p, k, "__DELETE__"); return p; }
-export function runFixtures(LENS, good, { line = null } = {}) {
-  const fails = [], lv = (rec, id) => (rec.lines.find((l) => l.id === id) || rec.checks?.find((c) => c.id === id))?.level;
-  const base = grade(LENS, good);
-  if (base.verdict !== "PASS") fails.push(`good pack refused: ${base.reason}`);
-  for (const [id, s] of Object.entries(LENS.lines)) if (line === null || line === id) { const v = lv(base, id); if (s.kind !== "judged" && v !== "NA" && !(typeof v === "number" && v >= 3)) fails.push(`good pack should pass ${id}, got ${v}`); }
-  const cases = mutations(LENS, good).cases.filter((c) => line === null || c.line === line);
-  if (!cases.length) fails.push(`no fixtures for ${line ?? "suite"}`);
-  for (const c of cases) {
-    const result = grade(LENS, applyCase(good, c));
-    if (c.expect === "BLOCKED") {
-      if (result.verdict !== "BLOCKED" || result.grade !== 0 || !result.blocking?.some(b => b.id === c.id)) {
-        fails.push(`${c.id}: measured safety failure must block with grade 0`);
-      }
-      continue;
-    }
-    const got = lv(result, c.line);
-    const ok = c.expect === "fail" ? typeof got === "number" && got < 3 : got === c.expect;
-    if (!ok) fails.push(`${c.id}: expected ${c.expect}, got ${got}`);
-  }
-  for (const [label, mut] of [["INVALID status", { status: "INVALID" }], ["no liveSha", { liveSha: null }], ["no pack id", { packId: null }]]) { const r = grade(LENS, { ...good, ...mut }); if (r.verdict !== "INVALID" || r.grade !== null) fails.push(`NEGATIVE: ${label} must be refused`); }
-  for (const [id, s] of Object.entries(LENS.lines)) if (s.kind === "judged" && (!line || line === id)) { const p = JSON.parse(JSON.stringify(good)); p.judgements = p.judgements || {}; p.judgements[id] = { level: 4, judge: "fixture", evidenceIds: ["made-up-artifact-id"] }; if (lv(grade(LENS, p), id) !== "U") fails.push(`NEGATIVE: judged ${id} accepted an evidence id not in the pack`); }
-  for (const [pn, pd] of Object.entries(LENS.rubric.profiles || {})) if (!line) {
-    const r = grade(LENS, { ...good, profile: { ...(good.profile || {}), rubricProfile: pn } }); const zero = Object.entries(pd.weights).filter(([, w]) => w === 0).map(([k]) => k);
-    if (r.verdict === "INVALID" || !zero.every((z) => r.lines.find((l) => l.id === z)?.level === "NA")) fails.push(`NEGATIVE: rubric profile ${pn} must mark ${zero.join(", ")} N/A`);
-    for (const rule of LENS.rubric.releaseBlockers || []) {
-      if (!zero.includes(rule.line) && !(pd.blockersNotApplicable || []).includes(rule.id)) continue;
-      const mutated = applyCase(good, { set: rule.fixture });
-      const blocked = grade(LENS, { ...mutated, profile: { ...(mutated.profile || {}), rubricProfile: pn } });
-      if (blocked.blocking?.some((b) => b.id === rule.id)) fails.push(`NEGATIVE: release blocker ${rule.id} must not apply under rubric profile ${pn}`);
-    }
-  }
-  if (LENS.applicability && !line) { const p = JSON.parse(JSON.stringify(good)); setPath(p.metrics, LENS.applicability.path, "__DELETE__"); const r = grade(LENS, p); if (r.applicable !== false || r.grade !== null) fails.push("NEGATIVE: absent applicability input must give N/A with grade null"); }
-  return { status: fails.length ? "FAIL" : "PASS", cases: cases.length, fails };
-}
-
-
-function inputs(spec) {
-  const used = { groups: new Set(), paths: [], profile: [] };
-  for (const [lhs, op, rhs] of spec.conds || []) {
-    evalExpr(lhs, {}, {}, used);
-    if (!UNARY.has(op)) evalExpr(rhs, {}, {}, used);
-  }
-  return used;
-}
-
-// ---------- CLI ----------
-export function cli(LENS, metaUrl) {
-  // Resolve both sides so spaces, Windows drive letters, and symlinks compare equal.
-  if (path.resolve(process.argv[1] || "") !== fileURLToPath(metaUrl)) return;
-  const a = process.argv.slice(2), get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
-  if (a[0] === "--meta") {
-    const lines = Object.fromEntries(Object.entries(LENS.lines).map(([k, v]) => {
-      const rl = (LENS.rubric.lines || []).find((l) => l.id === k) || {};
-      const { groups, paths, profile } = inputs(v);
-      const populations = [...groups].flatMap(g => (LENS.rubric.sampleFields?.[g] || ["measuredCases"]).map(f => g + "." + f));
-      return [k, { ...(rl.receipts ? { receipts: rl.receipts } : {}), weight: rl.weight, fields: [...new Set([...paths, ...populations])], profile: [...new Set(profile)], kind: v.kind, ...(v.rowBinding ? { rowBinding: v.rowBinding } : {}), areas: v.areas || [], why: v.why || "", name: rl.name || "", level4: rl.level4 || "", level0: rl.level0 || "" }];
-    }));
-    console.log(JSON.stringify({ templateId: LENS.rubric.id, lensVersion: LENS.lensVersion, ...(LENS.rubric.receiptFields ? { receiptFields: LENS.rubric.receiptFields } : {}), lines, checks: Object.fromEntries(Object.entries(LENS.checks || {}).map(([k, v]) => {
-      const { groups, paths, profile } = inputs(v);
-      const populations = [...groups].flatMap(g => (LENS.rubric.sampleFields?.[g] || ["measuredCases"]).map(f => g + "." + f));
-      return [k, { areas: v.areas || [], why: v.why || "", fields: [...new Set([...paths, ...populations])], profile: [...new Set(profile)] }];
-    })) }, null, 1));
-    return;
-  }
-  if (a[0] === "--mutations") { console.log(JSON.stringify(mutations(LENS, JSON.parse(fs.readFileSync(a[1], "utf8"))), null, 1)); return; }
-  if (a[0] === "--fixtures" || a[0] === "--selftest") {
-    if (a.length !== 2 || !a[1]) { console.error("usage: node engine/lens.mjs --fixtures <good-pack.json>"); process.exit(2); }
-    const r = runFixtures(LENS, JSON.parse(fs.readFileSync(a[1], "utf8")));
-    console.log(JSON.stringify(r, null, 1));
-    if (r.status !== "PASS") process.exit(1);
-    return;
-  }
-  if (!a[0]) { console.error("usage: node engine/lens.mjs <pack.json> [--profile profile.json] | --meta | --mutations <good-pack.json> | --fixtures <good-pack.json>"); process.exit(2); }
-  try {
-    const pack = JSON.parse(fs.readFileSync(a[0], "utf8"));
-    const prof = get("--profile") ? JSON.parse(fs.readFileSync(get("--profile"), "utf8")) : null;
-    console.log(JSON.stringify(grade(LENS, pack, prof, path.dirname(path.resolve(a[0]))), null, 1));
-  } catch (error) {
-    console.log(JSON.stringify({ ...grade(LENS, null), reason: error.message }, null, 1));
-    process.exitCode = 1;
-  }
-}
-```
+- A part is missing, or one of the seven files is in no part you have: stop, say which, and grade nothing.
+- A file cannot be written exactly as shown, or `node engine/lens.mjs fixtures/good-pack.json` does not print verdict PASS and grade 90 (coverage 1): stop, say which file, and grade nothing.
+- `node tests/test-lens-contract.mjs` or `node tests/lens-negative-fixtures.mjs` fails, when you have those files: stop and report the failure. A grade from a broken engine is not a grade.
+- Node is not available: say so, record the grade as NOT_RUN, and do not estimate one.
 
 ## engine/lens.mjs
 
 ```js
-// Environment Design Director lens 1.1.0 for rubric gbf-11-environment-design v1.2.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Environment Design Director lens 1.4.0 for rubric gbf-11-environment-design v1.7.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.1.0","rubric":{"id":"gbf-11-environment-design","version":"1.2.0","hash":"sha256:c39d308c9db01955615bd3b3f3d8345e033fe243539837526c93c7210ace45a6","sampleFields":{"landmarks":["landmarksChecked"],"occlusionProbe":["probesRun"],"occlusion":["routes"],"consistency":["devices"]},"releaseBlockers":[],"lines":[{"id":"visual-navigation:1","weight":10,"passAt":3,"evidence":"capture","name":"Landmarks at the approved minimum display size","level4":"Landmarks remain identifiable at the approved minimum display size.","level0":"Landmarks unreadable at the approved minimum display size"},{"id":"visual-navigation:2","weight":10,"passAt":3,"evidence":"trace","name":"Location overlays respect critical gameplay","level4":"Observe every approved overlay state with no unexpected overlays.","level0":"Overlays obscure the required cue in a profile state."},{"id":"scene-composition:1","weight":10,"passAt":3,"evidence":"capture","name":"Bright, dark and crowded states","level4":"Composition reads in bright, dark and crowded captures","level0":"A scene state obscures the action"},{"id":"scene-composition:2","weight":10,"passAt":3,"evidence":"capture","name":"Prop hierarchy","level4":"Prop hierarchy guides the eye in route clips","level0":"Props obscure the intended focal point"},{"receipts":[{"name":"sightlines","description":"Use a sightline-v1 trace containing the world ray and environment cue result for the same seed, route, camera and build. Both consumers can cite this artifact.","fields":{"schema":"text","seed":"text","route":"text","camera":"text","rayVisible":"bool","expectedVisible":"bool","cueOccludedFrames":"count"},"tests":[["schema","==","sightline-v1",1],["seed","==","case.seed",1],["route","==","case.route",1],["camera","==","case.camera",1],["expectedVisible","==","case.expectedVisible",1],["rayVisible","==","row.expectedVisible",1],["cueOccludedFrames","<=","profile.maxOccludedCueFrames",1]]}],"id":"camera-occlusion:1","weight":10,"passAt":3,"evidence":"trace","name":"Shared level-design sightline test","level4":"The same versioned sightline trace records world visibility and environment cue occlusion on each approved route. Every approved sightlines case passes.","level0":"A separate untested sightline claim"},{"id":"camera-occlusion:2","weight":10,"passAt":3,"evidence":"capture","name":"Occlusion overlays","level4":"Camera obstruction never hides a needed cue (target, hazard, goal or opponent) on test routes","level0":"A needed cue hidden by scenery"},{"id":"traversal-affordance:1","weight":10,"passAt":3,"evidence":"capture","name":"Usable objects vs decoration readable","level4":"Players can tell usable or walkable objects from decoration","level0":"Decoration reads as usable"},{"id":"traversal-affordance:2","weight":10,"passAt":3,"evidence":"capture","name":"Route clips","level4":"Annotated route clips show affordances at player height and camera angle","level0":"No route evidence"},{"id":"environment-consistency:1","weight":10,"passAt":3,"evidence":"capture","name":"Art reference match","level4":"Environment, props and materials match the project’s current art reference","level0":"Environment diverges from the reference"},{"id":"environment-consistency:2","weight":10,"passAt":3,"evidence":"capture","name":"Cross-device consistency","level4":"Environment meaning stays consistent across the supported displays.","level0":"The smallest supported display loses environment meaning"}],"profiles":{"no-location-overlays":{"reason":"The game shows no location names or area cards over play. Select only after the owner approves it, before scoring.","weights":{"visual-navigation:1":20,"visual-navigation:2":0}}}},"lines":{"visual-navigation:1":{"kind":"computed","why":"landmarks keep a minimum on-screen size on phone","conds":[["landmarks.landmarksChecked",">=",1],["landmarks.minOnScreenPx",">=","P.minLandmarkPx"],["landmarks.device","==","P.landmarkDevice","h"]],"miss":"landmarks.minOnScreenPx","neg":[{"metrics.landmarks.minOnScreenPx":9}]},"visual-navigation:2":{"kind":"computed","why":"location overlays stay quiet during the critical and closing phases","conds":[["locationOverlays.statesObserved","covers","P.overlayStates","h"],["locationOverlays.unexpectedOverlays","==",0,"h"]],"neg":[{"metrics.locationOverlays.unexpectedOverlays":1}],"miss":"locationOverlays.statesObserved"},"scene-composition:1":{"kind":"judged","why":"composition reading is a visual judgement over bright, dark and crowded captures"},"scene-composition:2":{"kind":"judged","why":"eye guidance in route clips is a visual judgement"},"camera-occlusion:1":{"kind":"computed","areas":["camera-occlusion"],"why":"uses the shared sightline probe; missing probe is U","conds":[["occlusionProbe.probesRun",">",0,"h"]],"neg":[],"miss":"occlusionProbe.probesRun","cases":[{"id":"sightlines#incompatible","expect":1,"set":{"receipts.sightlines.0.schema":"sightline-v2"}},{"id":"sightlines#hidden-cue","expect":1,"set":{"receipts.sightlines.0.cueOccludedFrames":2}}]},"camera-occlusion:2":{"kind":"computed","areas":["camera-occlusion"],"why":"no frames where obstruction hides a needed cue","conds":[["occlusion.routes",">=",1],["occlusion.occludedCueFrames","<=","P.maxOccludedCueFrames"]],"neg":[{"metrics.occlusion.occludedCueFrames":14}]},"traversal-affordance:1":{"kind":"judged","why":"cover versus decoration needs player observation"},"traversal-affordance:2":{"kind":"judged","why":"annotated route clips are reviewed by eye"},"environment-consistency:1":{"kind":"judged","why":"a reviewer compares environment, prop and material captures with the current art reference"},"environment-consistency:2":{"kind":"computed","why":"desktop and phone colour deltaE within tolerance","conds":[["consistency.devices","covers","P.devices"],["deltaEMax(consistency.pairs)","<=","P.maxArtDeltaE"]],"neg":[{"metrics.consistency.pairs":[["#5b7f4a","#a04a4a"]]}],"areas":["art-direction"]}},"checks":{}};
+export const LENS = {"lensVersion":"1.4.0","intakeCheck":"engine/check-intake.mjs","rubric":{"id":"gbf-11-environment-design","version":"1.7.0","hash":"sha256:a3ae0a0f56da0346241d6a73cf99a8dca567c6adb2476676d79ed9f0ef88566c","sampleFields":{"landmarks":["landmarksChecked","decisionPointsChecked"],"locationOverlays":["statesObserved"],"occlusionProbe":["probesRun"],"occlusion":["routes"],"consistency":["devices"],"grounding":["objectsChecked"]},"releaseBlockers":[],"lines":[{"id":"visual-navigation:1","weight":10,"passAt":3,"evidence":"capture","name":"Landmarks readable along routes at the approved display size","level4":"Every checked landmark remains at or above profile.minLandmarkPx on profile.landmarkDevice and the share of decision points with a visible landmark meets profile.minLandmarkRouteVisibility.","level0":"A landmark disappears or collapses to 0 px on profile.landmarkDevice, or no checked decision point has a visible orienting landmark."},{"id":"visual-navigation:2","weight":10,"passAt":3,"evidence":"trace","name":"Location overlays respect critical gameplay","level4":"Every state in profile.overlayStates is observed with zero unexpected overlays.","level0":"One or more unexpected location overlays appear during an approved critical state."},{"id":"scene-composition:1","weight":10,"passAt":3,"evidence":"capture","name":"Bright, dark and crowded states","level4":"Composition, value contrast and silhouettes stay unmistakably readable across bright, dark and crowded captures.","level0":"A bright, dark or crowded scene state obscures the player, target or active gameplay cue."},{"id":"scene-composition:2","weight":10,"passAt":3,"evidence":"capture","name":"Prop hierarchy","level4":"Prop scale, framing and spacing cleanly guide the eye to the focal point in every route clip.","level0":"Decorative props obscure or overpower the intended focal point across route clips."},{"receipts":[{"name":"sightlines","description":"Use a sightline-v1 trace containing the world ray, capture frame rate (captureFps) and environment cue occlusion frames for the same seed, route, camera and build.","fields":{"schema":"text","seed":"text","route":"text","camera":"text","captureFps":"positive","rayVisible":"bool","expectedVisible":"bool","cueOccludedFrames":"count"},"tests":[["schema","==","sightline-v1",1],["seed","==","case.seed",1],["route","==","case.route",1],["camera","==","case.camera",1],["captureFps","==","profile.captureFps",1],["expectedVisible","==","case.expectedVisible",1],["rayVisible","==","row.expectedVisible",2],["cueOccludedFrames","<=","profile.maxOccludedCueFrames",2],["cueOccludedFrames","<=","profile.hardOccludedCueFrames",0]]}],"id":"camera-occlusion:1","weight":10,"passAt":3,"evidence":"trace","name":"Sightline probe along approved routes","level4":"Failed sightline probes stay within profile.maxFailedProbes and every approved sightline-v1 route receipt passes at profile.captureFps.","level0":"Failed sightline probes exceed profile.hardFailedProbes across the tested routes, or an approved sightlines receipt exceeds profile.hardOccludedCueFrames at profile.captureFps."},{"id":"camera-occlusion:2","weight":10,"passAt":3,"evidence":"capture","name":"Cues hidden by scenery","level4":"Worst single-route cue occlusion stays within profile.maxOccludedCueFrames across all measured test routes at profile.captureFps.","level0":"Worst single-route cue occlusion exceeds profile.hardOccludedCueFrames at profile.captureFps."},{"id":"traversal-affordance:1","weight":10,"passAt":3,"evidence":"capture","name":"Usable objects vs decoration readable","level4":"Usable, walkable and cover objects read immediately and consistently apart from decoration in every reviewed space.","level0":"Decorative props routinely look usable or walkable, or usable objects look like inert decoration."},{"id":"traversal-affordance:2","weight":10,"passAt":3,"evidence":"capture","name":"Route readability at player height","level4":"Entry, forks, exits and dead ends read immediately and unambiguously at player height from the gameplay camera on every approved route.","level0":"Entry, forks or exits cannot be read from player-height gameplay camera clips, so players routinely miss the route or mistake dead ends for valid paths."},{"id":"environment-consistency:1","weight":10,"passAt":3,"evidence":"capture","name":"Art reference match","level4":"Environment, props and materials match the project's current art reference consistently across all reviewed spaces.","level0":"Environment lighting, props or materials diverge sharply from the approved art reference."},{"receipts":[{"name":"colourSamples","description":"Record one colour comparison row per non-baseline device and approved material against profile.baselineDevice, with both sampled hex values from matching lighting and camera framing.","fields":{"device":"text","baseline":"text","material":"text","hex":"color","baselineHex":"color"},"axes":{"device":"profile.compareDevices","material":"profile.colourMaterials"},"derive":{"deltaE":["deltaE","hex","baselineHex"],"distinctDevices":["different","device","baseline"]},"tests":[["device","==","case.device",1],["baseline","==","case.baseline",1],["material","==","case.material",1],["distinctDevices","==",true,1],["deltaE","<=","profile.maxArtDeltaE",2],["deltaE","<=","profile.hardArtDeltaE",0]]}],"id":"environment-consistency:2","weight":10,"passAt":3,"evidence":"capture","name":"Colour consistency across supported devices","level4":"Every device in profile.compareDevices and material in profile.colourMaterials is sampled against profile.baselineDevice and every matched colour pair stays within profile.maxArtDeltaE.","level0":"At least one matched material colour sample across supported devices exceeds profile.hardArtDeltaE, breaking visual identity."}],"profiles":{"no-location-overlays":{"reason":"The game shows no location names or area cards over play. Select only after the owner approves it, before scoring.","weights":{"visual-navigation:1":20,"visual-navigation:2":0}},"fixed-board":{"reason":"The game uses a fixed screen or board with no free camera routes or player movement through spaces. Select only after the owner approves it, before scoring.","weights":{"camera-occlusion:1":0,"camera-occlusion:2":20,"traversal-affordance:1":20,"traversal-affordance:2":0}},"no-usable-objects":{"reason":"The game has no usable, interactive or walkable world objects to distinguish from decoration. Select only after the owner approves it, before scoring.","weights":{"traversal-affordance:1":0,"traversal-affordance:2":20}},"single-display":{"reason":"The game ships on a single target display class so cross-device colour comparison does not apply. Select only after the owner approves it, before scoring.","weights":{"environment-consistency:1":20,"environment-consistency:2":0}}}},"lines":{"visual-navigation:1":{"kind":"computed","why":"landmarks keep a minimum on-screen size on the smallest supported display and remain visible from route decision points","conds":[["P.minLandmarkPx",">",0,"u"],["landmarks.minOnScreenPx",">=",0,"u"],["landmarks.decisionPointsWithVisibleLandmark",">=",0,"u"],["landmarks.decisionPointsWithVisibleLandmark","<=","landmarks.decisionPointsChecked","u"],["P.minLandmarkRouteVisibility",">",0,"u"],["P.minLandmarkRouteVisibility","<=",1,"u"],["landmarks.device","==","P.landmarkDevice","u"],["landmarks.minOnScreenPx",">",0,"zero"],["landmarks.decisionPointsWithVisibleLandmark",">",0,"zero"],["landmarks.minOnScreenPx",">=","P.minLandmarkPx","d"],["ratio(landmarks.decisionPointsWithVisibleLandmark, landmarks.decisionPointsChecked)",">=","P.minLandmarkRouteVisibility","d"]],"miss":"landmarks.minOnScreenPx","neg":[],"cases":[{"id":"visual-navigation:1#bad-min-px","expect":"U","set":{"profile.minLandmarkPx":0}},{"id":"visual-navigation:1#neg-px","expect":"U","set":{"metrics.landmarks.minOnScreenPx":-2}},{"id":"visual-navigation:1#neg-visible","expect":"U","set":{"metrics.landmarks.decisionPointsWithVisibleLandmark":-1}},{"id":"visual-navigation:1#visible-over-checked","expect":"U","set":{"metrics.landmarks.decisionPointsWithVisibleLandmark":9}},{"id":"visual-navigation:1#vis-threshold-low","expect":"U","set":{"profile.minLandmarkRouteVisibility":0}},{"id":"visual-navigation:1#vis-threshold-high","expect":"U","set":{"profile.minLandmarkRouteVisibility":1.2}},{"id":"visual-navigation:1#wrong-device","expect":"U","set":{"metrics.landmarks.device":"desktop"}},{"id":"visual-navigation:1#zero-px","expect":0,"set":{"metrics.landmarks.minOnScreenPx":0}},{"id":"visual-navigation:1#zero-visible","expect":0,"set":{"metrics.landmarks.decisionPointsWithVisibleLandmark":0}},{"id":"visual-navigation:1#too-small","expect":2,"set":{"metrics.landmarks.minOnScreenPx":9}},{"id":"visual-navigation:1#low-route-visibility","expect":2,"set":{"metrics.landmarks.decisionPointsWithVisibleLandmark":3}}]},"visual-navigation:2":{"kind":"computed","why":"location overlays stay out of the way during the critical moments the profile lists","conds":[["locationOverlays.unexpectedOverlays",">=",0,"u"],["locationOverlays.statesObserved","covers","P.overlayStates","h"],["locationOverlays.unexpectedOverlays","==",0,"zero"]],"neg":[],"cases":[{"id":"visual-navigation:2#neg-overlays","expect":"U","set":{"metrics.locationOverlays.unexpectedOverlays":-1}},{"id":"visual-navigation:2#missing-state","expect":1,"set":{"metrics.locationOverlays.statesObserved":["boss-fight"]}},{"id":"visual-navigation:2#unexpected-overlay","expect":0,"set":{"metrics.locationOverlays.unexpectedOverlays":1}}],"miss":"locationOverlays.statesObserved"},"scene-composition:1":{"kind":"judged","why":"composition reading is a visual judgement over bright, dark and crowded captures"},"scene-composition:2":{"kind":"judged","why":"eye guidance in route clips is a visual judgement"},"camera-occlusion:1":{"kind":"computed","areas":["camera-occlusion"],"why":"sightline probes stay within the profile's failed-probe budget and every approved route receipt passes; missing probe is U","conds":[["P.maxFailedProbes",">=",0,"u"],["P.hardFailedProbes",">=","P.maxFailedProbes","u"],["occlusionProbe.failedProbes",">=",0,"u"],["occlusionProbe.failedProbes","<=","occlusionProbe.probesRun","u"],["occlusionProbe.failedProbes","<=","P.hardFailedProbes","zero"],["occlusionProbe.failedProbes","<=","P.maxFailedProbes","d"]],"neg":[],"miss":"occlusionProbe.failedProbes","cases":[{"id":"camera-occlusion:1#neg-max-failed","expect":"U","set":{"profile.maxFailedProbes":-1}},{"id":"camera-occlusion:1#hard-below-max","expect":"U","set":{"profile.maxFailedProbes":6}},{"id":"camera-occlusion:1#neg-failed","expect":"U","set":{"metrics.occlusionProbe.failedProbes":-1}},{"id":"camera-occlusion:1#failed-over-run","expect":"U","set":{"metrics.occlusionProbe.failedProbes":300}},{"id":"camera-occlusion:1#minor-failed-probes","expect":2,"set":{"metrics.occlusionProbe.failedProbes":2}},{"id":"camera-occlusion:1#severe-failed-probes","expect":0,"set":{"metrics.occlusionProbe.failedProbes":8}},{"id":"sightlines#incompatible","expect":1,"set":{"receipts.sightlines.0.schema":"sightline-v2"}},{"id":"sightlines#wrong-seed","expect":1,"set":{"receipts.sightlines.0.seed":"other-seed"}},{"id":"sightlines#wrong-route","expect":1,"set":{"receipts.sightlines.0.route":"other-route"}},{"id":"sightlines#wrong-camera","expect":1,"set":{"receipts.sightlines.0.camera":"free-cam"}},{"id":"sightlines#wrong-fps","expect":1,"set":{"receipts.sightlines.0.captureFps":30}},{"id":"sightlines#wrong-expected","expect":1,"set":{"receipts.sightlines.0.expectedVisible":false}},{"id":"sightlines#hidden-cue","expect":2,"set":{"receipts.sightlines.0.cueOccludedFrames":2}},{"id":"sightlines#hidden-cue-severe","expect":0,"set":{"receipts.sightlines.0.cueOccludedFrames":6}},{"id":"sightlines#ray-mismatch","expect":2,"set":{"receipts.sightlines.0.rayVisible":false}}]},"camera-occlusion:2":{"kind":"computed","areas":["camera-occlusion"],"why":"worst single-route cue occlusion stays within the profile budget at the approved capture frame rate","conds":[["occlusion.occludedCueFrames",">=",0,"u"],["P.maxOccludedCueFrames",">=",0,"u"],["P.hardOccludedCueFrames",">=","P.maxOccludedCueFrames","u"],["P.captureFps",">",0,"u"],["occlusion.captureFps","==","P.captureFps","u"],["occlusion.occludedCueFrames","<=","P.hardOccludedCueFrames","zero"],["occlusion.occludedCueFrames","<=","P.maxOccludedCueFrames","d"]],"neg":[],"cases":[{"id":"camera-occlusion:2#neg-frames","expect":"U","set":{"metrics.occlusion.occludedCueFrames":-1}},{"id":"camera-occlusion:2#neg-budget","expect":"U","set":{"profile.maxOccludedCueFrames":-1}},{"id":"camera-occlusion:2#hard-below-max","expect":"U","set":{"profile.maxOccludedCueFrames":6}},{"id":"camera-occlusion:2#bad-fps-profile","expect":"U","set":{"profile.captureFps":0,"metrics.occlusion.captureFps":0}},{"id":"camera-occlusion:2#wrong-fps","expect":"U","set":{"metrics.occlusion.captureFps":30}},{"id":"camera-occlusion:2#minor-occlusion","expect":2,"set":{"metrics.occlusion.occludedCueFrames":2}},{"id":"camera-occlusion:2#hidden-cue","expect":0,"set":{"metrics.occlusion.occludedCueFrames":14}}]},"traversal-affordance:1":{"kind":"judged","why":"telling usable objects from decoration needs player observation"},"traversal-affordance:2":{"kind":"judged","why":"route readability at player height is reviewed from gameplay camera clips"},"environment-consistency:1":{"kind":"judged","why":"a reviewer compares environment, prop and material captures with the current art reference"},"environment-consistency:2":{"kind":"computed","why":"colour difference between matched material samples across supported devices stays within tolerance, bound to non-baseline devices and approved materials","conds":[["P.maxArtDeltaE",">=",0,"u"],["P.hardArtDeltaE",">=","P.maxArtDeltaE","u"],["consistency.devices","covers","P.devices","h"],["P.devices","covers","P.compareDevices","u"],["P.baselineDevice","in","P.devices","u"],["deltaEMax(consistency.pairs)","<=","P.hardArtDeltaE","zero"],["deltaEMax(consistency.pairs)","<=","P.maxArtDeltaE","d"]],"neg":[],"cases":[{"id":"environment-consistency:2#neg-budget","expect":"U","set":{"profile.maxArtDeltaE":-1}},{"id":"environment-consistency:2#hard-below-max","expect":"U","set":{"profile.hardArtDeltaE":4}},{"id":"environment-consistency:2#missing-device","expect":1,"set":{"metrics.consistency.devices":["desktop"]}},{"id":"environment-consistency:2#compare-outside-devices","expect":"U","set":{"profile.devices":["desktop","phone"],"metrics.consistency.devices":["desktop","phone"]}},{"id":"environment-consistency:2#baseline-outside-devices","expect":"U","set":{"profile.baselineDevice":"console"}},{"id":"environment-consistency:2#deltae-exceeded","expect":2,"set":{"metrics.consistency.pairs":[["#5b7f4a","#749658"]]}},{"id":"environment-consistency:2#deltae-severe","expect":0,"set":{"metrics.consistency.pairs":[["#5b7f4a","#a04a4a"]]}},{"id":"colourSamples#wrong-device-axis","expect":"U","set":{"receipts.colourSamples.0.device":"console"}},{"id":"colourSamples#wrong-material-axis","expect":"U","set":{"receipts.colourSamples.0.material":"unknown-material"}},{"id":"colourSamples#swapped-device","expect":1,"set":{"receipts.colourSamples.0.device":"tablet","receipts.colourSamples.2.device":"phone"}},{"id":"colourSamples#wrong-baseline","expect":1,"set":{"receipts.colourSamples.0.baseline":"console"}},{"id":"colourSamples#same-device-baseline","expect":1,"set":{"receipts.colourSamples.0.baseline":"phone"}},{"id":"colourSamples#swapped-material","expect":1,"set":{"receipts.colourSamples.0.material":"sandstone-trim","receipts.colourSamples.1.material":"foliage-moss"}},{"id":"colourSamples#deltae-exceeded","expect":2,"set":{"receipts.colourSamples.0.hex":"#749658"}},{"id":"colourSamples#deltae-severe","expect":0,"set":{"receipts.colourSamples.0.hex":"#a04a4a"}}],"areas":["art-direction"]}},"checks":{"grounding":{"kind":"computed","areas":["placement-and-grounding"],"why":"placed objects pass the support-surface footprint check with rejected placements within the profile limit","conds":[["grounding.rejected",">=",0,"u"],["grounding.rejected","<=","grounding.objectsChecked","u"],["grounding.rejected","<=","P.maxRejectedPlacements","h"]],"neg":[{"metrics.grounding.rejected":2}],"miss":"grounding.rejected"}}};
 cli(LENS, import.meta.url);
+```
+
+## engine/check-intake.mjs
+
+This template's own intake checks. `engine/build-pack.mjs` runs them before it builds, and refuses to build without this file.
+
+```js
+// Intake checks for Environment Design Director (gbf-11-environment-design). Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Runs automatically from engine/build-pack.mjs before sealing a pack. Refuses mismatched case metadata
+// (wrong schema, seed, route, camera, captureFps or device/material pairing) so bad receipts never get misread as art defects.
+import fs from "node:fs";
+import path from "node:path";
+
+function readOptionalJson(file) {
+  if (!fs.existsSync(file)) return null;
+  try { return JSON.parse(fs.readFileSync(file, "utf8")); }
+  catch { return null; }
+}
+
+export function checkIntake(dir) {
+  const issues = [];
+  const profile = readOptionalJson(path.join(dir, "profile.json"));
+  const receipts = readOptionalJson(path.join(dir, "case-receipts.json"));
+  const consistency = readOptionalJson(path.join(dir, "consistency.json"));
+  if (!profile) return { status: "PASS", issues };
+
+  // Sightline receipt metadata checks: reject mismatched schema, seed, route, camera, captureFps or expectedVisible on intake.
+  if (Array.isArray(receipts?.sightlines) && Array.isArray(profile.cases?.sightlines)) {
+    const cases = new Map(profile.cases.sightlines.map((c) => [c?.id, c]));
+    for (const row of receipts.sightlines) {
+      const target = cases.get(row?.id);
+      if (!target) continue;
+      if (row.schema !== "sightline-v1") issues.push(`sightlines/${row.id}: schema "${row.schema}" does not match sightline-v1.`);
+      for (const field of ["seed", "route", "camera", "expectedVisible"]) {
+        if (row[field] !== undefined && target[field] !== undefined && row[field] !== target[field]) {
+          issues.push(`sightlines/${row.id}: ${field} (${JSON.stringify(row[field])}) does not match profile.cases.sightlines (${JSON.stringify(target[field])}).`);
+        }
+      }
+      if (profile.captureFps !== undefined && row.captureFps !== undefined && row.captureFps !== profile.captureFps) {
+        issues.push(`sightlines/${row.id}: captureFps (${row.captureFps}) does not match profile.captureFps (${profile.captureFps}).`);
+      }
+    }
+  }
+
+  // Colour comparison device/material pairing checks.
+  if (profile.baselineDevice && Array.isArray(profile.compareDevices) && profile.compareDevices.includes(profile.baselineDevice)) {
+    issues.push(`profile.compareDevices must list only non-baseline devices; remove baselineDevice "${profile.baselineDevice}".`);
+  }
+  if (Array.isArray(receipts?.colourSamples) && Array.isArray(profile.cases?.colourSamples)) {
+    const cases = new Map(profile.cases.colourSamples.map((c) => [c?.id, c]));
+    for (const row of receipts.colourSamples) {
+      const target = cases.get(row?.id);
+      if (row?.device && row?.baseline && row.device === row.baseline) {
+        issues.push(`colourSamples/${row.id}: device and baseline cannot both be "${row.device}".`);
+      }
+      if (!target) continue;
+      for (const field of ["device", "baseline", "material"]) {
+        if (row[field] !== undefined && target[field] !== undefined && row[field] !== target[field]) {
+          issues.push(`colourSamples/${row.id}: ${field} (${JSON.stringify(row[field])}) does not match profile.cases.colourSamples (${JSON.stringify(target[field])}).`);
+        }
+      }
+    }
+    if (Array.isArray(consistency?.pairs)) {
+      const pairSet = new Set(consistency.pairs.map((p) => Array.isArray(p) ? `${String(p[0]).toLowerCase()}|${String(p[1]).toLowerCase()}` : ""));
+      for (const row of receipts.colourSamples) {
+        if (typeof row?.hex !== "string" || typeof row?.baselineHex !== "string") continue;
+        const fwd = `${row.hex.toLowerCase()}|${row.baselineHex.toLowerCase()}`;
+        const rev = `${row.baselineHex.toLowerCase()}|${row.hex.toLowerCase()}`;
+        if (!pairSet.has(fwd) && !pairSet.has(rev)) {
+          issues.push(`consistency.pairs does not include the colourSamples/${row.id} hex pair [${row.hex}, ${row.baselineHex}].`);
+        }
+      }
+    }
+  }
+
+  return { status: issues.length ? "FAIL" : "PASS", issues };
+}
+```
+
+## fixtures/good-pack.json (synthetic)
+
+```json
+{
+ "packId": "example-11-pack",
+ "status": "VALID",
+ "gitSha": "example-git-sha",
+ "liveSha": "example-live-sha",
+ "synthetic": true,
+ "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
+ "profile": {
+  "minLandmarkPx": 18,
+  "minLandmarkRouteVisibility": 0.85,
+  "maxArtDeltaE": 8,
+  "hardArtDeltaE": 20,
+  "captureFps": 60,
+  "maxFailedProbes": 0,
+  "hardFailedProbes": 5,
+  "maxOccludedCueFrames": 1,
+  "hardOccludedCueFrames": 4,
+  "allowedMaterials": [
+   "stone",
+   "wood",
+   "grass"
+  ],
+  "maxGap": 0.02,
+  "maxRejectedPlacements": 0,
+  "devices": [
+   "desktop",
+   "phone",
+   "tablet"
+  ],
+  "baselineDevice": "desktop",
+  "compareDevices": [
+   "phone",
+   "tablet"
+  ],
+  "colourMaterials": [
+   "foliage-moss",
+   "sandstone-trim"
+  ],
+  "overlayStates": [
+   "boss-fight",
+   "timed-jump"
+  ],
+  "landmarkDevice": "phone",
+  "cases": {
+   "sightlines": [
+    {
+     "id": "approach",
+     "seed": "sample-seed",
+     "route": "approach",
+     "camera": "player-follow",
+     "expectedVisible": true
+    },
+    {
+     "id": "exit",
+     "seed": "sample-seed",
+     "route": "exit",
+     "camera": "player-follow",
+     "expectedVisible": true
+    }
+   ],
+   "colourSamples": [
+    {
+     "id": "phone-moss",
+     "device": "phone",
+     "baseline": "desktop",
+     "material": "foliage-moss"
+    },
+    {
+     "id": "phone-stone",
+     "device": "phone",
+     "baseline": "desktop",
+     "material": "sandstone-trim"
+    },
+    {
+     "id": "tablet-moss",
+     "device": "tablet",
+     "baseline": "desktop",
+     "material": "foliage-moss"
+    },
+    {
+     "id": "tablet-stone",
+     "device": "tablet",
+     "baseline": "desktop",
+     "material": "sandstone-trim"
+    }
+   ]
+  }
+ },
+ "artifacts": [
+  {
+   "id": "art-landmarks",
+   "kind": "capture",
+   "path": "captures/landmarks.json",
+   "sha256": null
+  },
+  {
+   "id": "art-locationOverlays",
+   "kind": "trace",
+   "path": "traces/locationOverlays.json",
+   "sha256": null
+  },
+  {
+   "id": "art-occlusionProbe",
+   "kind": "trace",
+   "path": "traces/occlusionProbe.json",
+   "sha256": null
+  },
+  {
+   "id": "art-occlusion",
+   "kind": "capture",
+   "path": "captures/occlusion.json",
+   "sha256": null
+  },
+  {
+   "id": "art-consistency",
+   "kind": "capture",
+   "path": "captures/consistency.json",
+   "sha256": null
+  },
+  {
+   "id": "art-grounding",
+   "kind": "static",
+   "path": "static/grounding.json",
+   "sha256": null
+  },
+  {
+   "path": "captures/cap-states.json",
+   "sha256": null,
+   "id": "cap-states",
+   "kind": "capture"
+  },
+  {
+   "path": "captures/cap-routes.json",
+   "sha256": null,
+   "id": "cap-routes",
+   "kind": "capture"
+  },
+  {
+   "path": "captures/cap-art-ref.json",
+   "sha256": null,
+   "id": "cap-art-ref",
+   "kind": "capture"
+  },
+  {
+   "id": "sample-sightlines-approach",
+   "kind": "trace",
+   "path": "receipts/sightlines/approach.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-sightlines-exit",
+   "kind": "trace",
+   "path": "receipts/sightlines/exit.json",
+   "sha256": null
+  }
+ ],
+ "metrics": {
+  "landmarks": {
+   "artifact": "art-landmarks",
+   "landmarksChecked": 9,
+   "decisionPointsChecked": 6,
+   "decisionPointsWithVisibleLandmark": 6,
+   "device": "phone",
+   "minOnScreenPx": 22
+  },
+  "locationOverlays": {
+   "artifact": "art-locationOverlays",
+   "statesObserved": [
+    "boss-fight",
+    "timed-jump"
+   ],
+   "unexpectedOverlays": 0
+  },
+  "occlusionProbe": {
+   "artifact": "art-occlusionProbe",
+   "probesRun": 240,
+   "failedProbes": 0
+  },
+  "occlusion": {
+   "artifact": "art-occlusion",
+   "routes": 6,
+   "captureFps": 60,
+   "occludedCueFrames": 1
+  },
+  "consistency": {
+   "artifact": "art-consistency",
+   "devices": [
+    "desktop",
+    "phone",
+    "tablet"
+   ],
+   "pairs": [
+    [
+     "#5d824c",
+     "#5b7f4a"
+    ],
+    [
+     "#c0af7d",
+     "#c2b280"
+    ],
+    [
+     "#5c804b",
+     "#5b7f4a"
+    ],
+    [
+     "#c1b17f",
+     "#c2b280"
+    ]
+   ]
+  },
+  "grounding": {
+   "artifact": "art-grounding",
+   "objectsChecked": 18,
+   "rejected": 0
+  }
+ },
+ "judgements": {
+  "scene-composition:1": {
+   "level": 3,
+   "judge": "art-director",
+   "evidenceIds": [
+    "cap-states"
+   ],
+   "note": "Synthetic example: bright plaza, night alley and crowded market captures keep player and doorway silhouettes readable; market lanterns slightly soften local contrast near the east stall, so 3 not 4."
+  },
+  "scene-composition:2": {
+   "level": 3,
+   "judge": "art-director",
+   "evidenceIds": [
+    "cap-routes"
+   ],
+   "note": "Synthetic example: approach and courtyard route clips frame the exit arch cleanly; two decorative banners compete for attention at the fork, so 3 not 4."
+  },
+  "traversal-affordance:1": {
+   "level": 3,
+   "judge": "playtest-panel",
+   "evidenceIds": [
+    "cap-routes"
+   ],
+   "note": "Synthetic example: playtest panel separated climbable crates and doors from decorative rubble across 4 of 5 rooms; one low stone curb read as climbable, so 3 not 4."
+  },
+  "traversal-affordance:2": {
+   "level": 4,
+   "judge": "art-director",
+   "evidenceIds": [
+    "cap-routes"
+   ],
+   "note": "Synthetic example: entry arches, central fork, exit gate and blocked side alley read immediately at player height from the gameplay camera on every approved route."
+  },
+  "environment-consistency:1": {
+   "level": 3,
+   "judge": "art-director",
+   "evidenceIds": [
+    "cap-art-ref"
+   ],
+   "note": "Synthetic example: market and courtyard props match art reference v2 palette and scale; one stone trim material reads darker than the reference sheet, so 3 not 4."
+  }
+ },
+ "receipts": {
+  "sightlines": [
+   {
+    "id": "approach",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-sightlines-approach",
+    "schema": "sightline-v1",
+    "seed": "sample-seed",
+    "route": "approach",
+    "camera": "player-follow",
+    "captureFps": 60,
+    "expectedVisible": true,
+    "rayVisible": true,
+    "cueOccludedFrames": 1
+   },
+   {
+    "id": "exit",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-sightlines-exit",
+    "schema": "sightline-v1",
+    "seed": "sample-seed",
+    "route": "exit",
+    "camera": "player-follow",
+    "captureFps": 60,
+    "expectedVisible": true,
+    "rayVisible": true,
+    "cueOccludedFrames": 0
+   }
+  ],
+  "colourSamples": [
+   {
+    "id": "phone-moss",
+    "liveSha": "example-live-sha",
+    "artifact": "art-consistency",
+    "device": "phone",
+    "baseline": "desktop",
+    "material": "foliage-moss",
+    "hex": "#5d824c",
+    "baselineHex": "#5b7f4a"
+   },
+   {
+    "id": "phone-stone",
+    "liveSha": "example-live-sha",
+    "artifact": "art-consistency",
+    "device": "phone",
+    "baseline": "desktop",
+    "material": "sandstone-trim",
+    "hex": "#c0af7d",
+    "baselineHex": "#c2b280"
+   },
+   {
+    "id": "tablet-moss",
+    "liveSha": "example-live-sha",
+    "artifact": "art-consistency",
+    "device": "tablet",
+    "baseline": "desktop",
+    "material": "foliage-moss",
+    "hex": "#5c804b",
+    "baselineHex": "#5b7f4a"
+   },
+   {
+    "id": "tablet-stone",
+    "liveSha": "example-live-sha",
+    "artifact": "art-consistency",
+    "device": "tablet",
+    "baseline": "desktop",
+    "material": "sandstone-trim",
+    "hex": "#c1b17f",
+    "baselineHex": "#c2b280"
+   }
+  ]
+ }
+}
 ```
 
 ## engine/team-memory.mjs
@@ -906,7 +645,9 @@ export function append(root, record, { writes }) {
 }
 
 // ---------- CLI ----------
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Compare real paths, so the helper runs from a folder reached through a symlink (macOS /tmp, a linked checkout).
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
   const [cmd, ...rest] = process.argv.slice(2);
   const flag = (k) => (rest.includes(k) ? rest[rest.indexOf(k) + 1] : undefined);
   try {
@@ -938,222 +679,84 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 }
 ```
 
-## fixtures/good-pack.json (synthetic)
+## engine/write-pack.mjs
 
-```json
-{
- "packId": "example-11-pack",
- "status": "VALID",
- "gitSha": "example-git-sha",
- "liveSha": "example-live-sha",
- "synthetic": true,
- "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
- "profile": {
-  "minLandmarkPx": 18,
-  "maxArtDeltaE": 8,
-  "maxOccludedCueFrames": 0,
-  "devices": [
-   "desktop",
-   "phone"
-  ],
-  "overlayStates": [
-   "browse",
-   "place"
-  ],
-  "landmarkDevice": "handheld",
-  "cases": {
-   "sightlines": [
-    {
-     "id": "approach",
-     "seed": "sample-seed",
-     "route": "approach",
-     "camera": "overview",
-     "expectedVisible": true
+```js
+// Write a local evidence pack with artifact files and a game-evidence-v1 producer receipt.
+// Created by @meta_alchemist (https://x.com/meta_alchemist). Node 18+, no dependencies.
+// The receipt shape matches shared/lens-kit/lens-kit.mjs verifyLive().
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+
+export function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((k) => [k, canonical(value[k])]));
+  return value;
+}
+
+export function digest(value) {
+  return crypto.createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
+}
+
+export function hashFile(file) {
+  const hash = crypto.createHash("sha256");
+  const fd = fs.openSync(file, "r");
+  const buffer = Buffer.alloc(65536);
+  try {
+    let length;
+    while ((length = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, length));
+    return hash.digest("hex");
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function writeArtifactFile(directory, artifact) {
+  const rel = artifact.path || `artifacts/${artifact.id}.json`;
+  if (path.isAbsolute(rel) || rel.split(/[\\/]/).includes("..")) throw new Error("artifact path must be relative and stay inside the pack folder");
+  const dest = path.join(directory, rel);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  if (artifact.body !== undefined) {
+    const body = artifact.body;
+    fs.writeFileSync(dest, Buffer.isBuffer(body) ? body : typeof body === "string" ? body : JSON.stringify(body, null, 2) + "\n");
+  } else if (!fs.existsSync(dest)) {
+    throw new Error(`missing artifact body and file for ${artifact.id}`);
+  }
+  const { body, ...rest } = artifact;
+  return { ...rest, path: rel, sha256: hashFile(dest) };
+}
+
+// meta: { producer, profileId, device, hook, gameplayArtifact }
+export function writeEvidencePack(directory, pack, meta) {
+  if (!meta?.producer || !meta.profileId || !meta.device || !meta.hook || !meta.gameplayArtifact) {
+    throw new Error("producer receipt needs producer, profileId, device, hook and gameplayArtifact");
+  }
+  fs.mkdirSync(directory, { recursive: true });
+  const artifacts = (pack.artifacts || []).map((a) => writeArtifactFile(directory, a));
+  if (!artifacts.some((a) => a.id === meta.gameplayArtifact && ["capture", "trace"].includes(a.kind))) {
+    throw new Error("gameplayArtifact must be a capture or trace in the artifact list");
+  }
+  const profile = pack.profile || {};
+  const out = {
+    ...pack,
+    artifacts,
+    producerReceipt: {
+      schema: "game-evidence-v1",
+      producer: meta.producer,
+      profileId: meta.profileId,
+      packId: pack.packId,
+      gitSha: pack.gitSha,
+      liveSha: pack.liveSha,
+      device: meta.device,
+      hook: meta.hook,
+      gameplayArtifact: meta.gameplayArtifact,
+      profileSha256: digest(profile),
+      artifactsSha256: digest(artifacts),
+      observationsSha256: digest([pack.metrics ?? {}, pack.receipts ?? {}, pack.judgements ?? {}, pack.populations ?? {}, pack.openP0 ?? 0]),
     },
-    {
-     "id": "exit",
-     "seed": "sample-seed",
-     "route": "exit",
-     "camera": "overview",
-     "expectedVisible": true
-    }
-   ]
-  }
- },
- "artifacts": [
-  {
-   "id": "art-landmarks",
-   "kind": "capture",
-   "path": "captures/landmarks.json",
-   "sha256": null
-  },
-  {
-   "id": "art-locationOverlays",
-   "kind": "trace",
-   "path": "traces/locationOverlays.json",
-   "sha256": null
-  },
-  {
-   "id": "art-occlusionProbe",
-   "kind": "trace",
-   "path": "traces/occlusionProbe.json",
-   "sha256": null
-  },
-  {
-   "id": "art-occlusion",
-   "kind": "capture",
-   "path": "captures/occlusion.json",
-   "sha256": null
-  },
-  {
-   "id": "art-consistency",
-   "kind": "capture",
-   "path": "captures/consistency.json",
-   "sha256": null
-  },
-  {
-   "path": "captures/cap-states.json",
-   "sha256": null,
-   "id": "cap-states",
-   "kind": "capture"
-  },
-  {
-   "path": "captures/cap-routes.json",
-   "sha256": null,
-   "id": "cap-routes",
-   "kind": "capture"
-  },
-  {
-   "path": "captures/cap-art-ref.json",
-   "sha256": null,
-   "id": "cap-art-ref",
-   "kind": "capture"
-  },
-  {
-   "id": "sample-sightlines-approach",
-   "kind": "trace",
-   "path": "receipts/sightlines/approach.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-sightlines-exit",
-   "kind": "trace",
-   "path": "receipts/sightlines/exit.json",
-   "sha256": null
-  }
- ],
- "metrics": {
-  "landmarks": {
-   "artifact": "art-landmarks",
-   "landmarksChecked": 9,
-   "device": "handheld",
-   "minOnScreenPx": 22
-  },
-  "locationOverlays": {
-   "artifact": "art-locationOverlays",
-   "statesObserved": [
-    "browse",
-    "place"
-   ],
-   "unexpectedOverlays": 0,
-   "measuredCases": 2
-  },
-  "occlusionProbe": {
-   "artifact": "art-occlusionProbe",
-   "probesRun": 240
-  },
-  "occlusion": {
-   "artifact": "art-occlusion",
-   "routes": 6,
-   "occludedCueFrames": 0
-  },
-  "consistency": {
-   "artifact": "art-consistency",
-   "devices": [
-    "desktop",
-    "phone"
-   ],
-   "pairs": [
-    [
-     "#5b7f4a",
-     "#5d824c"
-    ],
-    [
-     "#c2b280",
-     "#c0af7d"
-    ]
-   ]
-  }
- },
- "judgements": {
-  "scene-composition:1": {
-   "level": 3,
-   "judge": "art-director",
-   "evidenceIds": [
-    "cap-states"
-   ],
-   "note": "Example only."
-  },
-  "scene-composition:2": {
-   "level": 3,
-   "judge": "art-director",
-   "evidenceIds": [
-    "cap-routes"
-   ],
-   "note": "Example only."
-  },
-  "traversal-affordance:1": {
-   "level": 3,
-   "judge": "playtest-panel",
-   "evidenceIds": [
-    "cap-routes"
-   ],
-   "note": "Example only."
-  },
-  "traversal-affordance:2": {
-   "level": 4,
-   "judge": "art-director",
-   "evidenceIds": [
-    "cap-routes"
-   ],
-   "note": "Example only."
-  },
-  "environment-consistency:1": {
-   "level": 3,
-   "judge": "art-director",
-   "evidenceIds": [
-    "cap-art-ref"
-   ],
-   "note": "Example only."
-  }
- },
- "receipts": {
-  "sightlines": [
-   {
-    "id": "approach",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-sightlines-approach",
-    "schema": "sightline-v1",
-    "seed": "sample-seed",
-    "route": "approach",
-    "camera": "overview",
-    "expectedVisible": true,
-    "rayVisible": true,
-    "cueOccludedFrames": 0
-   },
-   {
-    "id": "exit",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-sightlines-exit",
-    "schema": "sightline-v1",
-    "seed": "sample-seed",
-    "route": "exit",
-    "camera": "overview",
-    "expectedVisible": true,
-    "rayVisible": true,
-    "cueOccludedFrames": 0
-   }
-  ]
- }
+  };
+  fs.writeFileSync(path.join(directory, "pack.json"), JSON.stringify(out, null, 2) + "\n");
+  return out;
 }
 ```

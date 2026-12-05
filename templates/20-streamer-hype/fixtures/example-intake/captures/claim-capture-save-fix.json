@@ -1,0 +1,18 @@
+{
+  "synthetic": true,
+  "note": "Synthetic build capture confirming unflagged bug fix save-fix is present on example-live-sha. Not a measurement of any game.",
+  "build": { "gitSha": "example-git-sha", "liveSha": "example-live-sha" },
+  "claimId": "save-fix",
+  "claimText": "Fixed a save that would not load after chapter 3.",
+  "commit": "sample-change-save",
+  "inRange": true,
+  "featureSwitch": null,
+  "switchState": "not-flagged",
+  "checks": [
+    { "slot": "chapter-3-slot-1", "loaded": true, "chapter": 3, "error": null },
+    { "slot": "chapter-3-slot-2", "loaded": true, "chapter": 3, "error": null },
+    { "slot": "chapter-3-slot-3", "loaded": true, "chapter": 3, "error": null },
+    { "slot": "chapter-3-autosave", "loaded": true, "chapter": 3, "error": null },
+    { "slot": "chapter-3-legacy-v2", "loaded": true, "chapter": 3, "error": null }
+  ]
+}

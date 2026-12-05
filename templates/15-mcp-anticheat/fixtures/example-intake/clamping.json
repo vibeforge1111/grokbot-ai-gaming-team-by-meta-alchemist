@@ -1,0 +1,6 @@
+{
+  "note": "Synthetic clamping metrics for example intake. Not a measurement of any game.",
+  "artifact": "art-clamping",
+  "malformedInputs": 25,
+  "clamped": 25
+}

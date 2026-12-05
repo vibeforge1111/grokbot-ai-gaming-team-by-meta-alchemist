@@ -9,7 +9,7 @@ Keep every message, post, upload, submission and tracker change as a local draft
 ## 1. Setup (first run)
 
 ```
-Run the access-input-localization-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`single-language`, `single-input`).
+Run the access-input-localization-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`single-language`, `single-input`, `no-information-sound`, `no-motion-effects`).
 ```
 
 Decisions the bot will ask you about early, one question at a time:
@@ -36,7 +36,7 @@ Every day at <time>, check for a new evidence pack for Access, Input and Localiz
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the access-input-localization-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the access-input-localization-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **input-navigation-and-device-switch-audit**: check required tasks on every supported input, plus remapping, prompts and recovery.
@@ -63,10 +63,10 @@ Grade <pack.json> with the access-input-localization-lens-engine engine. Lead wi
   Use the string-inventory-and-pseudo-locale skill on <source folder or string table> for build <build id>. This release ships in <one language | these languages>. Build the string inventory, test the hard-coded string guard with a disposable planted string, and run locale captures only if more than one language is in scope. Tell me which rubric lines this moves and what is still unmeasured.
   ```
 
-- **file-to-shared-ledger**: turn a confirmed finding into a local ticket draft for you to review and file.
+- **draft-ledger-ticket**: turn a confirmed finding into a local ticket draft for you to review and file.
 
   ```
-  Use the file-to-shared-ledger skill on <finding or grade record> for build <build id>. Check my tracker export <file> for an existing ticket with the same root cause, signature and build, then write a local draft (new ticket or proposed change) with the pack and artifact ids. Do not file it.
+  Use the draft-ledger-ticket skill on <finding or grade record> for build <build id>. Check my tracker export <file> for an existing ticket with the same root cause, signature and build, then write a local draft (new ticket or proposed change) with the pack and artifact ids. Do not file it.
   ```
 
 ## 4. Polish loop prompt
@@ -78,5 +78,5 @@ We are at <grade>/100 on gbf-21-access-input-localization. Pick the two lowest l
 ## 5. External judge prompt (optional)
 
 ```
-For human delivery only. Prepare a sanitized local brief for an independent reviewer. For judged lines return lineId, level, judge, evidenceIds and note. Cite an artifact of the required type or return U. For computed lines comment on evidence quality and retain the engine level.
+For human delivery only. Prepare a sanitized local brief for an independent reviewer. Every line in this rubric is computed (there are no judged lines); comment on evidence quality and retain the engine level.
 ```

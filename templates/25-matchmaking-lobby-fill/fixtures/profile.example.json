@@ -1,0 +1,21 @@
+{
+  "synthetic": true,
+  "minHumansPerHour": 4,
+  "maxShareHoursBelowFloor": 0.25,
+  "pingCapMs": 120,
+  "maxBotShare": 0.6,
+  "maxWaitS": 45,
+  "maxWaitP90S": 90,
+  "minWaitSamplesPerRegion": 20,
+  "primaryInput": "input-a",
+  "comparisonInput": "input-b",
+  "maxInputWaitGapS": 15,
+  "inputQueueMinShare": 0.6,
+  "minRegionHours": 24,
+  "minRegions": 2,
+  "minLatencyPairs": 2,
+  "windowStartHour": 0,
+  "windowEndHour": 47,
+  "minProbeAttempts": 12,
+  "lobbySize": 12
+}

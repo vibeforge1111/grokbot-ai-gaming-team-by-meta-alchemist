@@ -1,0 +1,16 @@
+{
+  "id": "sample-intakeReplay-B-2",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic minimal intake replay trace reproducing B-2. Not from a real game.",
+  "ticket": "B-2",
+  "signature": "route-B-2",
+  "liveSha": "example-live-sha",
+  "steps": [
+    { "frame": 0, "input": "load-seed-202", "state": "gameplay" },
+    { "frame": 10, "input": "open-pause", "state": "pause-open" },
+    { "frame": 20, "input": "resize-narrow", "state": "viewport-390" },
+    { "frame": 30, "input": "scroll-down", "state": "border-overlaps-arrow" },
+    { "frame": 32, "input": "assert-failure", "state": "reproduced" }
+  ]
+}

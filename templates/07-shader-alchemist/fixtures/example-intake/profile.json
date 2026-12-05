@@ -1,0 +1,27 @@
+{
+  "packId": "synthetic-example-intake",
+  "synthetic": true,
+  "note": "Synthetic example intake folder. Replace every value with captures from your own build and remove synthetic: true.",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "prewarmMsMax": 2000,
+  "hitchMsThreshold": 33.34,
+  "firstUseHitchesMax": 0,
+  "requiredBackends": [
+    "webgpu",
+    "webgl2"
+  ],
+  "parityMethod": "flip-mean",
+  "parityToleranceMax": 0.05,
+  "gpuP95MsMax": 2,
+  "gpuP95SevereMsMax": 4,
+  "minGpuSamples": 120,
+  "budgetDevice": "mid-range laptop iGPU (synthetic)",
+  "budgetScene": "courtyard-noon (synthetic)",
+  "memoryMbMax": 256,
+  "memoryMbSevereMax": 512,
+  "requiredVariantsMin": 4,
+  "variantsMax": 256,
+  "variantBuildMinutesMax": 5,
+  "acceptedViewsMax": 1
+}

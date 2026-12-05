@@ -1,0 +1,14 @@
+{
+  "id": "art-severity",
+  "kind": "static",
+  "synthetic": true,
+  "note": "Synthetic redacted tracker export showing severity, priority, scope and confidence fields. Not from a real tracker.",
+  "exportedAt": "synthetic-export",
+  "tickets": [
+    { "caseId": "B-1", "severity": "S0", "priority": "P0", "scope": "payments", "confidence": "high", "confidenceRecorded": true, "summary": "synthetic: receipt dropped on timeout retry" },
+    { "caseId": "B-2", "severity": "S2", "priority": "P2", "scope": "ui", "confidence": "high", "confidenceRecorded": true, "summary": "synthetic: pause panel border overlaps scroll arrow" },
+    { "caseId": "B-3", "severity": "S1", "priority": "P1", "scope": "gameplay", "confidence": "medium", "confidenceRecorded": true, "summary": "synthetic: ladder dismount skips landing check" },
+    { "caseId": "B-4", "severity": "S3", "priority": "P3", "scope": "audio", "confidence": "high", "confidenceRecorded": true, "summary": "synthetic: menu hover click plays twice" },
+    { "caseId": "B-5", "severity": "S2", "priority": "P2", "scope": "saved-state", "confidence": "low", "confidenceRecorded": true, "summary": "synthetic: sorting preference resets on relaunch" }
+  ]
+}

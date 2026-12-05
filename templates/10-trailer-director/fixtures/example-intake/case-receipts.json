@@ -1,0 +1,159 @@
+{
+  "finalReview": [
+    {
+      "id": "wide-picture",
+      "liveSha": "example-live-sha",
+      "artifact": "wide-cut",
+      "cut": "wide",
+      "channel": "picture",
+      "expectedUnits": 450,
+      "checkedUnits": 450,
+      "hits": 0,
+      "reviewer": "review-role",
+      "deliverable": "wide-cut"
+    },
+    {
+      "id": "wide-audio",
+      "liveSha": "example-live-sha",
+      "artifact": "wide-cut",
+      "cut": "wide",
+      "channel": "audio",
+      "expectedUnits": 15,
+      "checkedUnits": 15,
+      "hits": 0,
+      "reviewer": "review-role",
+      "deliverable": "wide-cut"
+    },
+    {
+      "id": "wide-captions",
+      "liveSha": "example-live-sha",
+      "artifact": "wide-cut",
+      "cut": "wide",
+      "channel": "captions",
+      "expectedUnits": 2,
+      "checkedUnits": 2,
+      "hits": 0,
+      "reviewer": "review-role",
+      "deliverable": "wide-cut"
+    },
+    {
+      "id": "wide-title",
+      "liveSha": "example-live-sha",
+      "artifact": "wide-cut",
+      "cut": "wide",
+      "channel": "title",
+      "expectedUnits": 1,
+      "checkedUnits": 1,
+      "hits": 0,
+      "reviewer": "review-role",
+      "deliverable": "wide-cut"
+    },
+    {
+      "id": "wide-filename",
+      "liveSha": "example-live-sha",
+      "artifact": "wide-cut",
+      "cut": "wide",
+      "channel": "filename",
+      "expectedUnits": 1,
+      "checkedUnits": 1,
+      "hits": 0,
+      "reviewer": "review-role",
+      "deliverable": "wide-cut"
+    },
+    {
+      "id": "wide-metadata",
+      "liveSha": "example-live-sha",
+      "artifact": "wide-cut",
+      "cut": "wide",
+      "channel": "metadata",
+      "expectedUnits": 1,
+      "checkedUnits": 1,
+      "hits": 0,
+      "reviewer": "review-role",
+      "deliverable": "wide-cut"
+    }
+  ],
+  "decodedCuts": [
+    {
+      "id": "wide",
+      "liveSha": "example-live-sha",
+      "artifact": "wide-cut",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "codec": "h264",
+      "decoder": "ffprobe",
+      "rights": "rights-note",
+      "lengthS": 15
+    }
+  ],
+  "cutLoudness": [
+    {
+      "id": "wide",
+      "liveSha": "example-live-sha",
+      "artifact": "wide-cut",
+      "integratedLufs": -14.1,
+      "targetLufs": -14,
+      "truePeakDb": -1.3,
+      "decoder": "ffprobe-ebur128"
+    }
+  ],
+  "captionAlignment": [
+    {
+      "id": "cue-01",
+      "liveSha": "example-live-sha",
+      "artifact": "wide-cut",
+      "cue": "cue-01",
+      "caption": "cue-01",
+      "captionMs": 1970,
+      "cueMs": 2000
+    },
+    {
+      "id": "cue-02",
+      "liveSha": "example-live-sha",
+      "artifact": "wide-cut",
+      "cue": "cue-02",
+      "caption": "cue-02",
+      "captionMs": 7030,
+      "cueMs": 7000
+    }
+  ],
+  "editDecisions": [
+    {
+      "id": "shot-01",
+      "liveSha": "example-live-sha",
+      "artifact": "edl-and-claims",
+      "shot": "opening-hook",
+      "sourceBuild": "example-live-sha",
+      "buildLabelVisible": false,
+      "sourceClip": "wide-cut",
+      "inFrame": 0,
+      "outFrame": 150,
+      "decision": "keep"
+    },
+    {
+      "id": "shot-02",
+      "liveSha": "example-live-sha",
+      "artifact": "edl-and-claims",
+      "shot": "core-loop",
+      "sourceBuild": "example-live-sha",
+      "buildLabelVisible": false,
+      "sourceClip": "wide-cut",
+      "inFrame": 150,
+      "outFrame": 360,
+      "decision": "keep"
+    },
+    {
+      "id": "shot-03",
+      "liveSha": "example-live-sha",
+      "artifact": "edl-and-claims",
+      "shot": "end-card",
+      "sourceBuild": "example-live-sha",
+      "buildLabelVisible": false,
+      "sourceClip": "wide-cut",
+      "inFrame": 360,
+      "outFrame": 450,
+      "decision": "keep"
+    }
+  ]
+}

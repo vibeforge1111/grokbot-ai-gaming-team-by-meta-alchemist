@@ -8,701 +8,607 @@ description: "Use before the first grade: write the Streamer Scout, Patch Notes 
 
 # Streamer Scout, Patch Notes & Update Hype Director: lens engine
 
-Write these four files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
+Write these seven files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. The files come in three skills, so each paste stays under 64 KB: this one, `streamer-hype-lens-engine-part-2` and `streamer-hype-lens-engine-part-3`. Save all three. Each file starts with a heading that gives its path. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
 
 Run `node engine/lens.mjs --meta` for weights, metric fields and required populations. Record skipped captures as NOT_RUN.
 
-For a real pack set synthetic to false. Store artifact files under the pack directory with relative paths and bare hexadecimal SHA-256 digests. Include producerReceipt with schema game-evidence-v1, producer, profileId, packId, gitSha, liveSha, device, hook and gameplayArtifact (a capture or trace ID). Include artifactsSha256 for the artifact list, profileSha256 for the effective profile and observationsSha256 for the array [metrics, receipts, judgements, populations, openP0], using an empty object for absent collections and zero for an absent openP0. Hash compact UTF-8 JSON with object keys sorted recursively and array order preserved. The human verifies the producer and approves the profile before accepting a real grade.
+To build a real pack, put your files in an intake folder and run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. `node engine/build-pack.mjs --groups` lists the files this template reads. The producer writes the artifact files, their digests and the producer receipt, and it refuses a real pack whose evidence files are missing. If you write a pack by hand instead: set synthetic to false. Store artifact files under the pack directory with relative paths and bare hexadecimal SHA-256 digests. Include producerReceipt with schema game-evidence-v1, producer, profileId, packId, gitSha, liveSha, device, hook and gameplayArtifact (a capture or trace ID). Include artifactsSha256 for the artifact list, profileSha256 for the effective profile and observationsSha256 for the array [metrics, receipts, judgements, populations, openP0], using an empty object for absent collections and zero for an absent openP0. Hash compact UTF-8 JSON with object keys sorted recursively and array order preserved. The human verifies the producer and approves the profile before accepting a real grade.
 
-## engine/lens-kit.mjs
+## When to stop
 
-```js
-// lens-kit v1.3.1: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
-// Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
-
-export const KIT_VERSION = "1.3.1";
-const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
-
-// ---------- numeric and perceptual helpers (all pure) ----------
-const num = (a) => (Array.isArray(a) && a.every(Number.isFinite) ? a : []);
-const sorted = (a) => num(a).slice().sort((x, y) => x - y);
-export function pct(a, p) { const s = sorted(a); if (!s.length) return undefined; const i = Math.min(s.length - 1, Math.max(0, Math.ceil((p / 100) * s.length) - 1)); return s[i]; }
-export function slope(a) { const y = num(a), n = y.length; if (n < 2) return undefined; const mx = (n - 1) / 2, my = y.reduce((s, v) => s + v, 0) / n; let nu = 0, de = 0; y.forEach((v, i) => { nu += (i - mx) * (v - my); de += (i - mx) ** 2; }); return nu / de; }
-export function wilson(k, n, z = 1.96) { if (!(n > 0)) return undefined; const p = k / n, d = 1 + (z * z) / n, c = p + (z * z) / (2 * n), m = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n)); return [(c - m) / d, (c + m) / d]; }
-const hex = (h) => { const s = String(h).replace("#", ""); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255); };
-const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-export function relLum(h) { const [r, g, b] = hex(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
-export function contrast(a, b) { const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
-function toLab(rgbLin) { const [r, g, b] = rgbLin; let X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883; const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); [X, Y, Z] = [f(X), f(Y), f(Z)]; return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; }
-const dE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-// Machado et al. 2009 full-severity matrices, applied in linear RGB.
-const CVD = { protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]], tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]] };
-const mul = (m, v) => m.map((r) => Math.min(1, Math.max(0, r[0] * v[0] + r[1] * v[1] + r[2] * v[2])));
-export function cvdMinDeltaE(palette) { const P = (palette || []).map((h) => hex(h).map(lin)); if (P.length < 2) return undefined; let min = Infinity; for (const m of Object.values(CVD)) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) min = Math.min(min, dE(toLab(mul(m, P[i])), toLab(mul(m, P[j])))); return min; }
-export function deltaE(a, b) { return dE(toLab(hex(a).map(lin)), toLab(hex(b).map(lin))); }
-export function flashesPerSecondMax(lum, fps) { const L = num(lum); if (!L.length || !(fps > 0)) return undefined; const ev = []; for (let i = 1; i < L.length; i++) { const hi = Math.max(L[i], L[i - 1]), lo = Math.min(L[i], L[i - 1]); if (hi - lo >= 0.1 && lo < 0.8) ev.push(i); } let best = 0; for (let i = 0; i < ev.length; i++) { let j = i; while (j < ev.length && ev[j] - ev[i] < fps) j++; best = Math.max(best, Math.floor((j - i) / 2)); } return best; }
-export function knnOutliers(points, k = 4, mult = 2) { const P = points || []; if (P.length <= k) return undefined; const d = P.map((p, i) => { const ds = P.map((q, j) => (i === j ? Infinity : Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]))).sort((x, y) => x - y); return ds.slice(0, k).reduce((s, v) => s + v, 0) / k; }); const mu = d.reduce((s, v) => s + v, 0) / d.length, sd = Math.sqrt(d.reduce((s, v) => s + (v - mu) ** 2, 0) / d.length); return d.map((v, i) => (v > mu + mult * sd ? i : -1)).filter((i) => i >= 0); }
-export function multiAttackerMaxErr(examples, model = "simultaneous") {
-  if (!Array.isArray(examples) || !examples.length) return undefined;
-  let worst = 0;
-  for (const e of examples) {
-    if (!e || (e.model ?? "simultaneous") !== model || !Number.isFinite(e.hp) || e.hp <= 0 || !Number.isFinite(e.reportedTtkS) || e.reportedTtkS < 0) return undefined;
-    let predicted;
-    if (model === "simultaneous") {
-      if (!Number.isFinite(e.damage) || e.damage <= 0 || !Number.isSafeInteger(e.attackers) || e.attackers <= 0 || !Number.isFinite(e.intervalS) || e.intervalS <= 0) return undefined;
-      predicted = (Math.ceil(e.hp / (e.damage * e.attackers)) - 1) * e.intervalS;
-    } else if (model === "event-ledger" && Array.isArray(e.events)) {
-      let remaining = e.hp, previous = 0;
-      for (const event of e.events) {
-        if (!event || !Number.isFinite(event.timeS) || event.timeS < previous || !Number.isFinite(event.applied) || event.applied < 0) return undefined;
-        previous = event.timeS;
-        remaining -= event.applied;
-        if (remaining <= 0 && predicted === undefined) predicted = event.timeS;
-      }
-    }
-    if (!Number.isFinite(predicted)) return undefined;
-    worst = Math.max(worst, Math.abs(predicted - e.reportedTtkS));
-  }
-  return worst;
-}
-export function shingles(s, n = 3) { const t = String(s).toLowerCase().replace(/\d+/g, "#"); const out = new Set(); for (let i = 0; i + n <= t.length; i++) out.add(t.slice(i, i + n)); return out; }
-export function jaccard(a, b) { const A = shingles(a), B = shingles(b); let i = 0; for (const x of A) if (B.has(x)) i++; return i / (A.size + B.size - i || 1); }
-
-// ---------- case rows (used by rubrics with rowBinding or receiptPolicy) ----------
-const scalar = value => typeof value === "boolean" || Number.isFinite(value)
-  || (typeof value === "string" && value.trim().length > 0);
-const nonnegative = value => Number.isFinite(value) && value >= 0;
-function validRows(rows) {
-  return Array.isArray(rows) && rows.length > 0
-    && rows.every(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN")
-    && new Set(rows.map(row => row.caseId)).size === rows.length;
-}
-function boundRow(row, binding, profile) {
-  if (!row || !binding.fields.every(field => typeof row[field] === "string" && row[field].trim())) return false;
-  for (const [field, key] of Object.entries(binding.profile ?? {})) {
-    if (!scalar(profile[key]) || row[field] !== profile[key]) return false;
-  }
-  for (const [field, expected] of Object.entries(binding.values ?? {})) {
-    if (row[field] !== expected) return false;
-  }
-  return (binding.distinct ?? []).every(([a, b]) => row[a] !== row[b]);
-}
-function share(rows, predicate) {
-  if (!validRows(rows)) return undefined;
-  const results = rows.map(predicate);
-  if (results.includes(undefined)) return undefined;
-  return results.filter(result => result === true).length / rows.length;
-}
-function equalValue(a, b) {
-  if (scalar(a) && scalar(b) && typeof a === typeof b) return a === b;
-}
-// A witnessed failure remains blocking even if a separate outcome is unknown.
-function observedFailure(rows, key, value) {
-  if (!Array.isArray(rows) || !rows.length) return undefined;
-  if (rows.some(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN" && row[key] === value)) return true;
-  if (validRows(rows) && rows.every(row => equalValue(row[key], value) !== undefined)) return false;
-}
-
-export const FNS = {
-  equalShare: (rows, expected, actual) => share(rows, row => equalValue(row[expected], row[actual])),
-  valueShare: (rows, field, value) => share(rows, row => equalValue(row[field], value)),
-  elapsedShare: (rows, start, end, budget) => share(rows, row => {
-    if (nonnegative(budget) && nonnegative(row[start]) && nonnegative(row[end]) && row[end] >= row[start]) {
-      return row[end] - row[start] <= budget;
-    }
-  }),
-  withinShare: (rows, field, limits, roleField) => share(rows, row => {
-    const limit = roleField ? limits?.[row[roleField]] : limits;
-    if (nonnegative(row[field]) && nonnegative(limit)) return row[field] <= limit;
-  }),
-  observedFailure,
-  p50: (a) => pct(a, 50), p95: (a) => pct(a, 95), p99: (a) => pct(a, 99), max: (a) => (num(a).length ? Math.max(...num(a)) : undefined), min: (a) => (num(a).length ? Math.min(...num(a)) : undefined),
-  mean: (a) => (num(a).length ? num(a).reduce((s, v) => s + v, 0) / num(a).length : undefined), sum: (a) => num(a).reduce((s, v) => s + v, 0), len: (a) => (Array.isArray(a) ? a.length : a && typeof a === "object" ? Object.keys(a).length : undefined),
-  countTrue: (a) => (Array.isArray(a) ? a.filter(Boolean).length : undefined), countFalse: (a) => (Array.isArray(a) ? a.filter((x) => !x).length : undefined),
-  countEq: (a, v) => (Array.isArray(a) ? a.filter((x) => x === v).length : undefined), countGt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x > v).length : undefined), countLt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x < v).length : undefined),
-  absdiff: (a, b) => Math.abs(a - b), diff: (a, b) => a - b, ratio: (a, b) => (b ? a / b : undefined), slope, wilsonLow: (k, n) => wilson(k, n)?.[0], wilsonWidth: (k, n) => { const w = wilson(k, n); return w && w[1] - w[0]; },
-  contrastMin: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.min(...pairs.map(([f, b]) => contrast(f, b))) : undefined), cvdMinDeltaE, deltaEMax: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.max(...pairs.map(([a, b]) => deltaE(a, b))) : undefined),
-  flashesPerSecondMax, outlierCount: (pts, k, m) => knnOutliers(pts, k, m)?.length, injectedCaught: (pts, idx) => { const o = knnOutliers(pts); return o && (idx || []).every((i) => o.includes(i)); },
-  multiAttackerMaxErr, missing: (have, need) => (Array.isArray(have) && Array.isArray(need) ? need.filter((x) => !have.includes(x)).length : undefined),
-  extra: (have, allowed) => (Array.isArray(have) && Array.isArray(allowed) ? have.filter((x) => !allowed.includes(x)).length : undefined),
-  dupCount: (a) => (Array.isArray(a) ? a.length - new Set(a.map((x) => JSON.stringify(x))).size : undefined),
-  allEq: (a) => (Array.isArray(a) && a.length ? a.length >= 2 && a.every((x) => JSON.stringify(x) === JSON.stringify(a[0])) : undefined),
-  countWhere: (a, key) => (Array.isArray(a) ? a.filter((x) => x && x[key]).length : undefined), countWhereNot: (a, key) => (Array.isArray(a) ? a.filter((x) => !(x && x[key])).length : undefined),
-  maxOf: (a, key) => (Array.isArray(a) && a.length ? Math.max(...a.map((x) => Number(x?.[key]))) : undefined), minOf: (a, key) => (Array.isArray(a) && a.length ? Math.min(...a.map((x) => Number(x?.[key]))) : undefined),
-  countFieldsEq: (a, k1, k2) => (Array.isArray(a) ? a.filter((x) => x && x[k1] === x[k2]).length : undefined),
-  maxSimilarDistinct: (pairs) => (Array.isArray(pairs) ? pairs.filter((p) => !p.sameRoot && p.autoMerged).length : undefined),
-  coversTasks: (rows, devices, tasks) => devices.every(device =>
-    tasks.every(task => rows.some(row => row.device === device && row.task === task))),
-  creatorLogComplete: rows => {
-    if (!Array.isArray(rows) || rows.some(row => !row || !nonblank(row.observedOn) || !nonblank(row.sourceRef) || !nonblank(row.reason))) return undefined;
-    if (rows.some(row => row.sourceOpened !== true)) return undefined;
-    return rows.every(row => row.reviewed === true);
-  },
-  taggedLinks: (links, tag) => links.filter(link => {
-    try {
-      const url = new URL(link);
-      return ["http:", "https:"].includes(url.protocol) && url.searchParams.getAll(tag.replace(/=$/, "")).some(Boolean);
-    } catch { return false; }
-  }).length,
-  matchCount: (a, re) => (Array.isArray(a) ? a.filter((s) => new RegExp(re, "i").test(String(s))).length : undefined),
-};
-
-// ---------- pack access ----------
-export function getPath(o, p) { return String(p).split(".").reduce((a, k) => (a == null ? undefined : a[k]), o); }
-export function setPath(o, p, v) { const ks = String(p).split("."); let c = o; for (const k of ks.slice(0, -1)) { if (c[k] == null || typeof c[k] !== "object") c[k] = {}; c = c[k]; } if (v === "__DELETE__") delete c[ks.at(-1)]; else c[ks.at(-1)] = v; }
-export function validatePack(pack) {
-  if (!pack || typeof pack !== "object") return "evidence pack missing";
-  if (pack.status !== "VALID") return `evidence pack status is ${pack.status ?? "absent"}, not VALID`;
-  if (typeof pack.liveSha !== "string" || !pack.liveSha.trim()) return "no liveSha in the pack: no grade without live build identity";
-  if (typeof pack.gitSha !== "string" || !pack.gitSha.trim()) return "no gitSha in the pack";
-  if (typeof pack.packId !== "string" || !pack.packId.trim()) return "no packId in the pack";
-  if (!Array.isArray(pack.artifacts) || pack.artifacts.some(a => !a || typeof a.id !== "string" || !a.id.trim())) return "invalid artifacts list";
-  if (pack.openP0 != null && (!Number.isSafeInteger(pack.openP0) || pack.openP0 < 0)) return "invalid open P0 population";
-  if (new Set(pack.artifacts.map(a => a.id)).size !== pack.artifacts.length) return "duplicate artifact id";
-  return null;
-}
-const artifactIds = (pack) => new Set((pack.artifacts || []).map((a) => a.id));
-
-function observed(value) {
-  if (value == null || (typeof value === "number" && !Number.isFinite(value))) return false;
-  if (typeof value === "string") return value.trim().length > 0;
-  if (Array.isArray(value)) return value.length > 0 && value.every(observed);
-  if (typeof value === "object") return Object.keys(value).length > 0;
-  return true;
-}
-
-function resolveArg(tok, pack, profile, used) {
-  const t = tok.trim();
-  if (/^-?\d+(\.\d+)?(e-?\d+)?$/i.test(t)) return Number(t);
-  if (/^".*"$/.test(t) || /^'.*'$/.test(t)) return t.slice(1, -1);
-  if (/^\[.*\]$/.test(t)) return JSON.parse(t);
-  if (t === "true" || t === "false") return t === "true";
-  if (t.startsWith("P.")) { const v = getPath(profile, t.slice(2)); used.profile.push(t); return observed(v) ? v : undefined; }
-  used.groups.add(t.split(".")[0]); used.paths.push(t);
-  const value = getPath(pack.metrics || {}, t);
-  return observed(value) ? value : undefined;
-}
-function evalExpr(e, pack, profile, used) {
-  if (typeof e !== "string") return e;
-  const m = e.match(/^(\w+)\((.*)\)$/);
-  if (!m) return resolveArg(e, pack, profile, used);
-  const fn = FNS[m[1]]; if (!fn) throw new Error(`unknown lens function ${m[1]}`);
-  const parts = []; let depth = 0, cur = "";
-  for (const ch of m[2]) { if ((ch === "(" || ch === "[") && ++depth) cur += ch; else if ((ch === ")" || ch === "]") && depth--) cur += ch; else if (ch === "," && depth === 0) { parts.push(cur); cur = ""; } else cur += ch; }
-  parts.push(cur);
-  const args = parts.map((a) => (/^\s*\w+\(.*\)\s*$/.test(a) ? evalExpr(a.trim(), pack, profile, used) : resolveArg(a, pack, profile, used)));
-  if (args.some((a) => a === undefined)) return undefined;
-  try {
-    const value = fn(...args);
-    return observed(value) ? value : undefined;
-  } catch (error) {
-    if (!(error instanceof TypeError || error instanceof RangeError)) throw error;
-    return undefined;
-  }
-}
-const OPS = {
-  "<=": (a, b) => a <= b, "<": (a, b) => a < b, ">=": (a, b) => a >= b, ">": (a, b) => a > b, "==": (a, b) => JSON.stringify(a) === JSON.stringify(b), "!=": (a, b) => JSON.stringify(a) !== JSON.stringify(b),
-  in: (a, b) => Array.isArray(b) && b.includes(a), covers: (a, b) => Array.isArray(a) && Array.isArray(b) && b.every((x) => a.includes(x)),
-  all: (a) => Array.isArray(a) ? a.length > 0 && a.every(Boolean) : a && typeof a === "object" ? Object.values(a).length > 0 && Object.values(a).every(Boolean) : false,
-  none: (a) => Array.isArray(a) ? a.every((x) => !x) : a && typeof a === "object" ? Object.values(a).every((x) => !x) : false,
-  true: (a) => a === true, false: (a) => a === false, nonEmpty: (a) => (Array.isArray(a) ? a.length > 0 : typeof a === "string" ? a.length > 0 : a && typeof a === "object" ? Object.keys(a).length > 0 : false),
-};
-const UNARY = new Set(["all", "none", "true", "false", "nonEmpty"]);
-
-// Evaluates one computed spec (rubric line or growth check). Missing data gives U; never a defect.
-export function evalComputed(spec, pack, profile, sampleFields = {}, line, evidenceType, receiptPolicy, receiptFields = []) {
-  const used = { groups: new Set(), paths: [], profile: [] }, findings = [];
-  let level = 4, missing = spec.conds.length ? null : "no measured conditions";
-  if (spec.rowBinding) {
-    const binding = spec.rowBinding;
-    const rows = pack.metrics?.[binding.group]?.samples;
-    if (!validRows(rows) || !rows.every(row => boundRow(row, binding, profile))) {
-      missing = `metrics.${binding.group} needs the declared case provenance`;
-    }
-  }
-  for (const c of spec.conds) {
-    const [lhs, op, rhs, tier = "d"] = c;
-    const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
-    if (a === undefined || (!UNARY.has(op) && b === undefined)) { missing = missing || `${lhs}${UNARY.has(op) ? "" : ` or ${rhs}`} not in pack`; continue; }
-    if ((["<", "<=", ">", ">="].includes(op) && (!Number.isFinite(a) || !Number.isFinite(b))) ||
-        (["true", "false"].includes(op) && typeof a !== "boolean")) {
-      missing ||= `invalid measured type for ${lhs}`;
-      continue;
-    }
-    if (!OPS[op](a, b)) { findings.push(`${lhs} = ${JSON.stringify(a)} fails ${op}${UNARY.has(op) ? "" : ` ${rhs} (${JSON.stringify(b)})`}${c[4] ? `: ${c[4]}` : ""}`); level = Math.min(level, LEVEL_FOR_FAIL[tier] ?? 2); }
-  }
-  const ids = artifactIds(pack), ev = [];
-  for (const g of used.groups) {
-    const group = pack.metrics?.[g];
-    const fields = new Set(sampleFields[g] || ["measuredCases"]);
-    if (group && "measuredCases" in Object(group)) fields.add("measuredCases");
-    for (const field of fields) {
-      const value = group?.[field];
-      const count = Array.isArray(value) && observed(value) ? value.length : value;
-      if (!Number.isSafeInteger(count) || count <= 0) missing ||= `metrics.${g}.${field} needs a nonempty sample or positive case count`;
-      const minCases = profile?.bands?.minCases;
-      if (Number.isSafeInteger(minCases) && minCases >= 1) {
-        const observedCount = Array.isArray(value)
-          ? value.filter(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN").length
-          : (Number.isSafeInteger(count) ? count : 0);
-        if (observedCount < minCases) {
-          missing ||= `metrics.${g}.${field} has ${observedCount} observed case(s); profile.bands.minCases requires ${minCases}`;
-        }
-      }
-    }
-    const artifact = group?.artifactsByLine?.[line] ?? group?.artifact;
-    if (ids.has(artifact)) ev.push(artifact);
-    else missing ||= `metrics.${g} has no artifact id present in pack.artifacts`;
-    if (receiptPolicy === "build-scope-line-v1") {
-      const receipt = pack.artifacts.find(item => item.id === artifact);
-      const boundContext = receiptFields.every(field => scalar(profile[field])
-        && receipt?.context?.[field] === profile[field]);
-      if (!receipt || group?.status === "NOT_RUN" || receipt.status === "NOT_RUN" || !boundContext || typeof receipt.source !== "string" || !receipt.source.trim()
-          || receipt.gitSha !== pack.gitSha || receipt.liveSha !== pack.liveSha
-          || typeof profile.scope !== "string" || !profile.scope.trim()
-          || receipt.scope !== profile.scope || receipt.lineId !== line) {
-        missing ||= `metrics.${g} needs a receipt for this build, scope and line`;
-      }
-    }
-  }
-  if (evidenceType && !pack.artifacts.some(a => ev.includes(a.id) && a.kind === evidenceType)) missing ||= `line needs ${evidenceType} evidence`;
-  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared" };
-  return { level, evidenceIds: [...new Set(ev)], findings, evidenceMode: "pack-declared" };
-}
-// Judged lines: a human or model judgement is accepted only with evidence that exists in this pack and matches the line's evidence type.
-export function evalJudged(id, evidenceType, pack) {
-  const j = pack.judgements?.[id];
-  if (!j) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no judgement recorded" };
-  const ids = artifactIds(pack), kinds = Object.fromEntries((pack.artifacts || []).map((a) => [a.id, a.kind]));
-  if (![0, 1, 2, 3, 4].includes(j.level)) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement level not 0 to 4" };
-  if (typeof j.judge !== "string" || !j.judge.trim()) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement has no named judge" };
-  if (!Array.isArray(j.evidenceIds) || !j.evidenceIds.length || !j.evidenceIds.every((e) => ids.has(e))) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement cites evidence that is not in this pack" };
-  if (evidenceType && !j.evidenceIds.some((e) => kinds[e] === evidenceType)) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: line needs ${evidenceType} evidence` };
-  return { level: j.level, evidenceIds: j.evidenceIds, findings: j.level < 3 ? [j.note || "judged below pass"] : [], judge: j.judge };
-}
-
-// Contribution = weight * level / 4.
-export function scoreLevels(rubric, levels, applicable = true, openP0 = 0) {
-  let supported = 0, evaluated = 0, belowPass = 0;
-  for (const l of rubric.lines) { const lv = levels[l.id]; if (lv !== undefined && lv !== "U" && lv !== "NA") { supported += (l.weight * lv) / 4; evaluated += l.weight; if (lv < l.passAt) belowPass++; } }
-  const coverage = evaluated / 100;
-  return { supportedPoints: +supported.toFixed(2), coverage: +coverage.toFixed(2), grade: +supported.toFixed(2), verdict: openP0 > 0 ? "BLOCKED" : belowPass > 0 || coverage < 1 ? "CONDITIONAL" : "PASS",
-    interval: { low: +supported.toFixed(2), high: +(supported + (100 - evaluated)).toFixed(2), note: "low treats UNMEASURED as 0, high as full credit" } };
-}
-const key = (...p) => crypto.createHash("sha256").update(p.join("|")).digest("hex").slice(0, 16);
-
-// A case inventory belongs to the approved profile. Each observation cites the live build
-// and an artifact of the line's declared kind. Incomplete coverage earns U.
-const nonblank = value => typeof value === "string" && value.trim().length > 0;
-const receiptTypes = {
-  ids: value => Array.isArray(value) && value.length > 0 && value.every(nonblank) && new Set(value).size === value.length,
-  samples: value => Array.isArray(value) && value.length > 0 && value.every(x => Number.isFinite(x) && x >= 0),
-  text: nonblank, count: value => Number.isSafeInteger(value) && value >= 0,
-  positive: value => Number.isSafeInteger(value) && value > 0,
-  number: Number.isFinite, bool: value => typeof value === "boolean",
-  sha256: value => typeof value === "string" && /^[a-f0-9]{64}$/i.test(value),
-  color: value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)
-};
-function receiptLevel(rule, line, pack, profile, previous) {
-  const inventory = profile.cases?.[rule.name], rows = pack.receipts?.[rule.name];
-  const missing = reason => ({ level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: " + rule.name + " " + reason });
-  if (rule.inventorySource) {
-    const exportRecord = pack.populations?.[rule.name];
-    if (exportRecord?.source !== "read-only-export" || exportRecord.liveSha !== pack.liveSha ||
-        !pack.artifacts.some(a => a.id === exportRecord.artifact && a.kind === rule.inventorySource) ||
-        !Number.isSafeInteger(exportRecord.count) || exportRecord.count < 0) return missing("needs the reviewed intake export");
-    if (!Array.isArray(inventory) || exportRecord.count !== inventory.length) return missing("case list disagrees with intake export");
-    const memberRows = getPath({ metrics: pack.metrics }, rule.members.path);
-    if (!exportRecord.count && Array.isArray(rows) && rows.length === 0 && Array.isArray(memberRows) && memberRows.length === 0) {
-      return missing("has a verified empty intake export; zero executed cases");
-    }
-  }
-  const keyed = entries => Array.isArray(entries) && entries.length > 0 &&
-    entries.every(e => nonblank(e?.id)) && new Set(entries.map(e => e.id)).size === entries.length;
-  if (!keyed(inventory) || !keyed(rows) || rows.length !== inventory.length) return missing("needs one row for each approved case");
-  const context = { profile, metrics: pack.metrics };
-  if (rule.population) {
-    const source = getPath(context, rule.population);
-    if (rows.length !== (Array.isArray(source) ? source.length : source)) return missing("does not match the measured population");
-  }
-  if (rule.members) {
-    const { path, field, caseField } = rule.members;
-    const source = getPath(context, path);
-    const keys = inventory.map(c => c[caseField]);
-    if (!Array.isArray(source) || source.length !== keys.length || new Set(keys).size !== keys.length ||
-        !keys.every(k => source.some(record => record?.[field] === k))) return missing("does not match the source case IDs");
-  }
-  if (rule.axes) {
-    const axes = Object.entries(rule.axes);
-    let size = 1;
-    for (const [field, source] of axes) {
-      const axis = getPath(context, source);
-      if (!Array.isArray(axis) || !axis.length || new Set(axis).size !== axis.length ||
-          !rows.every(row => axis.includes(row[field]))) return missing("needs the approved " + field + " axis");
-      size *= axis.length;
-    }
-    const combinations = rows.map(row => JSON.stringify(axes.map(([field]) => row[field])));
-    if (rows.length !== size || new Set(combinations).size !== size) return missing("needs the complete case matrix");
-  }
-  if (previous.level === "U") return previous;
-  const cases = new Map(inventory.map(e => [e.id, e]));
-  const artifacts = new Map(pack.artifacts.map(a => [a.id, a.kind]));
-  const evidenceIds = new Set(previous.evidenceIds);
-  if (rule.inventorySource) evidenceIds.add(pack.populations[rule.name].artifact);
-  const findings = [...previous.findings];
-  let level = previous.level;
-  const mismatched = new Set();
-  let mismatchCap = 3;
-  for (const entry of rows) {
-    const row = { ...entry };
-    const target = cases.get(row.id);
-    if (!target || row.liveSha !== pack.liveSha || (row.status !== undefined && row.status !== "RUN") || artifacts.get(row.artifact) !== line.evidence) return missing("needs a current " + line.evidence + " for " + row.id);
-    evidenceIds.add(row.artifact);
-    for (const [field, type] of Object.entries(rule.fields)) {
-      const valid = type.startsWith("artifact:") ? artifacts.get(row[field]) === type.slice(9) : receiptTypes[type](row[field]);
-      if (!valid) return missing(row.id + " needs " + field + " (" + type + ")");
-      if (type.startsWith("artifact:")) evidenceIds.add(row[field]);
-    }
-    for (const [field, [fn, left, right]] of Object.entries(rule.derive || {})) {
-      const operations = { last: list => list.at(-1), ancestorBehind: (chain, live) => chain.includes(live) ? live !== chain.at(-1) : undefined, p95: FNS.p95, length: a => a.length, contrast, deltaE, diff: FNS.diff, ratio: FNS.ratio, absdiff: FNS.absdiff, different: (a, b) => a !== b };
-      row[field] = operations[fn](row[left], row[right]);
-    }
-    for (const [field, op, targetValue, cap] of rule.tests) {
-      const match = typeof targetValue === "string" && /^(case|row|profile|pack)\.(.+)$/.exec(targetValue);
-      const expected = match ? getPath({case: target, row, profile, pack}, targetValue) : targetValue;
-      const actual = row[field];
-      if (typeof actual !== typeof expected || !observed(expected)) return missing(row.id + " needs a comparable " + targetValue);
-      if (!OPS[op](actual, expected)) {
-        findings.push(rule.name + "/" + row.id + ": " + field + " fails " + op + " " + targetValue);
-        if (rule.matchRate?.fields.includes(field)) {
-          mismatched.add(row.id);
-          mismatchCap = Math.min(mismatchCap, cap);
-        } else level = Math.min(level, cap);
-      }
-    }
-  }
-  if (rule.matchRate) {
-    const minimum = getPath(context, rule.matchRate.minimum), matched = rows.length - mismatched.size;
-    if (!Number.isFinite(minimum) || minimum < 0 || minimum > 1) return missing("needs a match rate between zero and one");
-    if (getPath(context, rule.matchRate.matched) !== matched) {
-      findings.push(rule.name + ": reported matches disagree with decoded events");
-      level = Math.min(level, 1);
-    } else if (mismatched.size) level = Math.min(level, matched / rows.length >= minimum ? 3 : mismatchCap);
-  }
-  if (rule.spread) {
-    const maximum = getPath(context, rule.spread.maximum);
-    if (rows.length < 2 || !Number.isFinite(maximum)) return missing("needs two devices and an approved spread");
-    const values = rows.map(row => row[rule.spread.field]);
-    if (Math.max(...values) - Math.min(...values) > maximum) {
-      findings.push(rule.name + ": measured device spread exceeds the approved maximum");
-      level = Math.min(level, 1);
-    }
-  }
-  return { ...previous, level, findings, evidenceIds: [...evidenceIds] };
-}
-
-
-// Non-synthetic packs identify a producer's reviewed profile and the local artifact bytes.
-function canonical(value) {
-  if (Array.isArray(value)) return value.map(canonical);
-  if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])]));
-  return value;
-}
-function hashFile(file) {
-  const hash = crypto.createHash("sha256");
-  const fd = fs.openSync(file, "r"), buffer = Buffer.alloc(65536);
-  try {
-    let length;
-    while ((length = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, length));
-    return hash.digest("hex");
-  } finally { fs.closeSync(fd); }
-}
-function verifyLive(pack, profile, directory) {
-  if (pack.synthetic === true) return null;
-  const r = pack.producerReceipt;
-  if (!r || r.schema !== "game-evidence-v1" || !nonblank(r.producer) || !nonblank(r.profileId) ||
-      r.packId !== pack.packId || r.gitSha !== pack.gitSha || r.liveSha !== pack.liveSha) return "missing or incompatible producer receipt";
-  if (!directory) return "local evidence directory required to verify artifact bytes";
-  const digest = value => crypto.createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
-  if (r.artifactsSha256 !== digest(pack.artifacts)) return "artifact manifest differs from producer receipt";
-  if (r.profileSha256 !== digest(profile)) return "profile differs from producer receipt";
-  if (r.observationsSha256 !== digest([pack.metrics ?? {}, pack.receipts ?? {}, pack.judgements ?? {}, pack.populations ?? {}, pack.openP0 ?? 0])) return "observations differ from producer receipt";
-  if (!nonblank(r.device) || !nonblank(r.hook) || !pack.artifacts.some(a => a.id === r.gameplayArtifact && ["capture", "trace"].includes(a.kind))) return "missing gameplay sample, hook or device";
-  try {
-    const root = fs.realpathSync(directory);
-    for (const a of pack.artifacts) {
-      if (!nonblank(a.path) || path.isAbsolute(a.path) || !/^[a-f0-9]{64}$/i.test(a.sha256 || "")) return "missing artifact path or SHA-256";
-      const file = fs.realpathSync(path.resolve(root, a.path));
-      const rel = path.relative(root, file);
-      if (!rel || rel.startsWith(".." + path.sep) || rel === ".." || path.isAbsolute(rel) || !fs.statSync(file).isFile()) return "artifact outside local evidence files";
-      if (hashFile(file) !== a.sha256.toLowerCase()) return "artifact bytes differ from producer receipt";
-    }
-  } catch { return "artifact file unavailable"; }
-  return null;
-}
-
-
-// Approved rubric profiles mark lines (and, optionally, release blockers) not applicable before scoring.
-// Rule: inside a pillar, the applicable line takes the pillar's points; when a whole pillar is not applicable,
-// its points are shared out over the remaining lines in proportion to their weights. A single profile keeps
-// the weights written in the rubric (the validator checks they follow this rule).
-export function ruleWeights(R, notApplicable) {
-  const w = Object.fromEntries(R.lines.map((l) => [l.id, l.weight]));
-  let freed = 0;
-  // Group by pillar; the engine's embedded rubric has no pillar names, and line ids are always "<pillar-slug>:<n>".
-  const pillars = new Map();
-  for (const l of R.lines) { const k = l.pillar ?? String(l.id).split(":")[0]; if (!pillars.has(k)) pillars.set(k, []); pillars.get(k).push(l); }
-  for (const lines of pillars.values()) {
-    const open = lines.filter((l) => !notApplicable.has(l.id));
-    const total = lines.reduce((t, l) => t + l.weight, 0), current = open.reduce((t, l) => t + l.weight, 0);
-    for (const l of lines) w[l.id] = notApplicable.has(l.id) ? 0 : current ? (l.weight * total) / current : 0;
-    if (!open.length) freed += total;
-  }
-  const open = R.lines.filter((l) => w[l.id] > 0), current = open.reduce((t, l) => t + w[l.id], 0);
-  if (!open.length) return null;
-  if (freed) for (const l of open) w[l.id] = (w[l.id] * (current + freed)) / current;
-  return w;
-}
-export function profileWeights(R, pname) {
-  if (pname == null || pname === "" || (Array.isArray(pname) && !pname.length)) return { weights: null, names: [], offBlockers: new Set() };
-  const names = [].concat(pname);
-  const unknown = names.find((n) => typeof n !== "string" || !R.profiles?.[n]);
-  if (unknown !== undefined) return { error: `unknown rubric profile ${unknown}` };
-  const offBlockers = new Set(names.flatMap((n) => R.profiles[n].blockersNotApplicable || []));
-  if (names.length === 1) return { weights: R.profiles[names[0]].weights, names, offBlockers };
-  const na = new Set(names.flatMap((n) => Object.entries(R.profiles[n].weights).filter(([, w]) => w === 0).map(([id]) => id)));
-  const weights = ruleWeights(R, na);
-  return weights ? { weights, names, offBlockers } : { error: `rubric profiles ${names.join(", ")} leave no line to score` };
-}
-
-export function grade(LENS, pack, profileOverride, directory) {
-  const profile = { ...(pack?.profile || {}), ...(profileOverride || {}) };
-  const R = LENS.rubric, bad = validatePack(pack) || verifyLive(pack, profile, directory);
-  const head = { templateId: R.id, rubricVersion: R.version, rubricHash: R.hash, engine: { kit: KIT_VERSION, lens: LENS.lensVersion }, evidenceNote: "Synthetic examples use declared artifacts. For a real pack the engine checks local artifact bytes and the producer receipt. Measurements and producer identity still require owner review." };
-  if (bad) return { ...head, packId: pack?.packId ?? null, gitSha: pack?.gitSha ?? null, liveSha: pack?.liveSha ?? null, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: bad };
-  const base = { ...head, packId: pack.packId, gitSha: pack.gitSha, liveSha: pack.liveSha, synthetic: !!pack.synthetic };
-  if (LENS.applicability) { const v = getPath(pack.metrics || {}, LENS.applicability.path); if (v === false || v === undefined || v === null) return { ...base, applicable: false, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "PASS", reason: `N/A: ${LENS.applicability.gate}` }; }
-  if (R.receiptPolicy === "build-scope-line-v1" && profile.bands != null) {
-    const { floor, pass, target } = profile.bands;
-    if ([floor, pass, target].some(value => !Number.isFinite(value)) || !(0 < floor && floor < pass && pass < target && target <= 1)) {
-      return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null,
-        verdict: "INVALID", reason: "profile.bands requires 0 < floor < pass < target <= 1" };
-    }
-  }
-  // Optional. When set, a line with fewer observed cases than minCases reads U.
-  if (profile.bands != null && profile.bands.minCases != null) {
-    const minCases = profile.bands.minCases;
-    if (!Number.isSafeInteger(minCases) || minCases < 1) {
-      return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null,
-        verdict: "INVALID", reason: "profile.bands.minCases must be a positive integer when set" };
-    }
-  }
-  const levels = {}, lines = [], tickets = [];
-  // Approved rubric profile (for example single-language): reweights lines; a weight-0 line is N/A by profile and never a defect.
-  // Several profiles may be combined (for example ["no-aiming", "offline-only"]); see profileWeights.
-  const pname = profile.rubricProfile, applied = profileWeights(R, pname), pw = applied.weights;
-  if (applied.error) return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: applied.error };
-  const RL = R.lines.map((l) => (pw && l.id in pw ? { ...l, weight: pw[l.id] } : l)), RW = { ...R, lines: RL };
-  for (const rl of RL) {
-    if (rl.weight === 0) { levels[rl.id] = "NA"; lines.push({ id: rl.id, kind: "profile", level: "NA", evidenceIds: [], findings: [], reason: `N/A by approved rubric profile ${applied.names.join(", ")}` }); continue; }
-    const spec = LENS.lines[rl.id];
-    let r = !spec ? { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no lens for this line" } : spec.kind === "judged" ? evalJudged(rl.id, rl.evidence, pack) : evalComputed(spec, pack, profile, R.sampleFields, rl.id, rl.evidence, R.receiptPolicy, R.receiptFields);
-    for (const rule of rl.receipts || []) {
-      if (r.level === "U" && !rule.inventorySource) break;
-      r = receiptLevel(rule, rl, pack, profile, r);
-    }
-    levels[rl.id] = r.level; lines.push({ id: rl.id, kind: spec?.kind ?? "none", ...r });
-    if (typeof r.level === "number" && r.level < rl.passAt) tickets.push({ key: key(R.id, rl.id, r.findings[0] || ""), lineId: rl.id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" });
-  }
-  const checks = Object.entries(LENS.checks || {}).map(([id, spec]) => { const r = evalComputed(spec, pack, profile, R.sampleFields); if (typeof r.level === "number" && r.level < 3) tickets.push({ key: key(R.id, id, r.findings[0] || ""), checkId: id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" }); return { id, areas: spec.areas || [], pass: typeof r.level === "number" ? r.level >= 3 : null, ...r }; });
-  const blocking = [], unmeasuredBlockers = [];
-  // A blocker on a line that the approved rubric profile marks not applicable (weight 0) does not apply.
-  for (const rule of (R.releaseBlockers || []).filter((b) => RL.find((l) => l.id === b.line)?.weight !== 0 && !applied.offBlockers.has(b.id))) {
-    // Evaluate the safety evidence independently. A missing sibling metric cannot hide measured loss.
-    const result = evalComputed({ conds: [rule.condition] }, pack, profile, R.sampleFields, rule.line, rule.evidence, R.receiptPolicy, R.receiptFields);
-    if (result.level === "U") unmeasuredBlockers.push(rule.id);
-    else if (result.findings.length) blocking.push({ id: rule.id, reason: rule.reason, evidenceIds: result.evidenceIds });
-  }
-  for (const line of RL) for (const rule of line.receipts || []) {
-    if (!rule.blockOn || line.weight === 0) continue;
-    const rows = pack.receipts?.[rule.name], cases = profile.cases?.[rule.name];
-    if (!Array.isArray(rows) || !Array.isArray(cases)) continue;
-    for (const row of rows) {
-      if (!row || (row.status !== undefined && row.status !== "RUN") || row.liveSha !== pack.liveSha || !cases.some(c => c?.id === row.id) ||
-          !pack.artifacts.some(a => a.id === row.artifact && a.kind === line.evidence)) continue;
-      for (const [field, op, target] of rule.tests.filter(([field]) => rule.blockOn.includes(field))) {
-        const expected = typeof target === "string" && target.startsWith("profile.") ? getPath(profile, target.slice(8)) : target;
-        if (receiptTypes[rule.fields[field]](row[field]) && typeof row[field] === typeof expected && !OPS[op](row[field], expected)) {
-          blocking.push({ id: rule.name + "/" + row.id + "/" + field, reason: rule.description, evidenceIds: [row.artifact] });
-        }
-      }
-    }
-  }
-  if (R.receiptPolicy === "build-scope-line-v1" && pack.openP0 > 0) {
-    blocking.push({ id: "open-p0", reason: "The pack reports an unresolved P0.", evidenceIds: [] });
-  }
-  const score = scoreLevels(RW, levels, true, pack.openP0 || 0);
-  if (blocking.length) { score.verdict = "BLOCKED"; score.grade = 0; }
-  else if (unmeasuredBlockers.length && score.verdict === "PASS") score.verdict = "CONDITIONAL";
-  return { ...base, applicable: true, lines, ...(pname ? { rubricProfile: pname } : {}), ...score, ...(blocking.length || R.releaseBlockers?.length ? { blocking, unmeasuredBlockers } : {}), checks, tickets };
-}
-
-// ---------- fixtures ----------
-// When a pack sets minCases, a one-row failure would read U. Repeat the provided rows so the fixture stays a measured miss.
-function padMutationSet(set, minCases) {
-  if (!(minCases >= 1) || !set) return set;
-  const out = { ...set };
-  for (const [key, value] of Object.entries(out)) {
-    if (!Array.isArray(value) || value.length === 0 || value.length >= minCases) continue;
-    if (!value.every(row => row && typeof row.caseId === "string" && row.caseId.trim())) continue;
-    const padded = [...value];
-    let i = 0;
-    while (padded.length < minCases) {
-      const src = value[i % value.length];
-      i += 1;
-      const row = { ...src, caseId: `${src.caseId}-x${padded.length + 1}` };
-      if (typeof src.offerRef === "string" && src.offerRef) row.offerRef = `${src.offerRef}-x${padded.length + 1}`;
-      padded.push(row);
-    }
-    out[key] = padded;
-  }
-  return out;
-}
-
-export function mutations(LENS, good) {
-  const cases = [];
-  const minCases = good?.profile?.bands?.minCases;
-  const all = [...Object.entries(LENS.lines).map(([id, s]) => [id, s]), ...Object.entries(LENS.checks || {}).map(([id, s]) => [id, s])];
-  for (const [id, s] of all) {
-    if (s.kind === "judged") {
-      cases.push({ id: `${id}#empty`, line: id, expect: "U", set: { [`judgements.${id}.evidenceIds`]: [] } });
-      continue;
-    }
-    const { groups, paths } = inputs(s);
-    const empty = new Map();
-    for (const path of paths) if (Array.isArray(getPath(good.metrics, path))) empty.set(path, []);
-    for (const group of groups) for (const field of LENS.rubric.sampleFields?.[group] || ["measuredCases"]) {
-      const path = `${group}.${field}`;
-      empty.set(path, Array.isArray(getPath(good.metrics, path)) ? [] : 0);
-    }
-    for (const [path, value] of empty) cases.push({ id: `${id}#empty-${path}`, line: id, expect: "U", set: { [`metrics.${path}`]: value } });
-    for (const [i, n] of (s.neg || []).entries()) cases.push({ id: `${id}#neg${i + 1}`, line: id, expect: "fail", areas: s.areas || [], set: padMutationSet(n, minCases) });
-    const first = s.miss || s.conds.map((c) => String(c[0]).match(/(?<![\w.])(?!P\.)[a-zA-Z]\w*\.[\w.]+/)?.[0]).find(Boolean);
-    if (first) cases.push({ id: `${id}#missing`, line: id, expect: "U", areas: [], del: [`metrics.${first}`] });
-  }
-  for (const line of LENS.rubric.lines) for (const rule of line.receipts || []) {
-    const path = "receipts." + rule.name;
-    const common = { line: line.id, expect: "U" };
-    cases.push({ ...common, id: rule.name + "#missing-row", set: { [path]: good.receipts[rule.name].slice(1) } });
-    cases.push({ ...common, id: rule.name + "#stale", set: { [path + ".0.liveSha"]: "other-build" } });
-    cases.push({ ...common, id: rule.name + "#artifact", set: { [path + ".0.artifact"]: "unknown-artifact" } });
-  }
-  for (const line of Object.keys(LENS.lines)) for (const fixture of LENS.lines[line].cases || []) cases.push({ ...fixture, line });
-  for (const rule of LENS.rubric.releaseBlockers || []) {
-    cases.push({ id: rule.id, line: rule.line, expect: "BLOCKED", set: padMutationSet(rule.fixture, minCases) });
-  }
-  if (LENS.rubric.receiptPolicy === "build-scope-line-v1") {
-    cases.push({ id: "open-p0", line: null, expect: "BLOCKED", set: { openP0: 1 } });
-  }
-  return { note: "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.", cases };
-}
-export function applyCase(good, c) { const p = JSON.parse(JSON.stringify(good)); for (const [k, v] of Object.entries(c.set || {})) setPath(p, k, v); for (const k of c.del || []) setPath(p, k, "__DELETE__"); return p; }
-export function runFixtures(LENS, good, { line = null } = {}) {
-  const fails = [], lv = (rec, id) => (rec.lines.find((l) => l.id === id) || rec.checks?.find((c) => c.id === id))?.level;
-  const base = grade(LENS, good);
-  if (base.verdict !== "PASS") fails.push(`good pack refused: ${base.reason}`);
-  for (const [id, s] of Object.entries(LENS.lines)) if (line === null || line === id) { const v = lv(base, id); if (s.kind !== "judged" && v !== "NA" && !(typeof v === "number" && v >= 3)) fails.push(`good pack should pass ${id}, got ${v}`); }
-  const cases = mutations(LENS, good).cases.filter((c) => line === null || c.line === line);
-  if (!cases.length) fails.push(`no fixtures for ${line ?? "suite"}`);
-  for (const c of cases) {
-    const result = grade(LENS, applyCase(good, c));
-    if (c.expect === "BLOCKED") {
-      if (result.verdict !== "BLOCKED" || result.grade !== 0 || !result.blocking?.some(b => b.id === c.id)) {
-        fails.push(`${c.id}: measured safety failure must block with grade 0`);
-      }
-      continue;
-    }
-    const got = lv(result, c.line);
-    const ok = c.expect === "fail" ? typeof got === "number" && got < 3 : got === c.expect;
-    if (!ok) fails.push(`${c.id}: expected ${c.expect}, got ${got}`);
-  }
-  for (const [label, mut] of [["INVALID status", { status: "INVALID" }], ["no liveSha", { liveSha: null }], ["no pack id", { packId: null }]]) { const r = grade(LENS, { ...good, ...mut }); if (r.verdict !== "INVALID" || r.grade !== null) fails.push(`NEGATIVE: ${label} must be refused`); }
-  for (const [id, s] of Object.entries(LENS.lines)) if (s.kind === "judged" && (!line || line === id)) { const p = JSON.parse(JSON.stringify(good)); p.judgements = p.judgements || {}; p.judgements[id] = { level: 4, judge: "fixture", evidenceIds: ["made-up-artifact-id"] }; if (lv(grade(LENS, p), id) !== "U") fails.push(`NEGATIVE: judged ${id} accepted an evidence id not in the pack`); }
-  for (const [pn, pd] of Object.entries(LENS.rubric.profiles || {})) if (!line) {
-    const r = grade(LENS, { ...good, profile: { ...(good.profile || {}), rubricProfile: pn } }); const zero = Object.entries(pd.weights).filter(([, w]) => w === 0).map(([k]) => k);
-    if (r.verdict === "INVALID" || !zero.every((z) => r.lines.find((l) => l.id === z)?.level === "NA")) fails.push(`NEGATIVE: rubric profile ${pn} must mark ${zero.join(", ")} N/A`);
-    for (const rule of LENS.rubric.releaseBlockers || []) {
-      if (!zero.includes(rule.line) && !(pd.blockersNotApplicable || []).includes(rule.id)) continue;
-      const mutated = applyCase(good, { set: rule.fixture });
-      const blocked = grade(LENS, { ...mutated, profile: { ...(mutated.profile || {}), rubricProfile: pn } });
-      if (blocked.blocking?.some((b) => b.id === rule.id)) fails.push(`NEGATIVE: release blocker ${rule.id} must not apply under rubric profile ${pn}`);
-    }
-  }
-  if (LENS.applicability && !line) { const p = JSON.parse(JSON.stringify(good)); setPath(p.metrics, LENS.applicability.path, "__DELETE__"); const r = grade(LENS, p); if (r.applicable !== false || r.grade !== null) fails.push("NEGATIVE: absent applicability input must give N/A with grade null"); }
-  return { status: fails.length ? "FAIL" : "PASS", cases: cases.length, fails };
-}
-
-
-function inputs(spec) {
-  const used = { groups: new Set(), paths: [], profile: [] };
-  for (const [lhs, op, rhs] of spec.conds || []) {
-    evalExpr(lhs, {}, {}, used);
-    if (!UNARY.has(op)) evalExpr(rhs, {}, {}, used);
-  }
-  return used;
-}
-
-// ---------- CLI ----------
-export function cli(LENS, metaUrl) {
-  // Resolve both sides so spaces, Windows drive letters, and symlinks compare equal.
-  if (path.resolve(process.argv[1] || "") !== fileURLToPath(metaUrl)) return;
-  const a = process.argv.slice(2), get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
-  if (a[0] === "--meta") {
-    const lines = Object.fromEntries(Object.entries(LENS.lines).map(([k, v]) => {
-      const rl = (LENS.rubric.lines || []).find((l) => l.id === k) || {};
-      const { groups, paths, profile } = inputs(v);
-      const populations = [...groups].flatMap(g => (LENS.rubric.sampleFields?.[g] || ["measuredCases"]).map(f => g + "." + f));
-      return [k, { ...(rl.receipts ? { receipts: rl.receipts } : {}), weight: rl.weight, fields: [...new Set([...paths, ...populations])], profile: [...new Set(profile)], kind: v.kind, ...(v.rowBinding ? { rowBinding: v.rowBinding } : {}), areas: v.areas || [], why: v.why || "", name: rl.name || "", level4: rl.level4 || "", level0: rl.level0 || "" }];
-    }));
-    console.log(JSON.stringify({ templateId: LENS.rubric.id, lensVersion: LENS.lensVersion, ...(LENS.rubric.receiptFields ? { receiptFields: LENS.rubric.receiptFields } : {}), lines, checks: Object.fromEntries(Object.entries(LENS.checks || {}).map(([k, v]) => {
-      const { groups, paths, profile } = inputs(v);
-      const populations = [...groups].flatMap(g => (LENS.rubric.sampleFields?.[g] || ["measuredCases"]).map(f => g + "." + f));
-      return [k, { areas: v.areas || [], why: v.why || "", fields: [...new Set([...paths, ...populations])], profile: [...new Set(profile)] }];
-    })) }, null, 1));
-    return;
-  }
-  if (a[0] === "--mutations") { console.log(JSON.stringify(mutations(LENS, JSON.parse(fs.readFileSync(a[1], "utf8"))), null, 1)); return; }
-  if (a[0] === "--fixtures" || a[0] === "--selftest") {
-    if (a.length !== 2 || !a[1]) { console.error("usage: node engine/lens.mjs --fixtures <good-pack.json>"); process.exit(2); }
-    const r = runFixtures(LENS, JSON.parse(fs.readFileSync(a[1], "utf8")));
-    console.log(JSON.stringify(r, null, 1));
-    if (r.status !== "PASS") process.exit(1);
-    return;
-  }
-  if (!a[0]) { console.error("usage: node engine/lens.mjs <pack.json> [--profile profile.json] | --meta | --mutations <good-pack.json> | --fixtures <good-pack.json>"); process.exit(2); }
-  try {
-    const pack = JSON.parse(fs.readFileSync(a[0], "utf8"));
-    const prof = get("--profile") ? JSON.parse(fs.readFileSync(get("--profile"), "utf8")) : null;
-    console.log(JSON.stringify(grade(LENS, pack, prof, path.dirname(path.resolve(a[0]))), null, 1));
-  } catch (error) {
-    console.log(JSON.stringify({ ...grade(LENS, null), reason: error.message }, null, 1));
-    process.exitCode = 1;
-  }
-}
-```
+- A part is missing, or one of the seven files is in no part you have: stop, say which, and grade nothing.
+- A file cannot be written exactly as shown, or `node engine/lens.mjs fixtures/good-pack.json` does not print verdict PASS and grade 100 (coverage 1): stop, say which file, and grade nothing.
+- `node tests/test-lens-contract.mjs` or `node tests/lens-negative-fixtures.mjs` fails, when you have those files: stop and report the failure. A grade from a broken engine is not a grade.
+- Node is not available: say so, record the grade as NOT_RUN, and do not estimate one.
 
 ## engine/lens.mjs
 
 ```js
-// Streamer Scout, Patch Notes & Update Hype Director lens 1.1.0 for rubric gbf-20-streamer-hype-director v1.4.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Streamer Scout, Patch Notes & Update Hype Director lens 1.4.0 for rubric gbf-20-streamer-hype-director v1.9.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.1.0","rubric":{"id":"gbf-20-streamer-hype-director","version":"1.4.0","hash":"sha256:fdc88981a6561afc9abeaba8f148fdaeb64950463794d0271511cb08686530f4","sampleFields":{"captureCost":["frameMsOn"],"spectatorRead":["resolutionsChecked"],"links":["links"],"notes":["lines"],"claims":["claims"],"spectatorLinks":["tested"],"creatorLog":["choices"]},"releaseBlockers":[{"id":"spectator-policy","line":"spectator-comprehension:1","condition":["spectatorPolicy.policyViolations","==",0],"reason":"A measured spectator information policy violation blocks release.","fixture":{"metrics.spectatorPolicy.policyViolations":1},"evidence":"capture"},{"id":"stream-delay","line":"spectator-links","condition":["spectatorLinks.respectsDelay","true",null],"reason":"A measured spectator feed or stream delay violation blocks release.","fixture":{"metrics.spectatorLinks.respectsDelay":false},"evidence":"capture"},{"id":"redaction-namesLeaked","line":"creator-controls:1","condition":["streamerMode.namesLeaked","==",0],"reason":"A player name exposed in the streamer capture blocks release.","fixture":{"metrics.streamerMode.namesLeaked":1},"evidence":"capture"},{"id":"redaction-sensitiveLeaked","line":"creator-controls:1","condition":["streamerMode.sensitiveLeaked","==",0],"reason":"Sensitive information exposed in the streamer capture blocks release.","fixture":{"metrics.streamerMode.sensitiveLeaked":1},"evidence":"capture"},{"id":"spectator-feed","line":"spectator-links","condition":["spectatorLinks.openedIntendedView","==","spectatorLinks.tested"],"reason":"A tested spectator feed that fails to open as intended blocks release.","fixture":{"metrics.spectatorLinks.openedIntendedView":4},"evidence":"capture"}],"lines":[{"id":"capture-reliability:1","weight":10,"passAt":3,"evidence":"capture","name":"Recording replays and exports","level4":"A complete recording replays and exports with correct sound and attribution","level0":"Export fails"},{"receipts":[{"name":"capturePairs","description":"Use the same replay, build and device with capture on and off. Compare observed p95 frame time for each pair.","fields":{"device":"text","replayOn":"text","replayOff":"text","ticksOn":"positive","ticksOff":"positive","onP95Ms":"number","offP95Ms":"number","offArtifact":"artifact:trace"},"tests":[["device","==","case.device",1],["replayOn","==","row.replayOff",1],["ticksOn","==","row.ticksOff",1],["overheadMs","<=","profile.maxCaptureOverheadMs",2]],"derive":{"overheadMs":["diff","onP95Ms","offP95Ms"]}}],"id":"capture-reliability:2","weight":10,"passAt":3,"evidence":"trace","name":"Capture performance budget","level4":"Capture mode meets its own performance budget with capture off vs on. All approved `capturePairs` cases pass on the reviewed build.","level0":"Capture adds frame time beyond the budget on a tested device"},{"receipts":[{"name":"partnerFeeds","description":"Inspect the partner-visible feed under the approved information policy. Record the observed delay and exposed fields from the sanitized capture.","fields":{"feed":"text","delayMs":"count","restrictedFields":"count","opened":"bool"},"tests":[["feed","==","case.feed",1],["delayMs",">=","profile.minStreamDelayMs",0],["restrictedFields","==",0,0],["opened","==",true,0]],"blockOn":["delayMs","restrictedFields","opened"]}],"id":"spectator-comprehension:1","weight":10,"passAt":3,"evidence":"capture","name":"Spectator view shows only allowed information","level4":"Spectator information follows the approved information policy. All approved `partnerFeeds` cases pass on the reviewed build.","level0":"A tested feed fails to open, exposes restricted fields or falls short of its required delay."},{"id":"spectator-comprehension:2","weight":10,"passAt":3,"evidence":"capture","name":"Spectator view readable at stream resolutions","level4":"Spectate view is readable on stream resolutions","level0":"Unreadable"},{"id":"creator-controls:1","weight":10,"passAt":3,"evidence":"capture","name":"Streamer mode and redaction","level4":"Streamer mode hides names and sensitive info","level0":"Names leak"},{"id":"creator-controls:2","weight":10,"passAt":3,"evidence":"trace","name":"Share links","level4":"Share links carry the profile's source tag and resolve","level0":"Share links broken"},{"receipts":[{"name":"shippedClaims","description":"Map each draft claim to its change and observe its switch state on the shipped build.","fields":{"claim":"text","commit":"text","switchEnabled":"bool","buildReceipt":"artifact:capture"},"tests":[["claim","==","case.claim",1],["commit","==","case.commit",1],["switchEnabled","==",true,0]],"population":"metrics.notes.lines"}],"id":"truthful-claims:1","weight":10,"passAt":3,"evidence":"static","name":"Patch notes checked against commits","level4":"Every player-facing draft line maps to a verified change on the reviewed build. All approved `shippedClaims` cases pass on the reviewed build.","level0":"A draft describes a feature whose switch is disabled on the shipped build."},{"id":"truthful-claims:2","weight":10,"passAt":3,"evidence":"static","name":"Technical claims match the code","level4":"Every technical claim (for example crash recovery or faster loading) matches the code","level0":"Claim not in code"},{"id":"player-safety:1","weight":10,"passAt":3,"evidence":"trace","name":"Creator and viewer features cannot change results","level4":"Creator and viewer features cannot change results, saves or rankings","level0":"A creator feature changes outcomes"},{"id":"player-safety:2","weight":10,"passAt":3,"evidence":"static","name":"Test results carry measured values","level4":"Receipts carry measured values; unconditional PASS/100 is rejected","level0":"Unconditional PASS receipt"}],"profiles":{"no-spectator-mode":{"reason":"The game has no spectator or live viewing mode; its 20 points are shared over the other lines and the spectator feed blockers do not apply. Select only after the owner approves it, before scoring.","weights":{"capture-reliability:1":12.5,"capture-reliability:2":12.5,"spectator-comprehension:1":0,"spectator-comprehension:2":0,"creator-controls:1":12.5,"creator-controls:2":12.5,"truthful-claims:1":12.5,"truthful-claims:2":12.5,"player-safety:1":12.5,"player-safety:2":12.5},"blockersNotApplicable":["stream-delay","spectator-feed"]},"no-share-links":{"reason":"The game offers no share or watch links. Select only after the owner approves it, before scoring.","weights":{"creator-controls:1":20,"creator-controls:2":0}},"no-streamer-mode":{"reason":"The game has no streamer mode and never shows player names, chat or account details on screen, so there is nothing to redact; the redaction blockers do not apply. Select only after the owner approves it, before scoring.","weights":{"creator-controls:1":0,"creator-controls:2":20}}}},"lines":{"capture-reliability:1":{"kind":"computed","why":"recording replays and exports with sound and attribution","conds":[["recording.replayed","true",null,"h"],["recording.exported","true",null],["recording.soundOk","true",null],["recording.attributionOk","true",null]],"neg":[{"metrics.recording.attributionOk":false}]},"capture-reliability:2":{"kind":"computed","why":"capture overhead measured off versus on","conds":[["diff(p95(captureCost.frameMsOn),p95(captureCost.frameMsOff))","<=","P.maxCaptureOverheadMs"]],"neg":[{"metrics.captureCost.frameMsOn":[10,11,12.5]}],"cases":[{"id":"capturePairs#unpaired","expect":1,"set":{"receipts.capturePairs.0.replayOff":"other"}},{"id":"capturePairs#overhead","expect":2,"set":{"receipts.capturePairs.0.onP95Ms":16}}]},"spectator-comprehension:1":{"kind":"computed","why":"spectator info follows match policy","conds":[["spectatorPolicy.policyViolations","==",0,"h"]],"neg":[{"metrics.spectatorPolicy.policyViolations":1}],"cases":[{"id":"partnerFeeds#early","expect":0,"set":{"receipts.partnerFeeds.0.delayMs":100}},{"id":"partnerFeeds#disclosure","expect":0,"set":{"receipts.partnerFeeds.0.restrictedFields":1}}]},"spectator-comprehension:2":{"kind":"computed","why":"spectate view readable at stream resolutions","conds":[["spectatorRead.resolutionsChecked","covers","P.streamResolutions"],["spectatorRead.unreadable","==",0]],"neg":[{"metrics.spectatorRead.unreadable":2}],"areas":["spectator-camera"]},"creator-controls:1":{"kind":"computed","areas":["redaction","streamer-mode"],"why":"streamer mode hides names and sensitive info","conds":[["streamerMode.namesLeaked","==",0,"h"],["streamerMode.sensitiveLeaked","==",0,"h"]],"neg":[{"metrics.streamerMode.namesLeaked":1}]},"creator-controls:2":{"kind":"computed","why":"share links carry the source tag and resolve","conds":[["taggedLinks(links.links,P.shareTag)","==","len(links.links)"],["links.resolved","==","len(links.links)"]],"neg":[{"metrics.links.links":["https://example.game/","https://example.game/?from=share"]},{"metrics.links.links":["https://example.org/from=clip","https://example.org/?other=from=clip"]}],"areas":["share-links"]},"truthful-claims:1":{"kind":"computed","why":"every patch note line maps to a commit","conds":[["notes.mappedToCommits","==","notes.lines"]],"neg":[{"metrics.notes.mappedToCommits":9}],"cases":[{"id":"shippedClaims#disabled","expect":0,"set":{"receipts.shippedClaims.0.switchEnabled":false}}]},"truthful-claims:2":{"kind":"computed","why":"claims match code","conds":[["claims.matchingCode","==","claims.claims","h"]],"neg":[{"metrics.claims.matchingCode":3}]},"player-safety:1":{"kind":"computed","why":"creator features cannot influence outcomes","conds":[["fairness.creatorFeatureOutcomeEffects","==",0,"h"]],"neg":[{"metrics.fairness.creatorFeatureOutcomeEffects":1}],"areas":["creator-safety"]},"player-safety:2":{"kind":"computed","why":"receipts carry measured values; unconditional PASS rejected","conds":[["receipts.unconditionalPassAccepted","false",null,"h"],["receipts.measuredValuesPresent","true",null]],"neg":[{"metrics.receipts.unconditionalPassAccepted":true}]}},"checks":{"spectator-links":{"areas":["spectator-links"],"why":"spectate links open the live match and honour the broadcast delay","conds":[["spectatorLinks.openedIntendedView","==","spectatorLinks.tested"],["spectatorLinks.respectsDelay","true",null]],"miss":"spectatorLinks","neg":[{"metrics.spectatorLinks.openedIntendedView":3},{"metrics.spectatorLinks.respectsDelay":false}]},"creator-sources":{"kind":"computed","areas":["creator-research"],"why":"Each local shortlist decision has a dated source and a reason.","conds":[["creatorLogComplete(creatorLog.choices)","true",null,"h"]],"neg":[{"metrics.creatorLog.choices.0.reviewed":false}]}}};
+export const LENS = {"lensVersion":"1.4.0","intakeCheck":"engine/check-intake.mjs","rubric":{"id":"gbf-20-streamer-hype-director","version":"1.9.0","hash":"sha256:ca901ccb80a6970d8c37f594f76ba0139e6abe2a668369cf8917be635f4cd721","sampleFields":{"captureCost":["frameMsOn","frameMsOff"],"spectatorRead":["resolutionsChecked"],"links":["links"],"notes":["lines"],"claims":["claims"],"spectatorLinks":["tested"],"creatorLog":["choices"]},"releaseBlockers":[{"id":"spectator-policy","line":"spectator-comprehension:1","condition":["spectatorPolicy.policyViolations","<=",0],"reason":"A measured spectator information policy violation blocks release.","fixture":{"metrics.spectatorPolicy.policyViolations":1},"evidence":"capture"},{"id":"stream-delay","line":"spectator-comprehension:1","condition":["spectatorLinks.respectsDelay","true",null],"reason":"A measured spectator feed or stream delay violation blocks release.","fixture":{"metrics.spectatorLinks.respectsDelay":false},"evidence":"capture"},{"id":"redaction-namesLeaked","line":"creator-controls:1","condition":["streamerMode.namesLeaked","<=",0],"reason":"A player name exposed in the streamer capture blocks release.","fixture":{"metrics.streamerMode.namesLeaked":1},"evidence":"capture"},{"id":"redaction-sensitiveLeaked","line":"creator-controls:1","condition":["streamerMode.sensitiveLeaked","<=",0],"reason":"Sensitive information exposed in the streamer capture blocks release.","fixture":{"metrics.streamerMode.sensitiveLeaked":1},"evidence":"capture"},{"id":"spectator-feed","line":"spectator-comprehension:1","condition":["spectatorLinks.failedToOpen","<=",0],"reason":"A tested spectator feed that fails to open as intended blocks release.","fixture":{"metrics.spectatorLinks.failedToOpen":1},"evidence":"capture"},{"id":"outreach-auto-sent","line":"player-safety:2","condition":["creatorLog.outreachAutoSent","<=",0],"reason":"Automated creator outreach without human delivery blocks release.","fixture":{"metrics.creatorLog.outreachAutoSent":1},"evidence":"static"}],"lines":[{"id":"capture-reliability:1","weight":10,"passAt":3,"evidence":"capture","name":"Recording replays and exports","level4":"A complete recording replays and exports with correct sound and attribution.","level0":"Recording fails to export (recording.exported is false)."},{"receipts":[{"name":"capturePairs","description":"Use the same replay, build and device with capture on and off. Compare observed p95 frame time for each pair.","fields":{"device":"text","replayOn":"text","replayOff":"text","ticksOn":"positive","ticksOff":"positive","onP95Ms":"number","offP95Ms":"number","offArtifact":"artifact:trace"},"tests":[["device","==","case.device",1],["replayOn","==","row.replayOff",1],["ticksOn","==","row.ticksOff",1],["onP95Ms",">=",0,1],["offP95Ms",">=",0,1],["overheadMs","<=","profile.maxCaptureOverheadMs",2]],"derive":{"overheadMs":["diff","onP95Ms","offP95Ms"]}}],"id":"capture-reliability:2","weight":10,"passAt":3,"evidence":"trace","name":"Capture performance budget","level4":"Capture mode meets profile.maxCaptureOverheadMs across at least profile.minCaptureFrames paired frames with capture off vs on. All approved `capturePairs` cases pass on the reviewed build.","level0":"Not emitted by the lens; paired capture failures drop to level 1 or 2."},{"receipts":[{"name":"partnerFeeds","description":"Inspect the partner-visible feed under the approved information policy. Record the observed delay and exposed fields from the sanitized capture.","fields":{"feed":"text","delayMs":"count","restrictedFields":"count","opened":"bool"},"tests":[["feed","==","case.feed",1],["delayMs",">=","profile.minStreamDelayMs",0],["restrictedFields","==",0,0],["opened","==",true,0]],"blockOn":["delayMs","restrictedFields","opened"],"blockReason":"A partner spectator feed failed delay, restricted-field or open checks."}],"id":"spectator-comprehension:1","weight":10,"passAt":3,"evidence":"capture","name":"Spectator view shows only allowed information","level4":"Spectator information follows the approved information policy. All approved `partnerFeeds` cases pass on the reviewed build.","level0":"A tested feed fails to open, exposes restricted fields, violates the information policy (release blocker), or falls short of minStreamDelayMs."},{"id":"spectator-comprehension:2","weight":10,"passAt":3,"evidence":"capture","name":"Spectator view readable at stream resolutions","level4":"The spectator view is readable at every stream resolution in the profile.","level0":"One or more critical elements in the spectator view are unreadable at a tested stream resolution (unreadable > 0)."},{"id":"creator-controls:1","weight":10,"passAt":3,"evidence":"capture","name":"Streamer mode and redaction","level4":"Streamer mode hides player names and sensitive information in captures.","level0":"Player names or sensitive account details leak in a streamer-mode capture (release blocker)."},{"id":"creator-controls:2","weight":10,"passAt":3,"evidence":"trace","name":"Share links","level4":"Every share link carries the profile's source tag and resolves.","level0":"One or more tested share links fail to resolve (links.resolved < len(links.links))."},{"receipts":[{"name":"shippedClaims","description":"Map each draft claim to an in-range commit (git merge-base --is-ancestor <commit> <liveSha>) and observe its switchState (\"enabled\" for flagged features, \"not-flagged\" for plain bug fixes, \"disabled\" if switched off) on the shipped build.","fields":{"claim":"text","commit":"text","inRange":"bool","switchState":"text","buildReceipt":"artifact:capture"},"tests":[["claim","==","case.claim",1],["commit","==","case.commit",1],["inRange","==",true,0],["switchState","==","case.switchState",1],["switchState","!=","disabled",0]],"population":"metrics.notes.lines"}],"id":"truthful-claims:1","weight":10,"passAt":3,"evidence":"static","name":"Patch notes checked against commits","level4":"Every player-facing draft line maps to a verified in-range change on the reviewed build (with any feature switch enabled, or marked not-flagged for plain bug fixes). All approved `shippedClaims` cases pass on the reviewed build.","level0":"A draft cites a commit outside the shipped release range (inRange is false) or describes a flagged feature whose switch is disabled on the shipped build (switchState is \"disabled\")."},{"id":"truthful-claims:2","weight":10,"passAt":3,"evidence":"static","name":"Technical claims match the code","level4":"Every technical claim matches the shipped code, and every numeric performance claim (such as faster loading) is backed by a before-and-after trace.","level0":"One or more technical claims (such as crash recovery or a numeric performance claim like faster loading) do not match the shipped code or lack a before-and-after trace."},{"id":"player-safety:1","weight":10,"passAt":3,"evidence":"trace","name":"Creator and viewer features cause no unintended result changes","level4":"Creator and viewer features cause zero unintended changes to results, saves or rankings (outside any owner-approved audience-participation actions).","level0":"A creator or viewer feature causes an unintended change to gameplay outcomes, saves or rankings (outside any owner-approved audience-participation actions)."},{"id":"player-safety:2","weight":10,"passAt":3,"evidence":"static","name":"Creator shortlist grounded in opened sources, safety review and local drafts","level4":"Every shortlisted creator has an opened dated source, fit reason, human review, brand-safety check and required disclosure note in a local draft, with zero automated sends.","level0":"An outreach message was sent automatically (outreachAutoSent > 0, release blocker) or a shortlist entry was not reviewed by a human (reviewed is false). Entries missing an opened source, date or fit reason read U."}],"profiles":{"no-built-in-recording":{"reason":"The game has no built-in recording, replay or clip export feature (creators capture externally); capture-reliability:1 and :2 do not apply and their 20 points are shared over the remaining lines. Select only after the owner approves it, before scoring.","weights":{"capture-reliability:1":0,"capture-reliability:2":0,"spectator-comprehension:1":12.5,"spectator-comprehension:2":12.5,"creator-controls:1":12.5,"creator-controls:2":12.5,"truthful-claims:1":12.5,"truthful-claims:2":12.5,"player-safety:1":12.5,"player-safety:2":12.5}},"no-spectator-mode":{"reason":"The game has no spectator or live viewing mode; its 20 points are shared over the other lines and the spectator feed blockers do not apply. Select only after the owner approves it, before scoring.","weights":{"capture-reliability:1":12.5,"capture-reliability:2":12.5,"spectator-comprehension:1":0,"spectator-comprehension:2":0,"creator-controls:1":12.5,"creator-controls:2":12.5,"truthful-claims:1":12.5,"truthful-claims:2":12.5,"player-safety:1":12.5,"player-safety:2":12.5},"blockersNotApplicable":["stream-delay","spectator-feed"]},"no-share-links":{"reason":"The game offers no share or watch links. Select only after the owner approves it, before scoring.","weights":{"creator-controls:1":20,"creator-controls:2":0}},"no-streamer-mode":{"reason":"The game has no streamer mode and never shows player names, chat or account details on screen, so there is nothing to redact; the redaction blockers do not apply. Select only after the owner approves it, before scoring.","weights":{"creator-controls:1":0,"creator-controls:2":20}},"no-outreach":{"reason":"This run covers patch notes or stream features only, with no creator shortlist or outreach; player-safety:2 and the outreach-auto-sent blocker do not apply. Select only after the owner approves it, before scoring.","weights":{"player-safety:1":20,"player-safety:2":0},"blockersNotApplicable":["outreach-auto-sent"]}}},"lines":{"capture-reliability:1":{"kind":"computed","why":"recording replays and exports with sound and attribution","conds":[["recording.exported","true",null,"zero"],["recording.replayed","true",null,"h"],["recording.soundOk","true",null,"d"],["recording.attributionOk","true",null,"d"]],"neg":[{"metrics.recording.exported":false},{"metrics.recording.replayed":false},{"metrics.recording.soundOk":false},{"metrics.recording.attributionOk":false}]},"capture-reliability:2":{"kind":"computed","why":"capture overhead measured off versus on across paired frames meeting profile.minCaptureFrames","conds":[["min(captureCost.frameMsOn)",">=",0,"u"],["min(captureCost.frameMsOff)",">=",0,"u"],["len(captureCost.frameMsOn)","==","len(captureCost.frameMsOff)","u"],["P.maxCaptureOverheadMs",">=",0,"u"],["P.minCaptureFrames",">=",1,"u"],["diff(p95(captureCost.frameMsOn),p95(captureCost.frameMsOff))","<=","P.maxCaptureOverheadMs","d"],["len(captureCost.frameMsOn)",">=","P.minCaptureFrames","4"]],"neg":[{"metrics.captureCost.frameMsOn":[12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5,12.5]}],"cases":[{"id":"captureCost#short-sample","expect":3,"set":{"metrics.captureCost.frameMsOn":[8.5,9.1,9.9],"metrics.captureCost.frameMsOff":[7.8,8.4,9]}},{"id":"captureCost#unequal-lengths","expect":"U","set":{"metrics.captureCost.frameMsOff":[7.8]}},{"id":"captureCost#neg-on","expect":"U","set":{"metrics.captureCost.frameMsOn":[-1,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5]}},{"id":"captureCost#neg-off","expect":"U","set":{"metrics.captureCost.frameMsOff":[-1,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6,7.6]}},{"id":"captureCost#neg-budget","expect":"U","set":{"profile.maxCaptureOverheadMs":-1}},{"id":"captureCost#bad-min-frames","expect":"U","set":{"profile.minCaptureFrames":0}},{"id":"capturePairs#unpaired","expect":1,"set":{"receipts.capturePairs.0.replayOff":"other"}},{"id":"capturePairs#overhead","expect":2,"set":{"receipts.capturePairs.0.onP95Ms":16}},{"id":"capturePairs#wrong-device","expect":1,"set":{"receipts.capturePairs.0.device":"mobile"}},{"id":"capturePairs#tick-mismatch","expect":1,"set":{"receipts.capturePairs.0.ticksOff":100}},{"id":"capturePairs#neg-on-p95","expect":1,"set":{"receipts.capturePairs.0.onP95Ms":-10}},{"id":"capturePairs#neg-off-p95","expect":1,"set":{"receipts.capturePairs.0.offP95Ms":-10}}]},"spectator-comprehension:1":{"kind":"computed","why":"spectator view follows the approved information policy, stream delay and feed checks","conds":[["spectatorPolicy.policyViolations",">=",0,"u"],["spectatorLinks.openedIntendedView",">=",0,"u"],["spectatorLinks.openedIntendedView","<=","spectatorLinks.tested","u"],["spectatorLinks.failedToOpen",">=",0,"u"],["spectatorLinks.failedToOpen","<=","spectatorLinks.tested","u"],["spectatorPolicy.policyViolations","==",0,"zero"],["spectatorLinks.failedToOpen","==",0,"zero"],["spectatorLinks.openedIntendedView","==","spectatorLinks.tested","zero"],["spectatorLinks.respectsDelay","true",null,"zero"]],"neg":[{"metrics.spectatorPolicy.policyViolations":1},{"metrics.spectatorLinks.failedToOpen":1},{"metrics.spectatorLinks.openedIntendedView":3},{"metrics.spectatorLinks.respectsDelay":false}],"cases":[{"id":"spectatorPolicy#neg-violations","expect":"U","set":{"metrics.spectatorPolicy.policyViolations":-1}},{"id":"spectatorLinks#neg-opened","expect":"U","set":{"metrics.spectatorLinks.openedIntendedView":-1}},{"id":"spectatorLinks#opened-over-tested","expect":"U","set":{"metrics.spectatorLinks.openedIntendedView":9}},{"id":"spectatorLinks#neg-failed","expect":"U","set":{"metrics.spectatorLinks.failedToOpen":-1}},{"id":"spectatorLinks#failed-over-tested","expect":"U","set":{"metrics.spectatorLinks.failedToOpen":9}},{"id":"partnerFeeds#early","expect":0,"set":{"receipts.partnerFeeds.0.delayMs":100}},{"id":"partnerFeeds#disclosure","expect":0,"set":{"receipts.partnerFeeds.0.restrictedFields":1}},{"id":"partnerFeeds#wrong-feed","expect":1,"set":{"receipts.partnerFeeds.0.feed":"other"}},{"id":"partnerFeeds#not-opened","expect":0,"set":{"receipts.partnerFeeds.0.opened":false}}]},"spectator-comprehension:2":{"kind":"computed","why":"spectator view readable at stream resolutions","conds":[["spectatorRead.unreadable",">=",0,"u"],["spectatorRead.resolutionsChecked","covers","P.streamResolutions","d"],["spectatorRead.unreadable","==",0,"zero"]],"neg":[{"metrics.spectatorRead.resolutionsChecked":["1920x1080"]},{"metrics.spectatorRead.unreadable":2}],"cases":[{"id":"spectatorRead#neg-unreadable","expect":"U","set":{"metrics.spectatorRead.unreadable":-1}}],"areas":["spectator-camera"]},"creator-controls:1":{"kind":"computed","areas":["redaction","streamer-mode"],"why":"streamer mode hides names and sensitive info","conds":[["streamerMode.namesLeaked",">=",0,"u"],["streamerMode.sensitiveLeaked",">=",0,"u"],["streamerMode.namesLeaked","==",0,"zero"],["streamerMode.sensitiveLeaked","==",0,"zero"]],"neg":[{"metrics.streamerMode.namesLeaked":1},{"metrics.streamerMode.sensitiveLeaked":1}],"cases":[{"id":"streamerMode#neg-names","expect":"U","set":{"metrics.streamerMode.namesLeaked":-1}},{"id":"streamerMode#neg-sensitive","expect":"U","set":{"metrics.streamerMode.sensitiveLeaked":-1}}]},"creator-controls:2":{"kind":"computed","why":"share links carry the source tag and resolve","conds":[["links.resolved",">=",0,"u"],["links.resolved","<=","len(links.links)","u"],["taggedLinks(links.links,P.shareTag)","==","len(links.links)","d"],["links.resolved","==","len(links.links)","zero"]],"neg":[{"metrics.links.links":["https://example.game/","https://example.game/?from=share"]},{"metrics.links.links":["https://example.org/from=clip","https://example.org/?other=from=clip"]},{"metrics.links.resolved":1}],"cases":[{"id":"links#neg-resolved","expect":"U","set":{"metrics.links.resolved":-1}},{"id":"links#resolved-over-total","expect":"U","set":{"metrics.links.resolved":5}}],"areas":["share-links"]},"truthful-claims:1":{"kind":"computed","why":"every patch note line maps to a commit","conds":[["notes.mappedToCommits",">=",0,"u"],["notes.mappedToCommits","<=","notes.lines","u"],["notes.mappedToCommits","==","notes.lines","d"]],"neg":[{"metrics.notes.mappedToCommits":3}],"cases":[{"id":"notes#neg-mapped","expect":"U","set":{"metrics.notes.mappedToCommits":-1}},{"id":"notes#mapped-over-lines","expect":"U","set":{"metrics.notes.mappedToCommits":9}},{"id":"shippedClaims#not-in-range","expect":0,"set":{"receipts.shippedClaims.0.inRange":false}},{"id":"shippedClaims#disabled","expect":0,"set":{"receipts.shippedClaims.0.switchState":"disabled"}},{"id":"shippedClaims#wrong-switch-state","expect":1,"set":{"receipts.shippedClaims.0.switchState":"not-flagged"}},{"id":"shippedClaims#wrong-claim","expect":1,"set":{"receipts.shippedClaims.0.claim":"other-claim"}},{"id":"shippedClaims#wrong-commit","expect":1,"set":{"receipts.shippedClaims.0.commit":"other-commit"}}]},"truthful-claims:2":{"kind":"computed","why":"technical claims match code","conds":[["claims.matchingCode",">=",0,"u"],["claims.matchingCode","<=","claims.claims","u"],["claims.matchingCode","==","claims.claims","zero"]],"neg":[{"metrics.claims.matchingCode":3}],"cases":[{"id":"claims#neg-matching","expect":"U","set":{"metrics.claims.matchingCode":-1}},{"id":"claims#matching-over-claims","expect":"U","set":{"metrics.claims.matchingCode":9}}]},"player-safety:1":{"kind":"computed","why":"creator and viewer features cause zero unintended gameplay outcome effects outside owner-approved actions","conds":[["fairness.creatorFeatureOutcomeEffects",">=",0,"u"],["fairness.creatorFeatureOutcomeEffects","==",0,"zero"]],"neg":[{"metrics.fairness.creatorFeatureOutcomeEffects":1}],"cases":[{"id":"fairness#neg-effects","expect":"U","set":{"metrics.fairness.creatorFeatureOutcomeEffects":-1}}],"areas":["creator-safety"]},"player-safety:2":{"kind":"computed","areas":["creator-research","outreach-safety"],"why":"each creator shortlist decision has an opened source, fit reason, human review, brand-safety check, per-creator disclosure check and zero automated sends","conds":[["creatorLog.brandSafetyChecked",">=",0,"u"],["creatorLog.brandSafetyChecked","<=","len(creatorLog.choices)","u"],["minOf(creatorLog.choices, \"disclosureRequired\")",">=",0,"u"],["maxOf(creatorLog.choices, \"disclosureRequired\")","<=",1,"u"],["minOf(creatorLog.choices, \"disclosureMissing\")",">=",0,"u"],["maxOf(creatorLog.choices, \"disclosureMissing\")","<=",1,"u"],["countWhere(creatorLog.choices, \"disclosureMissing\")","<=","countWhere(creatorLog.choices, \"disclosureRequired\")","u"],["creatorLog.outreachAutoSent",">=",0,"u"],["creatorLogComplete(creatorLog.choices)","true",null,"zero"],["creatorLog.brandSafetyChecked","==","len(creatorLog.choices)","h"],["countWhere(creatorLog.choices, \"disclosureMissing\")","==",0,"d"],["creatorLog.outreachAutoSent","==",0,"zero"]],"neg":[{"metrics.creatorLog.choices.0.reviewed":false},{"metrics.creatorLog.brandSafetyChecked":1},{"metrics.creatorLog.choices.0.disclosureMissing":true},{"metrics.creatorLog.outreachAutoSent":1}],"cases":[{"id":"creatorLog#neg-brand-safety","expect":"U","set":{"metrics.creatorLog.brandSafetyChecked":-1}},{"id":"creatorLog#brand-safety-over-choices","expect":"U","set":{"metrics.creatorLog.brandSafetyChecked":5}},{"id":"creatorLog#malformed-reviewed","expect":"U","set":{"metrics.creatorLog.choices.0.reviewed":"yes"}},{"id":"creatorLog#missing-disclosure-required","expect":"U","set":{"metrics.creatorLog.choices.0.disclosureRequired":"__DELETE__"}},{"id":"creatorLog#neg-disclosure-required","expect":"U","set":{"metrics.creatorLog.choices.0.disclosureRequired":-1}},{"id":"creatorLog#over-disclosure-required","expect":"U","set":{"metrics.creatorLog.choices.0.disclosureRequired":2}},{"id":"creatorLog#missing-disclosure-flag","expect":"U","set":{"metrics.creatorLog.choices.0.disclosureMissing":"__DELETE__"}},{"id":"creatorLog#neg-disclosure-missing","expect":"U","set":{"metrics.creatorLog.choices.0.disclosureMissing":-1}},{"id":"creatorLog#over-disclosure-missing","expect":"U","set":{"metrics.creatorLog.choices.0.disclosureMissing":2}},{"id":"creatorLog#missing-exceeds-required","expect":"U","set":{"metrics.creatorLog.choices.0.disclosureRequired":false,"metrics.creatorLog.choices.0.disclosureMissing":true}},{"id":"creatorLog#neg-auto-sent","expect":"U","set":{"metrics.creatorLog.outreachAutoSent":-1}}]}},"checks":{}};
 cli(LENS, import.meta.url);
+```
+
+## engine/check-intake.mjs
+
+This template's own intake checks. `engine/build-pack.mjs` runs them before it builds, and refuses to build without this file.
+
+```js
+#!/usr/bin/env node
+// Intake checks for Streamer Scout, Patch Notes & Update Hype Director (gbf-20-streamer-hype-director).
+// Created by @meta_alchemist (https://x.com/meta_alchemist). Node 18+, no dependencies.
+// Runs automatically from engine/build-pack.mjs before sealing a pack. Enforces strict booleans on
+// creatorLog.choices flags (disclosureRequired, disclosureMissing, sourceOpened, reviewed) and valid
+// shippedClaims switchState ("enabled", "not-flagged", "disabled") and inRange boolean values.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const VALID_CASE_SWITCH_STATES = new Set(["enabled", "not-flagged"]);
+const VALID_RECEIPT_SWITCH_STATES = new Set(["enabled", "not-flagged", "disabled"]);
+
+function readOptionalJson(file) {
+  if (!fs.existsSync(file)) return null;
+  try { return JSON.parse(fs.readFileSync(file, "utf8")); }
+  catch (err) { return { __parseError: err.message }; }
+}
+
+export function checkIntake(dir) {
+  const issues = [];
+  const profile = readOptionalJson(path.join(dir, "profile.json"));
+  if (profile?.__parseError) {
+    return { status: "FAIL", issues: [`profile.json is not readable JSON: ${profile.__parseError}`] };
+  }
+
+  const creatorLog = readOptionalJson(path.join(dir, "creatorLog.json"));
+  if (creatorLog?.__parseError) {
+    issues.push(`creatorLog.json is not readable JSON: ${creatorLog.__parseError}`);
+  } else if (Array.isArray(creatorLog?.choices)) {
+    creatorLog.choices.forEach((choice, idx) => {
+      const label = choice?.sourceRef || `choices[${idx}]`;
+      for (const field of ["sourceOpened", "reviewed", "disclosureRequired", "disclosureMissing"]) {
+        if (typeof choice?.[field] !== "boolean") {
+          issues.push(`creatorLog.choices/${label}: ${field} must be true or false (got ${JSON.stringify(choice?.[field])}).`);
+        }
+      }
+      if (choice?.disclosureRequired === false && choice?.disclosureMissing === true) {
+        issues.push(`creatorLog.choices/${label}: disclosureMissing cannot be true when disclosureRequired is false.`);
+      }
+    });
+  }
+
+  if (Array.isArray(profile?.cases?.shippedClaims)) {
+    for (const c of profile.cases.shippedClaims) {
+      const label = c?.id || "(unnamed claim)";
+      if (!VALID_CASE_SWITCH_STATES.has(c?.switchState)) {
+        issues.push(`profile.cases.shippedClaims/${label}: switchState must be "enabled" or "not-flagged" (got ${JSON.stringify(c?.switchState)}).`);
+      }
+    }
+  }
+
+  const receipts = readOptionalJson(path.join(dir, "case-receipts.json"));
+  if (receipts?.__parseError) {
+    issues.push(`case-receipts.json is not readable JSON: ${receipts.__parseError}`);
+  } else if (Array.isArray(receipts?.shippedClaims)) {
+    for (const row of receipts.shippedClaims) {
+      const label = row?.id || "(unnamed receipt)";
+      if (typeof row?.inRange !== "boolean") {
+        issues.push(`receipts.shippedClaims/${label}: inRange must be true or false (from git merge-base --is-ancestor <commit> <liveSha>).`);
+      }
+      if (!VALID_RECEIPT_SWITCH_STATES.has(row?.switchState)) {
+        issues.push(`receipts.shippedClaims/${label}: switchState must be "enabled", "not-flagged", or "disabled" (got ${JSON.stringify(row?.switchState)}).`);
+      }
+    }
+  }
+
+  return { status: issues.length ? "FAIL" : "PASS", issues };
+}
+
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
+  const dir = process.argv[2];
+  if (!dir || dir.startsWith("-")) {
+    console.error("usage: node engine/check-intake.mjs <intake-dir>");
+    process.exit(2);
+  }
+  const res = checkIntake(dir);
+  console.log(JSON.stringify(res, null, 2));
+  if (res.status !== "PASS") process.exit(1);
+}
+```
+
+## fixtures/good-pack.json (synthetic)
+
+```json
+{
+ "packId": "example-20-pack",
+ "status": "VALID",
+ "gitSha": "example-git-sha",
+ "liveSha": "example-live-sha",
+ "synthetic": true,
+ "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
+ "profile": {
+  "maxCaptureOverheadMs": 1.5,
+  "minCaptureFrames": 60,
+  "streamResolutions": [
+   "1920x1080",
+   "1280x720"
+  ],
+  "shareTag": "from=",
+  "minStreamDelayMs": 120000,
+  "cases": {
+   "partnerFeeds": [
+    {
+     "id": "public",
+     "feed": "public"
+    },
+    {
+     "id": "partner",
+     "feed": "partner"
+    }
+   ],
+   "capturePairs": [
+    {
+     "id": "desktop",
+     "device": "desktop"
+    }
+   ],
+   "shippedClaims": [
+    {
+     "id": "replay",
+     "claim": "replay",
+     "commit": "sample-change-replay",
+     "switchState": "enabled"
+    },
+    {
+     "id": "overlay",
+     "claim": "overlay",
+     "commit": "sample-change-overlay",
+     "switchState": "enabled"
+    },
+    {
+     "id": "audio-mix",
+     "claim": "audio-mix",
+     "commit": "sample-change-audio",
+     "switchState": "not-flagged"
+    },
+    {
+     "id": "save-fix",
+     "claim": "save-fix",
+     "commit": "sample-change-save",
+     "switchState": "not-flagged"
+    }
+   ]
+  }
+ },
+ "artifacts": [
+  {
+   "id": "art-recording",
+   "kind": "capture",
+   "path": "captures/recording.json",
+   "sha256": null
+  },
+  {
+   "id": "art-captureCost",
+   "kind": "trace",
+   "path": "traces/captureCost.json",
+   "sha256": null
+  },
+  {
+   "id": "art-spectatorPolicy",
+   "kind": "capture",
+   "path": "captures/spectatorPolicy.json",
+   "sha256": null
+  },
+  {
+   "id": "art-spectatorRead",
+   "kind": "capture",
+   "path": "captures/spectatorRead.json",
+   "sha256": null
+  },
+  {
+   "id": "art-streamerMode",
+   "kind": "capture",
+   "path": "captures/streamerMode.json",
+   "sha256": null
+  },
+  {
+   "id": "art-links",
+   "kind": "trace",
+   "path": "traces/links.json",
+   "sha256": null
+  },
+  {
+   "id": "art-notes",
+   "kind": "static",
+   "path": "static/notes.json",
+   "sha256": null
+  },
+  {
+   "id": "art-creatorLog",
+   "kind": "static",
+   "path": "static/creatorLog.json",
+   "sha256": null
+  },
+  {
+   "id": "art-claims",
+   "kind": "static",
+   "path": "static/claims.json",
+   "sha256": null
+  },
+  {
+   "id": "art-fairness",
+   "kind": "trace",
+   "path": "traces/fairness.json",
+   "sha256": null
+  },
+  {
+   "id": "art-spectatorLinks",
+   "kind": "capture",
+   "path": "captures/spectatorLinks.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-partnerFeeds-public",
+   "kind": "capture",
+   "path": "receipts/partnerFeeds/public.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-partnerFeeds-partner",
+   "kind": "capture",
+   "path": "receipts/partnerFeeds/partner.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-capturePairs-desktop",
+   "kind": "trace",
+   "path": "receipts/capturePairs/desktop.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-shippedClaims-replay",
+   "kind": "static",
+   "path": "receipts/shippedClaims/replay.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-shippedClaims-overlay",
+   "kind": "static",
+   "path": "receipts/shippedClaims/overlay.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-shippedClaims-audio-mix",
+   "kind": "static",
+   "path": "receipts/shippedClaims/audio-mix.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-shippedClaims-save-fix",
+   "kind": "static",
+   "path": "receipts/shippedClaims/save-fix.json",
+   "sha256": null
+  },
+  {
+   "id": "claim-capture-replay",
+   "kind": "capture",
+   "path": "captures/claim-replay.json",
+   "sha256": null
+  },
+  {
+   "id": "claim-capture-overlay",
+   "kind": "capture",
+   "path": "captures/claim-overlay.json",
+   "sha256": null
+  },
+  {
+   "id": "claim-capture-audio-mix",
+   "kind": "capture",
+   "path": "captures/claim-audio-mix.json",
+   "sha256": null
+  },
+  {
+   "id": "claim-capture-save-fix",
+   "kind": "capture",
+   "path": "captures/claim-save-fix.json",
+   "sha256": null
+  }
+ ],
+ "metrics": {
+  "recording": {
+   "artifact": "art-recording",
+   "replayed": true,
+   "exported": true,
+   "soundOk": true,
+   "attributionOk": true,
+   "measuredCases": 1
+  },
+  "captureCost": {
+   "artifact": "art-captureCost",
+   "note": "Synthetic 60-frame paired replay slice for compact fixture readability. Real captures should set profile.minCaptureFrames to 30 to 60 seconds of the same replay (for example 1800 to 3600 frames at 60 Hz), capture off vs on.",
+   "frameMsOff": [
+    7.6,
+    7.6,
+    7.6,
+    7.6,
+    7.7,
+    7.7,
+    7.7,
+    7.7,
+    7.8,
+    7.8,
+    7.8,
+    7.8,
+    7.9,
+    7.9,
+    7.9,
+    7.9,
+    8,
+    8,
+    8,
+    8,
+    8.1,
+    8.1,
+    8.1,
+    8.1,
+    8.2,
+    8.2,
+    8.2,
+    8.2,
+    8.3,
+    8.3,
+    8.3,
+    8.3,
+    8.4,
+    8.4,
+    8.4,
+    8.4,
+    8.5,
+    8.5,
+    8.5,
+    8.5,
+    8.6,
+    8.6,
+    8.6,
+    8.6,
+    8.7,
+    8.7,
+    8.7,
+    8.7,
+    8.8,
+    8.8,
+    8.8,
+    8.8,
+    8.9,
+    8.9,
+    8.9,
+    8.9,
+    9,
+    9.1,
+    9.2,
+    9.3
+   ],
+   "frameMsOn": [
+    8.5,
+    8.5,
+    8.5,
+    8.5,
+    8.6,
+    8.6,
+    8.6,
+    8.6,
+    8.7,
+    8.7,
+    8.7,
+    8.7,
+    8.8,
+    8.8,
+    8.8,
+    8.8,
+    8.9,
+    8.9,
+    8.9,
+    8.9,
+    9,
+    9,
+    9,
+    9,
+    9.1,
+    9.1,
+    9.1,
+    9.1,
+    9.2,
+    9.2,
+    9.2,
+    9.2,
+    9.3,
+    9.3,
+    9.3,
+    9.3,
+    9.4,
+    9.4,
+    9.4,
+    9.4,
+    9.5,
+    9.5,
+    9.5,
+    9.5,
+    9.6,
+    9.6,
+    9.6,
+    9.6,
+    9.7,
+    9.7,
+    9.7,
+    9.7,
+    9.8,
+    9.8,
+    9.8,
+    9.8,
+    9.9,
+    10,
+    10.1,
+    10.2
+   ]
+  },
+  "spectatorPolicy": {
+   "artifact": "art-spectatorPolicy",
+   "policyViolations": 0,
+   "measuredCases": 1
+  },
+  "spectatorRead": {
+   "artifact": "art-spectatorRead",
+   "resolutionsChecked": [
+    "1920x1080",
+    "1280x720"
+   ],
+   "unreadable": 0
+  },
+  "streamerMode": {
+   "artifact": "art-streamerMode",
+   "namesLeaked": 0,
+   "sensitiveLeaked": 0,
+   "measuredCases": 1
+  },
+  "links": {
+   "artifact": "art-links",
+   "links": [
+    "https://example.game/?from=clip",
+    "https://example.game/?from=share"
+   ],
+   "resolved": 2
+  },
+  "notes": {
+   "artifact": "art-notes",
+   "lines": 4,
+   "mappedToCommits": 4
+  },
+  "claims": {
+   "artifact": "art-claims",
+   "claims": 4,
+   "matchingCode": 4
+  },
+  "fairness": {
+   "artifact": "art-fairness",
+   "creatorFeatureOutcomeEffects": 0,
+   "measuredCases": 1
+  },
+  "spectatorLinks": {
+   "artifact": "art-spectatorLinks",
+   "tested": 5,
+   "openedIntendedView": 5,
+   "failedToOpen": 0,
+   "respectsDelay": true
+  },
+  "creatorLog": {
+   "artifact": "art-creatorLog",
+   "choices": [
+    {
+     "observedOn": "synthetic-observation-1",
+     "sourceRef": "local-source-note-1",
+     "reason": "recent genre coverage matching core loop (free key offer)",
+     "sourceOpened": true,
+     "reviewed": true,
+     "disclosureRequired": true,
+     "disclosureMissing": false
+    },
+    {
+     "observedOn": "synthetic-observation-2",
+     "sourceRef": "local-source-note-2",
+     "reason": "long-form strategy campaign audience (press kit only, no key or payment)",
+     "sourceOpened": true,
+     "reviewed": true,
+     "disclosureRequired": false,
+     "disclosureMissing": false
+    }
+   ],
+   "brandSafetyChecked": 2,
+   "outreachAutoSent": 0
+  }
+ },
+ "receipts": {
+  "partnerFeeds": [
+   {
+    "id": "public",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-partnerFeeds-public",
+    "feed": "public",
+    "delayMs": 150000,
+    "restrictedFields": 0,
+    "opened": true
+   },
+   {
+    "id": "partner",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-partnerFeeds-partner",
+    "feed": "partner",
+    "delayMs": 180000,
+    "restrictedFields": 0,
+    "opened": true
+   }
+  ],
+  "capturePairs": [
+   {
+    "id": "desktop",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-capturePairs-desktop",
+    "device": "desktop",
+    "replayOn": "route",
+    "replayOff": "route",
+    "ticksOn": 120,
+    "ticksOff": 120,
+    "onP95Ms": 9.9,
+    "offP95Ms": 9,
+    "offArtifact": "art-captureCost"
+   }
+  ],
+  "shippedClaims": [
+   {
+    "id": "replay",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-shippedClaims-replay",
+    "claim": "replay",
+    "commit": "sample-change-replay",
+    "inRange": true,
+    "switchState": "enabled",
+    "buildReceipt": "claim-capture-replay"
+   },
+   {
+    "id": "overlay",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-shippedClaims-overlay",
+    "claim": "overlay",
+    "commit": "sample-change-overlay",
+    "inRange": true,
+    "switchState": "enabled",
+    "buildReceipt": "claim-capture-overlay"
+   },
+   {
+    "id": "audio-mix",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-shippedClaims-audio-mix",
+    "claim": "audio-mix",
+    "commit": "sample-change-audio",
+    "inRange": true,
+    "switchState": "not-flagged",
+    "buildReceipt": "claim-capture-audio-mix"
+   },
+   {
+    "id": "save-fix",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-shippedClaims-save-fix",
+    "claim": "save-fix",
+    "commit": "sample-change-save",
+    "inRange": true,
+    "switchState": "not-flagged",
+    "buildReceipt": "claim-capture-save-fix"
+   }
+  ]
+ }
+}
 ```
 
 ## engine/team-memory.mjs
@@ -906,7 +812,9 @@ export function append(root, record, { writes }) {
 }
 
 // ---------- CLI ----------
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Compare real paths, so the helper runs from a folder reached through a symlink (macOS /tmp, a linked checkout).
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
   const [cmd, ...rest] = process.argv.slice(2);
   const flag = (k) => (rest.includes(k) ? rest[rest.indexOf(k) + 1] : undefined);
   try {
@@ -938,298 +846,84 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 }
 ```
 
-## fixtures/good-pack.json (synthetic)
+## engine/write-pack.mjs
 
-```json
-{
- "packId": "example-20-pack",
- "status": "VALID",
- "gitSha": "example-git-sha",
- "liveSha": "example-live-sha",
- "synthetic": true,
- "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
- "profile": {
-  "maxCaptureOverheadMs": 1.5,
-  "streamResolutions": [
-   "1920x1080",
-   "1280x720"
-  ],
-  "shareTag": "from=",
-  "minStreamDelayMs": 800,
-  "cases": {
-   "partnerFeeds": [
-    {
-     "id": "public",
-     "feed": "public"
+```js
+// Write a local evidence pack with artifact files and a game-evidence-v1 producer receipt.
+// Created by @meta_alchemist (https://x.com/meta_alchemist). Node 18+, no dependencies.
+// The receipt shape matches shared/lens-kit/lens-kit.mjs verifyLive().
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+
+export function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((k) => [k, canonical(value[k])]));
+  return value;
+}
+
+export function digest(value) {
+  return crypto.createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
+}
+
+export function hashFile(file) {
+  const hash = crypto.createHash("sha256");
+  const fd = fs.openSync(file, "r");
+  const buffer = Buffer.alloc(65536);
+  try {
+    let length;
+    while ((length = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, length));
+    return hash.digest("hex");
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function writeArtifactFile(directory, artifact) {
+  const rel = artifact.path || `artifacts/${artifact.id}.json`;
+  if (path.isAbsolute(rel) || rel.split(/[\\/]/).includes("..")) throw new Error("artifact path must be relative and stay inside the pack folder");
+  const dest = path.join(directory, rel);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  if (artifact.body !== undefined) {
+    const body = artifact.body;
+    fs.writeFileSync(dest, Buffer.isBuffer(body) ? body : typeof body === "string" ? body : JSON.stringify(body, null, 2) + "\n");
+  } else if (!fs.existsSync(dest)) {
+    throw new Error(`missing artifact body and file for ${artifact.id}`);
+  }
+  const { body, ...rest } = artifact;
+  return { ...rest, path: rel, sha256: hashFile(dest) };
+}
+
+// meta: { producer, profileId, device, hook, gameplayArtifact }
+export function writeEvidencePack(directory, pack, meta) {
+  if (!meta?.producer || !meta.profileId || !meta.device || !meta.hook || !meta.gameplayArtifact) {
+    throw new Error("producer receipt needs producer, profileId, device, hook and gameplayArtifact");
+  }
+  fs.mkdirSync(directory, { recursive: true });
+  const artifacts = (pack.artifacts || []).map((a) => writeArtifactFile(directory, a));
+  if (!artifacts.some((a) => a.id === meta.gameplayArtifact && ["capture", "trace"].includes(a.kind))) {
+    throw new Error("gameplayArtifact must be a capture or trace in the artifact list");
+  }
+  const profile = pack.profile || {};
+  const out = {
+    ...pack,
+    artifacts,
+    producerReceipt: {
+      schema: "game-evidence-v1",
+      producer: meta.producer,
+      profileId: meta.profileId,
+      packId: pack.packId,
+      gitSha: pack.gitSha,
+      liveSha: pack.liveSha,
+      device: meta.device,
+      hook: meta.hook,
+      gameplayArtifact: meta.gameplayArtifact,
+      profileSha256: digest(profile),
+      artifactsSha256: digest(artifacts),
+      observationsSha256: digest([pack.metrics ?? {}, pack.receipts ?? {}, pack.judgements ?? {}, pack.populations ?? {}, pack.openP0 ?? 0]),
     },
-    {
-     "id": "partner",
-     "feed": "partner"
-    }
-   ],
-   "capturePairs": [
-    {
-     "id": "desktop",
-     "device": "desktop"
-    }
-   ],
-   "shippedClaims": [
-    {
-     "id": "replay",
-     "claim": "replay",
-     "commit": "sample-change-replay"
-    },
-    {
-     "id": "overlay",
-     "claim": "overlay",
-     "commit": "sample-change-overlay"
-    }
-   ]
-  }
- },
- "artifacts": [
-  {
-   "id": "art-recording",
-   "kind": "capture",
-   "path": "captures/recording.json",
-   "sha256": null
-  },
-  {
-   "id": "art-captureCost",
-   "kind": "trace",
-   "path": "traces/captureCost.json",
-   "sha256": null
-  },
-  {
-   "id": "art-spectate",
-   "kind": "capture",
-   "path": "captures/spectatorPolicy.json",
-   "sha256": null
-  },
-  {
-   "id": "art-spectatorRead",
-   "kind": "capture",
-   "path": "captures/spectatorRead.json",
-   "sha256": null
-  },
-  {
-   "id": "art-streamerMode",
-   "kind": "capture",
-   "path": "captures/streamerMode.json",
-   "sha256": null
-  },
-  {
-   "id": "art-links",
-   "kind": "trace",
-   "path": "traces/links.json",
-   "sha256": null
-  },
-  {
-   "id": "art-notes",
-   "kind": "static",
-   "path": "static/notes.json",
-   "sha256": null
-  },
-  {
-   "id": "art-claims",
-   "kind": "static",
-   "path": "static/claims.json",
-   "sha256": null
-  },
-  {
-   "id": "art-fairness",
-   "kind": "trace",
-   "path": "traces/fairness.json",
-   "sha256": null
-  },
-  {
-   "id": "art-receipts",
-   "kind": "static",
-   "path": "static/receipts.json",
-   "sha256": null
-  },
-  {
-   "id": "art-spectatorLinks",
-   "kind": "capture",
-   "path": "captures/spectatorLinks.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-partnerFeeds-public",
-   "kind": "capture",
-   "path": "receipts/partnerFeeds/public.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-partnerFeeds-partner",
-   "kind": "capture",
-   "path": "receipts/partnerFeeds/partner.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-capturePairs-desktop",
-   "kind": "trace",
-   "path": "receipts/capturePairs/desktop.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-shippedClaims-replay",
-   "kind": "static",
-   "path": "receipts/shippedClaims/replay.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-shippedClaims-overlay",
-   "kind": "static",
-   "path": "receipts/shippedClaims/overlay.json",
-   "sha256": null
-  }
- ],
- "metrics": {
-  "recording": {
-   "artifact": "art-recording",
-   "replayed": true,
-   "exported": true,
-   "soundOk": true,
-   "attributionOk": true,
-   "measuredCases": 1
-  },
-  "captureCost": {
-   "artifact": "art-captureCost",
-   "frameMsOff": [
-    7.8,
-    8.4,
-    9
-   ],
-   "frameMsOn": [
-    8.5,
-    9.1,
-    9.9
-   ]
-  },
-  "spectatorPolicy": {
-   "artifact": "art-spectate",
-   "policyViolations": 0,
-   "measuredCases": 1
-  },
-  "spectatorRead": {
-   "artifact": "art-spectatorRead",
-   "resolutionsChecked": [
-    "1920x1080",
-    "1280x720"
-   ],
-   "unreadable": 0
-  },
-  "streamerMode": {
-   "artifact": "art-streamerMode",
-   "namesLeaked": 0,
-   "sensitiveLeaked": 0,
-   "measuredCases": 1
-  },
-  "links": {
-   "artifact": "art-links",
-   "links": [
-    "https://example.game/?from=clip",
-    "https://example.game/?from=share"
-   ],
-   "resolved": 2
-  },
-  "notes": {
-   "artifact": "art-notes",
-   "lines": 2,
-   "mappedToCommits": 2
-  },
-  "claims": {
-   "artifact": "art-claims",
-   "claims": 4,
-   "matchingCode": 4
-  },
-  "fairness": {
-   "artifact": "art-fairness",
-   "creatorFeatureOutcomeEffects": 0,
-   "measuredCases": 1
-  },
-  "receipts": {
-   "artifact": "art-receipts",
-   "unconditionalPassAccepted": false,
-   "measuredValuesPresent": true,
-   "measuredCases": 1
-  },
-  "spectatorLinks": {
-   "artifact": "art-spectatorLinks",
-   "tested": 5,
-   "openedIntendedView": 5,
-   "respectsDelay": true
-  },
-  "creatorLog": {
-   "artifact": "art-notes",
-   "choices": [
-    {
-     "observedOn": "15 Jan 2026",
-     "sourceRef": "local-source-note",
-     "reason": "recent genre coverage",
-     "sourceOpened": true,
-     "reviewed": true
-    }
-   ]
-  }
- },
- "receipts": {
-  "partnerFeeds": [
-   {
-    "id": "public",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-partnerFeeds-public",
-    "feed": "public",
-    "delayMs": 900,
-    "restrictedFields": 0,
-    "opened": true
-   },
-   {
-    "id": "partner",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-partnerFeeds-partner",
-    "feed": "partner",
-    "delayMs": 900,
-    "restrictedFields": 0,
-    "opened": true
-   }
-  ],
-  "capturePairs": [
-   {
-    "id": "desktop",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-capturePairs-desktop",
-    "device": "desktop",
-    "replayOn": "route",
-    "replayOff": "route",
-    "ticksOn": 120,
-    "ticksOff": 120,
-    "onP95Ms": 12,
-    "offP95Ms": 11,
-    "offArtifact": "art-captureCost"
-   }
-  ],
-  "shippedClaims": [
-   {
-    "id": "replay",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-shippedClaims-replay",
-    "claim": "replay",
-    "commit": "sample-change-replay",
-    "switchEnabled": true,
-    "buildReceipt": "art-recording"
-   },
-   {
-    "id": "overlay",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-shippedClaims-overlay",
-    "claim": "overlay",
-    "commit": "sample-change-overlay",
-    "switchEnabled": true,
-    "buildReceipt": "art-recording"
-   }
-  ]
- }
+  };
+  fs.writeFileSync(path.join(directory, "pack.json"), JSON.stringify(out, null, 2) + "\n");
+  return out;
 }
 ```

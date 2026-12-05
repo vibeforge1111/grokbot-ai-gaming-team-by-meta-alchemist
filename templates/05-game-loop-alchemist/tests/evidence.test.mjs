@@ -68,6 +68,9 @@ test("fixture selectors execute known names and reject unknown or malformed name
   const known = run("tests/lens-negative-fixtures.mjs", ["--case", fixture]);
   assert.equal(known.status, 0, known.stderr);
   assert.equal(JSON.parse(known.stdout).cases, 1);
+  const level3 = run("tests/lens-negative-fixtures.mjs", ["--case", "opening:1#level3"]);
+  assert.equal(level3.status, 0, level3.stdout + level3.stderr);
+  assert.equal(JSON.parse(level3.stdout).level, 3);
   for (const args of [["--case", "unknown"], ["--line", "unknown"], ["--line"], ["--case", ""], ["unknown"]]) {
     assert.ok(run("tests/lens-negative-fixtures.mjs", args).status > 0);
   }
@@ -135,4 +138,86 @@ test("a line with fewer observed cases than profile.bands.minCases reads U", () 
   const bad = grade(LENS, {...pack, profile: {...pack.profile, bands: {...pack.profile.bands, minCases: 0}}});
   assert.equal(bad.verdict, "INVALID");
   assert.match(bad.reason, /minCases/);
+  const unset = fresh();
+  delete unset.profile.bands.minCases;
+  const unsetResult = grade(LENS, unset);
+  assert.equal(unsetResult.coverage, 0);
+  assert.ok(unsetResult.lines.every(line => line.level === "U" && /minCases/.test(line.reason)));
+});
+
+test("approved pacing profiles mark not-applicable lines N/A and allow PASS", () => {
+  const noSetback = fresh();
+  noSetback.profile.rubricProfile = ["no-setback"];
+  delete noSetback.metrics.recovery;
+  delete noSetback.profile.recoveryBudgetS;
+  const r1 = grade(LENS, noSetback);
+  assert.equal(r1.verdict, "PASS");
+  assert.equal(r1.grade, 100);
+  assert.equal(r1.lines.find(l => l.id === "pacing:2").level, "NA");
+
+  const chart = fresh();
+  chart.profile.rubricProfile = ["chart-driven-pacing"];
+  delete chart.metrics.beat;
+  delete chart.profile.beatBudgetS;
+  const r2 = grade(LENS, chart);
+  assert.equal(r2.verdict, "PASS");
+  assert.equal(r2.grade, 100);
+  assert.equal(r2.lines.find(l => l.id === "pacing:1").level, "NA");
+});
+
+test("one forced continuation fails agency:2 at level 0, drafts a ticket and blocks release", () => {
+  const pack = fresh();
+  pack.metrics.exit.samples = [
+    { caseId: "exit-1", honored: true },
+    { caseId: "exit-2", honored: true },
+    { caseId: "exit-3", honored: true },
+    { caseId: "exit-4", honored: true },
+    { caseId: "exit-5", honored: false }
+  ];
+  const result = grade(LENS, pack);
+  assert.equal(result.verdict, "BLOCKED");
+  assert.equal(result.grade, 0);
+  assert.equal(result.lines.find(l => l.id === "agency:2").level, 0);
+  assert.ok(result.tickets.some(t => t.lineId === "agency:2"));
+  assert.ok(result.blocking.some(b => b.id === "forced-continuation"));
+});
+
+test("one forced continuation blocks release and drafts a ticket even below minCases", () => {
+  const pack = fresh();
+  pack.metrics.exit.samples = [
+    { caseId: "exit-1", honored: false }
+  ];
+  const result = grade(LENS, pack);
+  assert.equal(result.verdict, "BLOCKED");
+  assert.equal(result.grade, 0);
+  assert.ok(result.tickets.some(t => t.lineId === "agency:2"));
+  assert.ok(result.blocking.some(b => b.id === "forced-continuation"));
+});
+
+test("profile.replayBands scores replay lines independently of profile.bands", () => {
+  const pack = fresh();
+  pack.profile.replayBands = { floor: 0.2, pass: 0.4, target: 0.6 };
+  pack.metrics.reason.samples = [
+    { caseId: "r-1", intrinsic: true },
+    { caseId: "r-2", intrinsic: true },
+    { caseId: "r-3", intrinsic: false },
+    { caseId: "r-4", intrinsic: false },
+    { caseId: "r-5", intrinsic: false }
+  ];
+  const result = grade(LENS, pack);
+  assert.equal(result.lines.find(l => l.id === "replay:1").level, 3);
+  assert.equal(result.verdict, "PASS");
+});
+
+test("one failed scripted transition drops consequence:1 to level 0", () => {
+  const pack = fresh();
+  pack.metrics.state.samples = [
+    { caseId: "s-1", expected: "connected", actual: "connected" },
+    { caseId: "s-2", expected: "connected", actual: "connected" },
+    { caseId: "s-3", expected: "connected", actual: "connected" },
+    { caseId: "s-4", expected: "connected", actual: "unchanged" }
+  ];
+  const result = grade(LENS, pack);
+  assert.equal(result.lines.find(l => l.id === "consequence:1").level, 0);
+  assert.equal(result.verdict, "CONDITIONAL");
 });

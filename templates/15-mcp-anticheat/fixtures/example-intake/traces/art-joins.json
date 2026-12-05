@@ -1,0 +1,74 @@
+{
+  "note": "Synthetic example trace file. Not a measurement of any game.",
+  "synthetic": true,
+  "artifactId": "art-joins",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "measuredCases": 10,
+  "duplicateJoinsAttempted": 5,
+  "duplicateJoinAccepted": 0,
+  "reconnectsTested": 5,
+  "reconnectStateLeaks": 0,
+  "samples": [
+    {
+      "caseId": "dup-join-01",
+      "kind": "duplicate-join",
+      "secondSessionDecision": "rejected-active-session"
+    },
+    {
+      "caseId": "dup-join-02",
+      "kind": "duplicate-join",
+      "secondSessionDecision": "rejected-active-session"
+    },
+    {
+      "caseId": "dup-join-03",
+      "kind": "duplicate-join",
+      "secondSessionDecision": "rejected-active-session"
+    },
+    {
+      "caseId": "dup-join-04",
+      "kind": "duplicate-join",
+      "secondSessionDecision": "rejected-active-session"
+    },
+    {
+      "caseId": "dup-join-05",
+      "kind": "duplicate-join",
+      "secondSessionDecision": "rejected-active-session"
+    },
+    {
+      "caseId": "reconnect-01",
+      "kind": "reconnect",
+      "inventoryBefore": 5,
+      "inventoryAfter": 5,
+      "stateLeaked": false
+    },
+    {
+      "caseId": "reconnect-02",
+      "kind": "reconnect",
+      "inventoryBefore": 3,
+      "inventoryAfter": 3,
+      "stateLeaked": false
+    },
+    {
+      "caseId": "reconnect-03",
+      "kind": "reconnect",
+      "inventoryBefore": 8,
+      "inventoryAfter": 8,
+      "stateLeaked": false
+    },
+    {
+      "caseId": "reconnect-04",
+      "kind": "reconnect",
+      "inventoryBefore": 2,
+      "inventoryAfter": 2,
+      "stateLeaked": false
+    },
+    {
+      "caseId": "reconnect-05",
+      "kind": "reconnect",
+      "inventoryBefore": 6,
+      "inventoryAfter": 6,
+      "stateLeaked": false
+    }
+  ]
+}

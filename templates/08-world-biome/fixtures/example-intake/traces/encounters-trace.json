@@ -1,0 +1,20 @@
+{
+  "synthetic": true,
+  "note": "Synthetic example trace behind encounters.json. Not a measurement of any game.",
+  "group": "encounters",
+  "build": { "gitSha": "example-git-sha", "liveSha": "example-live-sha" },
+  "unit": "encounters-per-minute-of-travel",
+  "regions": [
+    { "region": "forest", "travelMinutes": 10, "encounters": 9, "density": 0.9, "unfairSpawns": 0 },
+    { "region": "coast", "travelMinutes": 10, "encounters": 12, "density": 1.2, "unfairSpawns": 0 },
+    { "region": "highlands", "travelMinutes": 10, "encounters": 14, "density": 1.4, "unfairSpawns": 0 }
+  ],
+  "sampledSpawns": [
+    { "seed": "known-01", "region": "forest", "encounterId": "enc-f-01", "clearanceM": 14.2, "unfair": false },
+    { "seed": "known-01", "region": "coast", "encounterId": "enc-c-01", "clearanceM": 18.5, "unfair": false },
+    { "seed": "known-01", "region": "highlands", "encounterId": "enc-h-01", "clearanceM": 12.8, "unfair": false },
+    { "seed": "known-02", "region": "forest", "encounterId": "enc-f-02", "clearanceM": 15.1, "unfair": false },
+    { "seed": "known-02", "region": "coast", "encounterId": "enc-c-02", "clearanceM": 16.4, "unfair": false },
+    { "seed": "heldout-01", "region": "highlands", "encounterId": "enc-h-02", "clearanceM": 13.7, "unfair": false }
+  ]
+}

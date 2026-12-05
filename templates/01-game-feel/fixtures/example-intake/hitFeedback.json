@@ -1,0 +1,14 @@
+{
+  "artifact": "feel-capture",
+  "visualByDevice": [
+    true
+  ],
+  "secondCueByDevice": [
+    true
+  ],
+  "cueLatencyMs": [
+    16,
+    17,
+    25
+  ]
+}

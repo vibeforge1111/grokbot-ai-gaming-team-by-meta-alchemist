@@ -1,0 +1,15 @@
+{
+  "id": "art-voices",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic active-voice count trace on handheld target. Not from a real game.",
+  "device": "handheld",
+  "voiceCap": 32,
+  "samples": [
+    { "timeMs": 5000, "scene": "hub", "peakVoices": 18 },
+    { "timeMs": 15000, "scene": "patrol", "peakVoices": 24 },
+    { "timeMs": 25000, "scene": "skirmish", "peakVoices": 27 },
+    { "timeMs": 35000, "scene": "market", "peakVoices": 22 },
+    { "timeMs": 45000, "scene": "courtyard", "peakVoices": 20 }
+  ]
+}

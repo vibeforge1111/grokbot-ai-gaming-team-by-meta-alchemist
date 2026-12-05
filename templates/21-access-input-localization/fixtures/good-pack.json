@@ -26,13 +26,13 @@
    "cueMatches": [
     {
      "id": "arrival",
-     "event": "arrival",
-     "caption": "arrival"
+     "event": "gate-open",
+     "caption": "[Guide] The gate is open."
     },
     {
      "id": "prompt",
-     "event": "prompt",
-     "caption": "prompt"
+     "event": "low-health-chime",
+     "caption": "[Warning chime] Health is low."
     }
    ],
    "motionPairs": [
@@ -64,84 +64,166 @@
     {
      "id": "source-wide",
      "locale": "source",
-     "viewport": "wide"
+     "viewport": "wide",
+     "minExpansion": 0
     },
     {
      "id": "source-compact",
      "locale": "source",
-     "viewport": "compact"
+     "viewport": "compact",
+     "minExpansion": 0
     },
     {
      "id": "pseudo-wide",
      "locale": "pseudo",
-     "viewport": "wide"
+     "viewport": "wide",
+     "minExpansion": 0.35
     },
     {
      "id": "pseudo-compact",
      "locale": "pseudo",
-     "viewport": "compact"
+     "viewport": "compact",
+     "minExpansion": 0.35
+    },
+    {
+     "id": "de-wide",
+     "locale": "de",
+     "viewport": "wide",
+     "minExpansion": 0
+    },
+    {
+     "id": "de-compact",
+     "locale": "de",
+     "viewport": "compact",
+     "minExpansion": 0
     }
    ],
    "navigationRecovery": [
     {
-     "id": "pad-lobby",
+     "id": "pad-title-screen",
      "device": "gamepad",
-     "task": "title-screen"
+     "task": "title-screen",
+     "expectRemapped": "pass",
+     "expectRecovered": "pass"
     },
     {
-     "id": "pad-match",
+     "id": "pad-core-play",
      "device": "gamepad",
-     "task": "core-play"
+     "task": "core-play",
+     "expectRemapped": "pass",
+     "expectRecovered": "pass"
     },
     {
      "id": "pad-results",
      "device": "gamepad",
-     "task": "results"
+     "task": "results",
+     "expectRemapped": "pass",
+     "expectRecovered": "pass"
     },
     {
-     "id": "pad-rematch",
+     "id": "pad-play-again",
      "device": "gamepad",
-     "task": "play-again"
+     "task": "play-again",
+     "expectRemapped": "pass",
+     "expectRecovered": "pass"
     },
     {
-     "id": "touch-lobby",
+     "id": "touch-title-screen",
      "device": "touch",
-     "task": "title-screen"
+     "task": "title-screen",
+     "expectRemapped": "na",
+     "expectRecovered": "na"
     },
     {
-     "id": "touch-match",
+     "id": "touch-core-play",
      "device": "touch",
-     "task": "core-play"
+     "task": "core-play",
+     "expectRemapped": "na",
+     "expectRecovered": "na"
     },
     {
      "id": "touch-results",
      "device": "touch",
-     "task": "results"
+     "task": "results",
+     "expectRemapped": "na",
+     "expectRecovered": "na"
     },
     {
-     "id": "touch-rematch",
+     "id": "touch-play-again",
      "device": "touch",
-     "task": "play-again"
+     "task": "play-again",
+     "expectRemapped": "na",
+     "expectRecovered": "na"
     },
     {
-     "id": "mouse-lobby",
+     "id": "mouse-title-screen",
      "device": "keyboard-mouse",
-     "task": "title-screen"
+     "task": "title-screen",
+     "expectRemapped": "pass",
+     "expectRecovered": "pass"
     },
     {
-     "id": "mouse-match",
+     "id": "mouse-core-play",
      "device": "keyboard-mouse",
-     "task": "core-play"
+     "task": "core-play",
+     "expectRemapped": "pass",
+     "expectRecovered": "pass"
     },
     {
      "id": "mouse-results",
      "device": "keyboard-mouse",
-     "task": "results"
+     "task": "results",
+     "expectRemapped": "pass",
+     "expectRecovered": "pass"
     },
     {
-     "id": "mouse-rematch",
+     "id": "mouse-play-again",
      "device": "keyboard-mouse",
-     "task": "play-again"
+     "task": "play-again",
+     "expectRemapped": "pass",
+     "expectRecovered": "pass"
+    }
+   ],
+   "menuChecks": [
+    {
+     "id": "pad-pause",
+     "menu": "pause",
+     "device": "gamepad"
+    },
+    {
+     "id": "touch-pause",
+     "menu": "pause",
+     "device": "touch"
+    },
+    {
+     "id": "mouse-pause",
+     "menu": "pause",
+     "device": "keyboard-mouse"
+    },
+    {
+     "id": "pad-settings",
+     "menu": "settings",
+     "device": "gamepad"
+    },
+    {
+     "id": "touch-settings",
+     "menu": "settings",
+     "device": "touch"
+    },
+    {
+     "id": "mouse-settings",
+     "menu": "settings",
+     "device": "keyboard-mouse"
+    }
+   ],
+   "errorChecks": [
+    {
+     "id": "save-failed",
+     "errorId": "save-failed"
+    },
+    {
+     "id": "connection-lost",
+     "errorId": "connection-lost"
     }
    ]
   },
@@ -150,11 +232,19 @@
   ],
   "reviewLocales": [
    "source",
-   "pseudo"
+   "pseudo",
+   "de"
   ],
   "localeViewports": [
    "wide",
    "compact"
+  ],
+  "minContrastLarge": 3,
+  "minCaptionPx": 14,
+  "maxRedFlashesPerSecond": 3,
+  "menus": [
+   "pause",
+   "settings"
   ]
  },
  "artifacts": [
@@ -279,15 +369,15 @@
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-pad-lobby",
+   "id": "sample-navigationRecovery-pad-title-screen",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/pad-lobby.json",
+   "path": "receipts/navigationRecovery/pad-title-screen.json",
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-pad-match",
+   "id": "sample-navigationRecovery-pad-core-play",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/pad-match.json",
+   "path": "receipts/navigationRecovery/pad-core-play.json",
    "sha256": null
   },
   {
@@ -297,21 +387,21 @@
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-pad-rematch",
+   "id": "sample-navigationRecovery-pad-play-again",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/pad-rematch.json",
+   "path": "receipts/navigationRecovery/pad-play-again.json",
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-touch-lobby",
+   "id": "sample-navigationRecovery-touch-title-screen",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/touch-lobby.json",
+   "path": "receipts/navigationRecovery/touch-title-screen.json",
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-touch-match",
+   "id": "sample-navigationRecovery-touch-core-play",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/touch-match.json",
+   "path": "receipts/navigationRecovery/touch-core-play.json",
    "sha256": null
   },
   {
@@ -321,21 +411,21 @@
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-touch-rematch",
+   "id": "sample-navigationRecovery-touch-play-again",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/touch-rematch.json",
+   "path": "receipts/navigationRecovery/touch-play-again.json",
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-mouse-lobby",
+   "id": "sample-navigationRecovery-mouse-title-screen",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/mouse-lobby.json",
+   "path": "receipts/navigationRecovery/mouse-title-screen.json",
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-mouse-match",
+   "id": "sample-navigationRecovery-mouse-core-play",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/mouse-match.json",
+   "path": "receipts/navigationRecovery/mouse-core-play.json",
    "sha256": null
   },
   {
@@ -345,15 +435,86 @@
    "sha256": null
   },
   {
-   "id": "sample-navigationRecovery-mouse-rematch",
+   "id": "sample-navigationRecovery-mouse-play-again",
    "kind": "capture",
-   "path": "receipts/navigationRecovery/mouse-rematch.json",
+   "path": "receipts/navigationRecovery/mouse-play-again.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-localeCaptures-de-wide",
+   "kind": "capture",
+   "path": "receipts/localeCaptures/de-wide.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-localeCaptures-de-compact",
+   "kind": "capture",
+   "path": "receipts/localeCaptures/de-compact.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-pad-pause",
+   "kind": "capture",
+   "path": "receipts/menuChecks/pad-pause.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-touch-pause",
+   "kind": "capture",
+   "path": "receipts/menuChecks/touch-pause.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-mouse-pause",
+   "kind": "capture",
+   "path": "receipts/menuChecks/mouse-pause.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-pad-settings",
+   "kind": "capture",
+   "path": "receipts/menuChecks/pad-settings.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-touch-settings",
+   "kind": "capture",
+   "path": "receipts/menuChecks/touch-settings.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-menuChecks-mouse-settings",
+   "kind": "capture",
+   "path": "receipts/menuChecks/mouse-settings.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-errorChecks-save-failed",
+   "kind": "capture",
+   "path": "receipts/errorChecks/save-failed.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-errorChecks-connection-lost",
+   "kind": "capture",
+   "path": "receipts/errorChecks/connection-lost.json",
    "sha256": null
   }
  ],
  "metrics": {
   "journey": {
    "artifact": "art-journey",
+   "devicesTested": [
+    "gamepad",
+    "touch",
+    "keyboard-mouse"
+   ],
+   "tasksTested": [
+    "title-screen",
+    "core-play",
+    "results",
+    "play-again"
+   ],
    "devicesPassed": [
     "gamepad",
     "touch",
@@ -422,7 +583,7 @@
    "promptsSwitch": true,
    "disconnectRecovers": true,
    "focusRecovers": true,
-   "measuredCases": 1
+   "measuredCases": 12
   },
   "text": {
    "artifact": "art-text",
@@ -432,6 +593,12 @@
      "#ffffff",
      "#1b2330"
     ],
+    [
+     "#ffd54f",
+     "#2a2116"
+    ]
+   ],
+   "largePairs": [
     [
      "#ffd54f",
      "#2a2116"
@@ -456,16 +623,31 @@
    "artifact": "art-menus",
    "navigableWithSupportedInputs": true,
    "errorsUnderstandable": true,
-   "measuredCases": 1
+   "measuredCases": 8
   },
   "motion": {
    "artifact": "art-motion",
-   "promisedReductions": 5,
-   "appliedInPairedCaptures": 5
+   "promisedReductions": 1,
+   "appliedInPairedCaptures": 1,
+   "measuredCases": 3
   },
   "flash": {
    "artifact": "art-flash",
    "maxFlashesPerSecond": 2,
+   "fps": 10,
+   "luminanceSeries": [
+    0.1,
+    0.5,
+    0.1,
+    0.5,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1
+   ],
+   "redFlashesPerSecond": 1,
    "holdToggleAlternatives": true,
    "measuredCases": 1
   },
@@ -481,7 +663,7 @@
    "pseudoLocalePass": true,
    "supportedLocalesPass": true,
    "truncations": 0,
-   "measuredCases": 1
+   "measuredCases": 6
   }
  },
  "receipts": {
@@ -490,19 +672,25 @@
     "id": "arrival",
     "liveSha": "example-live-sha",
     "artifact": "sample-cueMatches-arrival",
-    "event": "arrival",
-    "caption": "arrival",
+    "event": "gate-open",
+    "caption": "[Guide] The gate is open.",
     "eventMs": 1000,
-    "captionMs": 1020
+    "captionMs": 1035,
+    "textPx": 16,
+    "backgroundPlate": true,
+    "speakerLabelled": true
    },
    {
     "id": "prompt",
     "liveSha": "example-live-sha",
     "artifact": "sample-cueMatches-prompt",
-    "event": "prompt",
-    "caption": "prompt",
-    "eventMs": 1000,
-    "captionMs": 1020
+    "event": "low-health-chime",
+    "caption": "[Warning chime] Health is low.",
+    "eventMs": 4200,
+    "captionMs": 4260,
+    "textPx": 16,
+    "backgroundPlate": true,
+    "speakerLabelled": true
    }
   ],
   "motionPairs": [
@@ -562,7 +750,9 @@
     "viewport": "wide",
     "font": "sample-font",
     "truncations": 0,
-    "missingGlyphs": 0
+    "missingGlyphs": 0,
+    "expansionRatio": 0,
+    "rtlLayoutOk": true
    },
    {
     "id": "source-compact",
@@ -572,7 +762,9 @@
     "viewport": "compact",
     "font": "sample-font",
     "truncations": 0,
-    "missingGlyphs": 0
+    "missingGlyphs": 0,
+    "expansionRatio": 0,
+    "rtlLayoutOk": true
    },
    {
     "id": "pseudo-wide",
@@ -582,7 +774,9 @@
     "viewport": "wide",
     "font": "sample-font",
     "truncations": 0,
-    "missingGlyphs": 0
+    "missingGlyphs": 0,
+    "expansionRatio": 0.35,
+    "rtlLayoutOk": true
    },
    {
     "id": "pseudo-compact",
@@ -592,28 +786,54 @@
     "viewport": "compact",
     "font": "sample-font",
     "truncations": 0,
-    "missingGlyphs": 0
+    "missingGlyphs": 0,
+    "expansionRatio": 0.35,
+    "rtlLayoutOk": true
+   },
+   {
+    "id": "de-wide",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-localeCaptures-de-wide",
+    "locale": "de",
+    "viewport": "wide",
+    "font": "sample-font",
+    "truncations": 0,
+    "missingGlyphs": 0,
+    "expansionRatio": 0,
+    "rtlLayoutOk": true
+   },
+   {
+    "id": "de-compact",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-localeCaptures-de-compact",
+    "locale": "de",
+    "viewport": "compact",
+    "font": "sample-font",
+    "truncations": 0,
+    "missingGlyphs": 0,
+    "expansionRatio": 0,
+    "rtlLayoutOk": true
    }
   ],
   "navigationRecovery": [
    {
-    "id": "pad-lobby",
+    "id": "pad-title-screen",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-pad-lobby",
+    "artifact": "sample-navigationRecovery-pad-title-screen",
     "device": "gamepad",
     "task": "title-screen",
-    "remapped": true,
-    "recovered": true,
+    "remapped": "pass",
+    "recovered": "pass",
     "focusRestored": true
    },
    {
-    "id": "pad-match",
+    "id": "pad-core-play",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-pad-match",
+    "artifact": "sample-navigationRecovery-pad-core-play",
     "device": "gamepad",
     "task": "core-play",
-    "remapped": true,
-    "recovered": true,
+    "remapped": "pass",
+    "recovered": "pass",
     "focusRestored": true
    },
    {
@@ -622,38 +842,38 @@
     "artifact": "sample-navigationRecovery-pad-results",
     "device": "gamepad",
     "task": "results",
-    "remapped": true,
-    "recovered": true,
+    "remapped": "pass",
+    "recovered": "pass",
     "focusRestored": true
    },
    {
-    "id": "pad-rematch",
+    "id": "pad-play-again",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-pad-rematch",
+    "artifact": "sample-navigationRecovery-pad-play-again",
     "device": "gamepad",
     "task": "play-again",
-    "remapped": true,
-    "recovered": true,
+    "remapped": "pass",
+    "recovered": "pass",
     "focusRestored": true
    },
    {
-    "id": "touch-lobby",
+    "id": "touch-title-screen",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-touch-lobby",
+    "artifact": "sample-navigationRecovery-touch-title-screen",
     "device": "touch",
     "task": "title-screen",
-    "remapped": true,
-    "recovered": true,
+    "remapped": "na",
+    "recovered": "na",
     "focusRestored": true
    },
    {
-    "id": "touch-match",
+    "id": "touch-core-play",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-touch-match",
+    "artifact": "sample-navigationRecovery-touch-core-play",
     "device": "touch",
     "task": "core-play",
-    "remapped": true,
-    "recovered": true,
+    "remapped": "na",
+    "recovered": "na",
     "focusRestored": true
    },
    {
@@ -662,38 +882,38 @@
     "artifact": "sample-navigationRecovery-touch-results",
     "device": "touch",
     "task": "results",
-    "remapped": true,
-    "recovered": true,
+    "remapped": "na",
+    "recovered": "na",
     "focusRestored": true
    },
    {
-    "id": "touch-rematch",
+    "id": "touch-play-again",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-touch-rematch",
+    "artifact": "sample-navigationRecovery-touch-play-again",
     "device": "touch",
     "task": "play-again",
-    "remapped": true,
-    "recovered": true,
+    "remapped": "na",
+    "recovered": "na",
     "focusRestored": true
    },
    {
-    "id": "mouse-lobby",
+    "id": "mouse-title-screen",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-mouse-lobby",
+    "artifact": "sample-navigationRecovery-mouse-title-screen",
     "device": "keyboard-mouse",
     "task": "title-screen",
-    "remapped": true,
-    "recovered": true,
+    "remapped": "pass",
+    "recovered": "pass",
     "focusRestored": true
    },
    {
-    "id": "mouse-match",
+    "id": "mouse-core-play",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-mouse-match",
+    "artifact": "sample-navigationRecovery-mouse-core-play",
     "device": "keyboard-mouse",
     "task": "core-play",
-    "remapped": true,
-    "recovered": true,
+    "remapped": "pass",
+    "recovered": "pass",
     "focusRestored": true
    },
    {
@@ -702,19 +922,87 @@
     "artifact": "sample-navigationRecovery-mouse-results",
     "device": "keyboard-mouse",
     "task": "results",
-    "remapped": true,
-    "recovered": true,
+    "remapped": "pass",
+    "recovered": "pass",
     "focusRestored": true
    },
    {
-    "id": "mouse-rematch",
+    "id": "mouse-play-again",
     "liveSha": "example-live-sha",
-    "artifact": "sample-navigationRecovery-mouse-rematch",
+    "artifact": "sample-navigationRecovery-mouse-play-again",
     "device": "keyboard-mouse",
     "task": "play-again",
-    "remapped": true,
-    "recovered": true,
+    "remapped": "pass",
+    "recovered": "pass",
     "focusRestored": true
+   }
+  ],
+  "menuChecks": [
+   {
+    "id": "pad-pause",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-pad-pause",
+    "menu": "pause",
+    "device": "gamepad",
+    "reachable": true
+   },
+   {
+    "id": "touch-pause",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-touch-pause",
+    "menu": "pause",
+    "device": "touch",
+    "reachable": true
+   },
+   {
+    "id": "mouse-pause",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-mouse-pause",
+    "menu": "pause",
+    "device": "keyboard-mouse",
+    "reachable": true
+   },
+   {
+    "id": "pad-settings",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-pad-settings",
+    "menu": "settings",
+    "device": "gamepad",
+    "reachable": true
+   },
+   {
+    "id": "touch-settings",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-touch-settings",
+    "menu": "settings",
+    "device": "touch",
+    "reachable": true
+   },
+   {
+    "id": "mouse-settings",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-menuChecks-mouse-settings",
+    "menu": "settings",
+    "device": "keyboard-mouse",
+    "reachable": true
+   }
+  ],
+  "errorChecks": [
+   {
+    "id": "save-failed",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-errorChecks-save-failed",
+    "errorId": "save-failed",
+    "saysWhat": true,
+    "saysNext": true
+   },
+   {
+    "id": "connection-lost",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-errorChecks-connection-lost",
+    "errorId": "connection-lost",
+    "saysWhat": true,
+    "saysNext": true
    }
   ]
  }

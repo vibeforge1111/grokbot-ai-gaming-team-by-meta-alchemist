@@ -1,0 +1,69 @@
+{
+  "simulationRun": [
+    {
+      "id": "card-cohort",
+      "liveSha": "example-live-sha",
+      "artifact": "sim-cohort-log",
+      "cohort": "free-card-player",
+      "seed": "card-seed-01",
+      "horizon": 30,
+      "repetitions": 40,
+      "config": "card-economy-config",
+      "lowDays": 15,
+      "estimateDays": 15,
+      "highDays": 16
+    }
+  ],
+  "storageReplay": [
+    {
+      "id": "local",
+      "liveSha": "example-live-sha",
+      "artifact": "storage-replay-local",
+      "path": "local",
+      "seed": "card-seed-01",
+      "operationDigest": "86d5d7e9bb47d54567c219a3be2baf6eb38b2a068b4c1cbeb65dc542451f03fc",
+      "stateDigest": "a913cacb6076b88e9ab5a9b3331aee2b4bd0b5345f64102ddc06ff1a7fea5773"
+    },
+    {
+      "id": "cloud",
+      "liveSha": "example-live-sha",
+      "artifact": "storage-replay-cloud",
+      "path": "cloud",
+      "seed": "card-seed-01",
+      "operationDigest": "86d5d7e9bb47d54567c219a3be2baf6eb38b2a068b4c1cbeb65dc542451f03fc",
+      "stateDigest": "a913cacb6076b88e9ab5a9b3331aee2b4bd0b5345f64102ddc06ff1a7fea5773"
+    }
+  ],
+  "entitlementDrills": [
+    {
+      "id": "failed",
+      "liveSha": "example-live-sha",
+      "artifact": "entitlement-failed",
+      "isolated": true,
+      "expected": 0,
+      "observed": 0,
+      "discrepancy": 0,
+      "snapshot": "payments-snapshot"
+    },
+    {
+      "id": "duplicate",
+      "liveSha": "example-live-sha",
+      "artifact": "entitlement-duplicate",
+      "isolated": true,
+      "expected": 1,
+      "observed": 1,
+      "discrepancy": 0,
+      "snapshot": "payments-snapshot"
+    },
+    {
+      "id": "rollback",
+      "liveSha": "example-live-sha",
+      "artifact": "entitlement-rollback",
+      "isolated": true,
+      "expected": 0,
+      "observed": 0,
+      "discrepancy": 0,
+      "snapshot": "payments-snapshot"
+    }
+  ]
+}

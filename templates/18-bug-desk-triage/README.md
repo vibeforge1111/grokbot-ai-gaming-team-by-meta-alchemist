@@ -1,12 +1,12 @@
-# Playtest Bug Desk & Repro Triage Director
+# Playtest Bug Desk and Repro Triage Director
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Turn playtest observations into reproducible local issue drafts, group duplicate reports and verify fixes against the affected build.
 
-Rubric: `gbf-18-bug-desk-triage` v1.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-18-bug-desk-triage` v1.8.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
-Use a CI run or a manual capture for build evidence. Playtest QA (template 02) is coming later.
+Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -17,7 +17,9 @@ Keep every message, post, upload, submission and tracker change as a local draft
 
 **When to use it.** From the first outside playtest onward, every day.
 
-**Setup.** The Grok Bot share link is coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into a Grok Bot chat and say: "Save this as a skill." Save `bug-desk-triage-lens-engine` first, then `bug-desk-triage-getting-started`. Then save the rest: `duplicate-report-grouping`, `minimal-repro-builder`, `severity-and-regression-bisect`, `issue-draft-and-fix-verification`. Paste each fact in [MEMORY.md](MEMORY.md) and say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
+**What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
+
+**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `bug-desk-triage-lens-engine`, `bug-desk-triage-lens-engine-part-2` and `bug-desk-triage-lens-engine-part-3` first, then `bug-desk-triage-getting-started`. Then save the rest: `duplicate-report-grouping`, `minimal-repro-builder`, `severity-and-regression-bisect`, `issue-draft-and-fix-verification`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
@@ -25,22 +27,24 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the bug-desk-triage-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/18-bug-desk-triage`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
 ```
 
-The synthetic worked example prints verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
+The synthetic worked example prints a long record. Near the end it shows verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
 <!-- start:end -->
 
 ## Quick start
 
 ```
-node engine/lens.mjs fixtures/good-pack.json      # grade the worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                 # rubric match, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # grade your own evidence pack
+node engine/lens.mjs fixtures/good-pack.json        # grade the worked example (synthetic, not a measurement)
+node tests/lens-negative-fixtures.mjs               # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                   # rubric match, recipe embed and text checks
+node engine/build-pack.mjs --groups                 # list the intake files needed for a real pack
+node engine/build-pack.mjs <intake> --out <dir>     # build a real pack with producer receipt
+node engine/lens.mjs <dir>/pack.json                # grade your own evidence pack
 ```
 
 The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, or has no liveSha, gitSha or packId.
@@ -52,13 +56,13 @@ The engine prints one grade record: per-line level, evidence ids, findings, supp
 - **gitSha and liveSha:** the source revision you are reviewing, and the build players actually run (the deployed web build, the store build, or the build sent to testers).
 - **Case and receipt:** a case is one item you approved for checking (for example one high-priority ticket), listed in `profile.cases`. A receipt is the matching row under `receipts` that records what ran, on which build, and what happened.
 - **Population:** the set of cases a line was measured on, such as the list of high-priority tickets. An empty population earns U.
-- **Other templates:** each template in the kit grades one area (HUD, Audio, Access and so on) and drafts its own findings. Older rubric text calls them "lenses". Bug Desk is where their findings meet, so the same bug is not filed several times.
+- **Other templates:** each template in the kit grades one area (HUD, Audio, Access and so on) and drafts its own findings. Bug Desk is where their findings meet, so the same bug is not filed several times.
 
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: hard conditions at 1, normal ones at 2, level-4-only ones at 3. Receipt checks have the caps shown in the rubric. All conditions passing gives 4.
-- Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
+- A failed condition lowers the line according to severity: a severe breach drops it to level 0, a hard failure caps it at level 1, a normal breach caps it at level 2, and a polish-only check caps it at level 3. Range guards (for impossible values such as negative counts or more merged pairs than total pairs) return U instead of grading a malformed measurement. Receipt checks have the caps shown in the rubric, and `engine/build-pack.mjs` runs `engine/check-intake.mjs` before sealing a pack to refuse invalid `S0` to `S3` severities, inconsistent `p0ScopesUsed` summaries, omitted or violated Wilson lower-bound flaky criteria, under-budget `cannot-reproduce` claims, and mismatched receipt ticket, signature or build metadata. All conditions passing gives 4.
+- All ten rubric lines are computed from measured pack metrics, read-only export populations and case receipts (there are no judged lines). When missing or stale receipts leave a line U, any failure already proved by the pack metrics or complete rows stays visible in `findings` and gets a ticket candidate.
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
 See `node engine/lens.mjs --meta` for the sample population required by each line. Scalar summaries without a listed population require a positive `measuredCases`. Missing or empty evidence earns U. Each computed line requires an artifact of its declared type.
@@ -67,23 +71,36 @@ For real packs, supply the producer receipt (a short record from your capture to
 
 ## Pack fields (one row per rubric line)
 
+`P.` means a value from your game profile (`pack.profile`).
+
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `reproducibility:1` | High-priority reports replay | computed | `repro.highPriority`, `receipts.intakeReplay` | `countWhereNot(repro.highPriority,'replayed') == 0`, approved receipt cases pass |
-| `reproducibility:2` | Flaky status kept | computed | `flaky.fixedBelowCriterion`, `flaky.flakyReports` | flaky.fixedBelowCriterion == 0 (hard: level 1 on failure); flaky.flakyReports >= 0 |
-| `evidence-completeness:1` | Captures show real play | computed | `captures.playFindingsWithActionCapture`, `captures.playFindings` | captures.playFindingsWithActionCapture == captures.playFindings (hard: level 1 on failure) |
-| `evidence-completeness:2` | Build lag recorded and applied | computed | `liveBehind.recorded`, `receipts.buildLag` | `liveBehind.recorded true `, approved receipt cases pass |
-| `correct-dedup:1` | Dedup key and owner confirmation | computed | `dedup.distinctPairsKeptSeparate`, `dedup.distinctPairs`, `dedup.sameRootMerged`, `dedup.sameRoot` | dedup.distinctPairsKeptSeparate == dedup.distinctPairs (hard: level 1 on failure); dedup.sameRootMerged == dedup.sameRoot |
-| `correct-dedup:2` | Similarity cutoff is a candidate generator | computed | `dedup.pairs` | maxSimilarDistinct(dedup.pairs) == 0 (hard: level 1 on failure); countWhere(dedup.pairs,'autoMerged') == 0 |
-| `severity:1` | Severity vs confidence | computed | `severity.tickets`, `severity.p0ScopesUsed` | countWhereNot(severity.tickets,'confidenceRecorded') == 0; extra(severity.p0ScopesUsed,P.p0Scopes) == 0 |
-| `severity:2` | Review mistakes kept off the game bug list | computed | `routing.routedToAuditList`, `routing.auditDefects` | routing.routedToAuditList == routing.auditDefects |
-| `closure-quality:1` | Verifier is not the fixer | computed | `closure.closures`, `receipts.closureReview` | `countFieldsEq(closure.closures,'fixer','verifier') == 0`, `countWhereNot(closure.closures,'rawArtifacts') == 0`, approved receipt cases pass |
-| `closure-quality:2` | Artifact mismatch blocks closure | computed | `mismatch.mismatchClosuresAllowed` | mismatch.mismatchClosuresAllowed == 0 (hard: level 1 on failure) |
+| `reproducibility:1` | High-priority reports replay or document cannot-reproduce | computed | `repro.highPriority` (`id`, `outcome`, `handled`), `receipts.intakeReplay`, `populations.intakeReplay` | `countWhereNot(repro.highPriority,'handled') == 0` (either `outcome: "reproduced"`, or `outcome: "cannot-reproduce"` after at least `P.minReplayAttempts` attempts with a non-empty `routingNote` enforced on intake), approved `intakeReplay` receipt cases pass |
+| `reproducibility:2` | Flaky status kept | computed | `flaky.reports` (only flaky reports proposed to leave flaky status: `id`, `attempts`, `reproduced`, `cleanRuns`, boolean `fixedBelowCriterion`) | `countWhere(flaky.reports,'fixedBelowCriterion') == 0`, `minOf(flaky.reports,'cleanRuns') >= P.flakyRunsRequired` (and `build-pack` requires boolean `fixedBelowCriterion` and enforces `cleanRuns >= max(P.flakyRunsRequired, ceil(ln(0.05) / ln(1 - p_low)))`, where `p_low` is the 95% Wilson lower bound of `reproduced / attempts`: the conservative lowest true failure rate still consistent with the observed sample) |
+| `evidence-completeness:1` | Captures show real play | computed | `captures.playFindingsWithActionCapture`, `captures.playFindings` | `captures.playFindingsWithActionCapture == captures.playFindings` (level 2 if partial, level 0 if 0) |
+| `evidence-completeness:2` | Build lag recorded and applied | computed | `liveBehind.measuredCases`, `liveBehind.recorded`, `receipts.buildLag` | `liveBehind.recorded is true`, approved `buildLag` receipt cases pass |
+| `correct-dedup:1` | Dedup key and owner confirmation | computed | `dedup.distinctPairsKeptSeparate`, `dedup.distinctPairs`, `dedup.sameRootMerged`, `dedup.sameRoot` | `dedup.distinctPairsKeptSeparate == dedup.distinctPairs` (level 0 on false merge), `dedup.sameRootMerged == dedup.sameRoot` (level 2 if confirmed duplicates stay unmerged) |
+| `correct-dedup:2` | Similarity cutoff is a candidate generator | computed | `dedup.pairs` (with `dedup.artifactsByLine["correct-dedup:2"]` static artifact) | `maxSimilarDistinct(dedup.pairs) == 0` (level 0), `countWhere(dedup.pairs,'autoMerged') == 0` (level 2) |
+| `severity:1` | Severity vs confidence | computed | `severity.tickets` (`caseId`, `severity` `S0` to `S3`, `priority`, `scope`, `confidenceRecorded`), `severity.p0ScopesUsed` (one scope entry per `priority: "P0"` ticket, verified against `tickets` on intake) | `extra(severity.p0ScopesUsed,P.p0Scopes) == 0` (level 0), `ratio(len(severity.p0ScopesUsed),len(severity.tickets)) == valueShare(severity.tickets,'priority','P0')` (level 1), every ticket severity in `S0` to `S3` and `countWhereNot(severity.tickets,'confidenceRecorded') == 0` (level 2) |
+| `severity:2` | Review mistakes kept off the game bug list | computed | `routing.routedToAuditList`, `routing.auditDefects` | `routing.routedToAuditList == routing.auditDefects` (level 2 if partial, level 0 if 0) |
+| `closure-quality:1` | Verifier is not the fixer | computed | `closure.closures`, `receipts.closureReview`, `populations.closureReview` | `countFieldsEq(closure.closures,'fixer','verifier') == 0`, `countWhereNot(closure.closures,'rawArtifacts') == 0`, approved `closureReview` receipt cases pass |
+| `closure-quality:2` | Artifact mismatch blocks closure | computed | `mismatch.measuredCases`, `mismatch.mismatchClosuresAllowed` | `mismatch.mismatchClosuresAllowed == 0` |
+
+### Lines that may not apply
+
+Two approved profiles live in `RUBRIC.json`. The owner approves any that fit before scoring and sets them in `pack.profile`, for example `"rubricProfile": ["no-flaky-reports"]`:
+
+| Profile | Use when | Line that reads N/A | Line that takes the pillar's 20 points | Group you can leave out |
+|---|---|---|---|---|
+| `no-flaky-reports` | No flaky reports are proposed to leave flaky status on this build (zero flaky reports, or all stay open as flaky) | `reproducibility:2` | `reproducibility:1` | `flaky` |
+| `no-audit-defects` | The reviewed build has zero review or grading mistakes | `severity:2` | `severity:1` | `routing` |
+
+An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. Name active profiles next to the grade.
 
 What the less obvious names mean:
 
-- **Captures show real play:** a finding about play needs a capture of real play, not only a menu or a loading screen. A "match" here is any play session: a level, a run, a race, a puzzle board, a story chapter or a round.
-- **Build lag recorded and applied:** record whether the build players run is older than the source you are reviewing. When it is, scores read from that build's runtime console or logs are capped, because they describe older code.
+- **Captures show real play:** a finding about play needs a capture of real play (a level, a run, a race, a puzzle board, a story chapter or a round), not only a menu or a loading screen.
+- **Build lag recorded and applied:** record whether the build players run is older than the source you are reviewing. When it is, its console and logs describe older code. A bug seen only there is marked capped in the `buildLag` receipt, which means it stays unconfirmed until it reproduces on the current build.
 - **Similarity cutoff is a candidate generator:** a similarity score only suggests possible duplicates. A person confirms every merge.
 - **Review mistakes kept off the game bug list:** mistakes in the review itself (a broken capture, a wrong rubric reading) go to an audit fix list, not the game bug list.
 
@@ -91,13 +108,13 @@ What the less obvious names mean:
 
 | Check | Areas | Reads | Passes when |
 |---|---|---|---|
-| `p0-response` | triage-speed | `sla.p0OpenHoursMax` | sla.p0OpenHoursMax <= 24 |
+| `p0-response` | triage-speed | `sla.p0OpenHoursMax` | sla.p0OpenHoursMax <= P.p0ResponseHours |
 | `crash-intake` | crash-intake | `crashIntake.withBuildSha`, `crashIntake.received`, `crashIntake.triagedInWindow` | crashIntake.withBuildSha == crashIntake.received; crashIntake.triagedInWindow == crashIntake.received |
-| `share-link-intake` | share-link-intake | `shareIntake.withLinkSample`, `shareIntake.reports`, `shareIntake.routedToLinkOwner` | shareIntake.withLinkSample == shareIntake.reports; shareIntake.routedToLinkOwner is true |
+| `external-integration-intake` | external-integration-intake | `integrationIntake.withSample`, `integrationIntake.reports`, `integrationIntake.routedToIntegrationOwner` | integrationIntake.withSample == integrationIntake.reports; integrationIntake.routedToIntegrationOwner is true |
 
-- `p0-response`: the age in hours of the oldest open P0. This check compares it with a fixed 24 hours set inside the engine, not your profile; read it as information only. With no open P0, leave `sla` out and the check reads U.
+- `p0-response`: the age in hours of the oldest open P0. It is compared with `p0ResponseHours` in your profile, the number of hours you allow a P0 to stay open. Without that profile value the check reads U. With no open P0, leave `sla` out and the check reads U.
 - `crash-intake`: every crash report carries the build id it came from and is triaged inside the window your team agreed.
-- `share-link-intake`: only for games with share, invite or referral links. A report about a broken link should include a sample of the failing link and reach the person who owns those links (often whoever runs marketing or growth). If your game has no such links, leave `shareIntake` out of the pack; the check reads U and never affects the grade.
+- `external-integration-intake`: optional, for games that track external platform, store, deep-link or SDK integration bugs separately. Each report carries a redacted failing sample and reaches the integration owner. Leave `integrationIntake` out of the pack when not used; the check reads U and never affects the grade.
 
 ## Adapt to your game
 
@@ -114,7 +131,8 @@ Then:
 
 - Export your tracker's tickets with fixer, verifier, severity, scope and confidence fields.
 - Set the number of clean repeated runs a flaky bug needs (`flakyRunsRequired`) and the P0 scopes (`p0Scopes`) in the profile.
-- Copy `fixtures/good-pack.json`, keep its shape, and replace every value with numbers from your own build. Keep `synthetic` false (or remove it) for real packs.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`node engine/build-pack.mjs --groups` lists them: an intake `profile.json` holding your game profile thresholds and build IDs, one `<group>.json` per metric group, `case-receipts.json`, `populations.json`, and your evidence files under `captures/`, `traces/`, `static/` or `config/`), then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. See `fixtures/example-intake/` for a complete synthetic intake folder you can pass to `engine/build-pack.mjs`. The producer writes the artifact files, their SHA-256 digests and the producer receipt (`producerReceipt`, distinct from per-case `case-receipts.json`), and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the shape of every field. A pack you copy and edit by hand, without a producer receipt, grades INVALID.
+- If your build has no live deployment yet, set `liveSha` to the local build or commit id you tested and add a note saying it was a local run. Static triage checks (`correct-dedup:2`, `severity:1`, `severity:2`) can be prepared offline from tracker exports as a local pre-build review; sealing a real pack with `engine/build-pack.mjs` still requires at least one `trace` or `capture` artifact alongside them, and replay, action-capture and closure verification lines require a running build and stay U until captured.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls
@@ -128,7 +146,7 @@ Then:
 
 ## Files
 
-- `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine source so a new owner gets it without this folder.
+- `recipe.json`: the importable bot template. The `*-lens-engine` skill and its `-part-` skills carry the engine source so a new owner gets it without this folder. Each `SKILL.md` is under 64 KB, so it fits one paste.
 - `engine/lens-kit.mjs`, `engine/lens.mjs`: the engine (no dependencies, Node 18+).
-- `fixtures/good-pack.json`, `fixtures/mutations.json`: worked example and its negative and missing-input cases.
+- `fixtures/good-pack.json`, `fixtures/mutations.json`, `fixtures/example-intake/`: worked example, negative and missing-input cases, and a synthetic intake folder for `engine/build-pack.mjs`.
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.

@@ -1,0 +1,7 @@
+{
+  "artifact": "art-locale",
+  "pseudoLocalePass": true,
+  "supportedLocalesPass": true,
+  "truncations": 0,
+  "measuredCases": 6
+}

@@ -1,0 +1,13 @@
+{
+  "id": "receipt-recovery",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic setback-to-control recovery trace matching fixtures/session-notes.md#recovery. Not from real players.",
+  "source": "fixtures/session-notes.md#recovery",
+  "clock": "session-timer-s",
+  "events": [
+    { "caseId": "recovery-p1", "setback": "dead-end-undo", "setbackS": 14, "controlS": 23, "elapsedS": 9 },
+    { "caseId": "recovery-p2", "setback": "dead-end-undo", "setbackS": 21, "controlS": 32, "elapsedS": 11 },
+    { "caseId": "recovery-p3", "setback": "dead-end-undo", "setbackS": 27, "controlS": 40, "elapsedS": 13 }
+  ]
+}

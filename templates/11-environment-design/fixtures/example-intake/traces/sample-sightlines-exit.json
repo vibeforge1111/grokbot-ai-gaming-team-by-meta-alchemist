@@ -1,0 +1,17 @@
+{
+  "id": "sample-sightlines-exit",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic continuous per-frame run-length sightline-v1 route trace for the exit case at 60 fps (225 frames, 0 to 224) with zero occluded frames. Not from a real game.",
+  "schema": "sightline-v1",
+  "seed": "sample-seed",
+  "route": "exit",
+  "camera": "player-follow",
+  "captureFps": 60,
+  "target": "exit-arch",
+  "totalFrames": 225,
+  "cueOccludedFrames": 0,
+  "frameRuns": [
+    { "frameStart": 0, "frameEnd": 224, "frames": 225, "expectedVisible": true, "rayVisible": true, "cueOccluded": false }
+  ]
+}

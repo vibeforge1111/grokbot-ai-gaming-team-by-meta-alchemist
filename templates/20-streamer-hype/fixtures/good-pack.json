@@ -7,12 +7,13 @@
  "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
  "profile": {
   "maxCaptureOverheadMs": 1.5,
+  "minCaptureFrames": 60,
   "streamResolutions": [
    "1920x1080",
    "1280x720"
   ],
   "shareTag": "from=",
-  "minStreamDelayMs": 800,
+  "minStreamDelayMs": 120000,
   "cases": {
    "partnerFeeds": [
     {
@@ -34,12 +35,26 @@
     {
      "id": "replay",
      "claim": "replay",
-     "commit": "sample-change-replay"
+     "commit": "sample-change-replay",
+     "switchState": "enabled"
     },
     {
      "id": "overlay",
      "claim": "overlay",
-     "commit": "sample-change-overlay"
+     "commit": "sample-change-overlay",
+     "switchState": "enabled"
+    },
+    {
+     "id": "audio-mix",
+     "claim": "audio-mix",
+     "commit": "sample-change-audio",
+     "switchState": "not-flagged"
+    },
+    {
+     "id": "save-fix",
+     "claim": "save-fix",
+     "commit": "sample-change-save",
+     "switchState": "not-flagged"
     }
    ]
   }
@@ -58,7 +73,7 @@
    "sha256": null
   },
   {
-   "id": "art-spectate",
+   "id": "art-spectatorPolicy",
    "kind": "capture",
    "path": "captures/spectatorPolicy.json",
    "sha256": null
@@ -88,6 +103,12 @@
    "sha256": null
   },
   {
+   "id": "art-creatorLog",
+   "kind": "static",
+   "path": "static/creatorLog.json",
+   "sha256": null
+  },
+  {
    "id": "art-claims",
    "kind": "static",
    "path": "static/claims.json",
@@ -97,12 +118,6 @@
    "id": "art-fairness",
    "kind": "trace",
    "path": "traces/fairness.json",
-   "sha256": null
-  },
-  {
-   "id": "art-receipts",
-   "kind": "static",
-   "path": "static/receipts.json",
    "sha256": null
   },
   {
@@ -140,6 +155,42 @@
    "kind": "static",
    "path": "receipts/shippedClaims/overlay.json",
    "sha256": null
+  },
+  {
+   "id": "sample-shippedClaims-audio-mix",
+   "kind": "static",
+   "path": "receipts/shippedClaims/audio-mix.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-shippedClaims-save-fix",
+   "kind": "static",
+   "path": "receipts/shippedClaims/save-fix.json",
+   "sha256": null
+  },
+  {
+   "id": "claim-capture-replay",
+   "kind": "capture",
+   "path": "captures/claim-replay.json",
+   "sha256": null
+  },
+  {
+   "id": "claim-capture-overlay",
+   "kind": "capture",
+   "path": "captures/claim-overlay.json",
+   "sha256": null
+  },
+  {
+   "id": "claim-capture-audio-mix",
+   "kind": "capture",
+   "path": "captures/claim-audio-mix.json",
+   "sha256": null
+  },
+  {
+   "id": "claim-capture-save-fix",
+   "kind": "capture",
+   "path": "captures/claim-save-fix.json",
+   "sha256": null
   }
  ],
  "metrics": {
@@ -153,19 +204,134 @@
   },
   "captureCost": {
    "artifact": "art-captureCost",
+   "note": "Synthetic 60-frame paired replay slice for compact fixture readability. Real captures should set profile.minCaptureFrames to 30 to 60 seconds of the same replay (for example 1800 to 3600 frames at 60 Hz), capture off vs on.",
    "frameMsOff": [
+    7.6,
+    7.6,
+    7.6,
+    7.6,
+    7.7,
+    7.7,
+    7.7,
+    7.7,
     7.8,
+    7.8,
+    7.8,
+    7.8,
+    7.9,
+    7.9,
+    7.9,
+    7.9,
+    8,
+    8,
+    8,
+    8,
+    8.1,
+    8.1,
+    8.1,
+    8.1,
+    8.2,
+    8.2,
+    8.2,
+    8.2,
+    8.3,
+    8.3,
+    8.3,
+    8.3,
     8.4,
-    9
+    8.4,
+    8.4,
+    8.4,
+    8.5,
+    8.5,
+    8.5,
+    8.5,
+    8.6,
+    8.6,
+    8.6,
+    8.6,
+    8.7,
+    8.7,
+    8.7,
+    8.7,
+    8.8,
+    8.8,
+    8.8,
+    8.8,
+    8.9,
+    8.9,
+    8.9,
+    8.9,
+    9,
+    9.1,
+    9.2,
+    9.3
    ],
    "frameMsOn": [
     8.5,
+    8.5,
+    8.5,
+    8.5,
+    8.6,
+    8.6,
+    8.6,
+    8.6,
+    8.7,
+    8.7,
+    8.7,
+    8.7,
+    8.8,
+    8.8,
+    8.8,
+    8.8,
+    8.9,
+    8.9,
+    8.9,
+    8.9,
+    9,
+    9,
+    9,
+    9,
     9.1,
-    9.9
+    9.1,
+    9.1,
+    9.1,
+    9.2,
+    9.2,
+    9.2,
+    9.2,
+    9.3,
+    9.3,
+    9.3,
+    9.3,
+    9.4,
+    9.4,
+    9.4,
+    9.4,
+    9.5,
+    9.5,
+    9.5,
+    9.5,
+    9.6,
+    9.6,
+    9.6,
+    9.6,
+    9.7,
+    9.7,
+    9.7,
+    9.7,
+    9.8,
+    9.8,
+    9.8,
+    9.8,
+    9.9,
+    10,
+    10.1,
+    10.2
    ]
   },
   "spectatorPolicy": {
-   "artifact": "art-spectate",
+   "artifact": "art-spectatorPolicy",
    "policyViolations": 0,
    "measuredCases": 1
   },
@@ -193,8 +359,8 @@
   },
   "notes": {
    "artifact": "art-notes",
-   "lines": 2,
-   "mappedToCommits": 2
+   "lines": 4,
+   "mappedToCommits": 4
   },
   "claims": {
    "artifact": "art-claims",
@@ -206,29 +372,37 @@
    "creatorFeatureOutcomeEffects": 0,
    "measuredCases": 1
   },
-  "receipts": {
-   "artifact": "art-receipts",
-   "unconditionalPassAccepted": false,
-   "measuredValuesPresent": true,
-   "measuredCases": 1
-  },
   "spectatorLinks": {
    "artifact": "art-spectatorLinks",
    "tested": 5,
    "openedIntendedView": 5,
+   "failedToOpen": 0,
    "respectsDelay": true
   },
   "creatorLog": {
-   "artifact": "art-notes",
+   "artifact": "art-creatorLog",
    "choices": [
     {
-     "observedOn": "15 Jan 2026",
-     "sourceRef": "local-source-note",
-     "reason": "recent genre coverage",
+     "observedOn": "synthetic-observation-1",
+     "sourceRef": "local-source-note-1",
+     "reason": "recent genre coverage matching core loop (free key offer)",
      "sourceOpened": true,
-     "reviewed": true
+     "reviewed": true,
+     "disclosureRequired": true,
+     "disclosureMissing": false
+    },
+    {
+     "observedOn": "synthetic-observation-2",
+     "sourceRef": "local-source-note-2",
+     "reason": "long-form strategy campaign audience (press kit only, no key or payment)",
+     "sourceOpened": true,
+     "reviewed": true,
+     "disclosureRequired": false,
+     "disclosureMissing": false
     }
-   ]
+   ],
+   "brandSafetyChecked": 2,
+   "outreachAutoSent": 0
   }
  },
  "receipts": {
@@ -238,7 +412,7 @@
     "liveSha": "example-live-sha",
     "artifact": "sample-partnerFeeds-public",
     "feed": "public",
-    "delayMs": 900,
+    "delayMs": 150000,
     "restrictedFields": 0,
     "opened": true
    },
@@ -247,7 +421,7 @@
     "liveSha": "example-live-sha",
     "artifact": "sample-partnerFeeds-partner",
     "feed": "partner",
-    "delayMs": 900,
+    "delayMs": 180000,
     "restrictedFields": 0,
     "opened": true
    }
@@ -262,8 +436,8 @@
     "replayOff": "route",
     "ticksOn": 120,
     "ticksOff": 120,
-    "onP95Ms": 12,
-    "offP95Ms": 11,
+    "onP95Ms": 9.9,
+    "offP95Ms": 9,
     "offArtifact": "art-captureCost"
    }
   ],
@@ -274,8 +448,9 @@
     "artifact": "sample-shippedClaims-replay",
     "claim": "replay",
     "commit": "sample-change-replay",
-    "switchEnabled": true,
-    "buildReceipt": "art-recording"
+    "inRange": true,
+    "switchState": "enabled",
+    "buildReceipt": "claim-capture-replay"
    },
    {
     "id": "overlay",
@@ -283,8 +458,29 @@
     "artifact": "sample-shippedClaims-overlay",
     "claim": "overlay",
     "commit": "sample-change-overlay",
-    "switchEnabled": true,
-    "buildReceipt": "art-recording"
+    "inRange": true,
+    "switchState": "enabled",
+    "buildReceipt": "claim-capture-overlay"
+   },
+   {
+    "id": "audio-mix",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-shippedClaims-audio-mix",
+    "claim": "audio-mix",
+    "commit": "sample-change-audio",
+    "inRange": true,
+    "switchState": "not-flagged",
+    "buildReceipt": "claim-capture-audio-mix"
+   },
+   {
+    "id": "save-fix",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-shippedClaims-save-fix",
+    "claim": "save-fix",
+    "commit": "sample-change-save",
+    "inRange": true,
+    "switchState": "not-flagged",
+    "buildReceipt": "claim-capture-save-fix"
    }
   ]
  }

@@ -1,708 +1,899 @@
 ---
 name: game-vibes-lens-engine
-description: "Use before the first grade: write the Game Vibes Director engine files to disk byte for byte, then run them."
+description: "Use before the first grade: write the Game Feel Director engine files to disk byte for byte, then run them."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Game Vibes Director: lens engine
+# Game Feel Director: lens engine
 
-Write these four files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
+Write these six files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. The files come in three skills, so each paste stays under 64 KB: this one, `game-vibes-lens-engine-part-2` and `game-vibes-lens-engine-part-3`. Save all three. Each file starts with a heading that gives its path. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
 
 Run `node engine/lens.mjs --meta` for weights, metric fields and required populations. Record skipped captures as NOT_RUN.
 
-For a real pack set synthetic to false. Store artifact files under the pack directory with relative paths and bare hexadecimal SHA-256 digests. Include producerReceipt with schema game-evidence-v1, producer, profileId, packId, gitSha, liveSha, device, hook and gameplayArtifact (a capture or trace ID). Include artifactsSha256 for the artifact list, profileSha256 for the effective profile and observationsSha256 for the array [metrics, receipts, judgements, populations, openP0], using an empty object for absent collections and zero for an absent openP0. Hash compact UTF-8 JSON with object keys sorted recursively and array order preserved. The human verifies the producer and approves the profile before accepting a real grade.
+To build a real pack, put your files in an intake folder and run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. `node engine/build-pack.mjs --groups` lists the files this template reads. The producer writes the artifact files, their digests and the producer receipt, and it refuses a real pack whose evidence files are missing. If you write a pack by hand instead: set synthetic to false. Store artifact files under the pack directory with relative paths and bare hexadecimal SHA-256 digests. Include producerReceipt with schema game-evidence-v1, producer, profileId, packId, gitSha, liveSha, device, hook and gameplayArtifact (a capture or trace ID). Include artifactsSha256 for the artifact list, profileSha256 for the effective profile and observationsSha256 for the array [metrics, receipts, judgements, populations, openP0], using an empty object for absent collections and zero for an absent openP0. Hash compact UTF-8 JSON with object keys sorted recursively and array order preserved. The human verifies the producer and approves the profile before accepting a real grade.
 
-## engine/lens-kit.mjs
+## When to stop
 
-```js
-// lens-kit v1.3.1: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
-// Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
-
-export const KIT_VERSION = "1.3.1";
-const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
-
-// ---------- numeric and perceptual helpers (all pure) ----------
-const num = (a) => (Array.isArray(a) && a.every(Number.isFinite) ? a : []);
-const sorted = (a) => num(a).slice().sort((x, y) => x - y);
-export function pct(a, p) { const s = sorted(a); if (!s.length) return undefined; const i = Math.min(s.length - 1, Math.max(0, Math.ceil((p / 100) * s.length) - 1)); return s[i]; }
-export function slope(a) { const y = num(a), n = y.length; if (n < 2) return undefined; const mx = (n - 1) / 2, my = y.reduce((s, v) => s + v, 0) / n; let nu = 0, de = 0; y.forEach((v, i) => { nu += (i - mx) * (v - my); de += (i - mx) ** 2; }); return nu / de; }
-export function wilson(k, n, z = 1.96) { if (!(n > 0)) return undefined; const p = k / n, d = 1 + (z * z) / n, c = p + (z * z) / (2 * n), m = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n)); return [(c - m) / d, (c + m) / d]; }
-const hex = (h) => { const s = String(h).replace("#", ""); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255); };
-const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-export function relLum(h) { const [r, g, b] = hex(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
-export function contrast(a, b) { const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
-function toLab(rgbLin) { const [r, g, b] = rgbLin; let X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883; const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); [X, Y, Z] = [f(X), f(Y), f(Z)]; return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; }
-const dE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-// Machado et al. 2009 full-severity matrices, applied in linear RGB.
-const CVD = { protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]], tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]] };
-const mul = (m, v) => m.map((r) => Math.min(1, Math.max(0, r[0] * v[0] + r[1] * v[1] + r[2] * v[2])));
-export function cvdMinDeltaE(palette) { const P = (palette || []).map((h) => hex(h).map(lin)); if (P.length < 2) return undefined; let min = Infinity; for (const m of Object.values(CVD)) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) min = Math.min(min, dE(toLab(mul(m, P[i])), toLab(mul(m, P[j])))); return min; }
-export function deltaE(a, b) { return dE(toLab(hex(a).map(lin)), toLab(hex(b).map(lin))); }
-export function flashesPerSecondMax(lum, fps) { const L = num(lum); if (!L.length || !(fps > 0)) return undefined; const ev = []; for (let i = 1; i < L.length; i++) { const hi = Math.max(L[i], L[i - 1]), lo = Math.min(L[i], L[i - 1]); if (hi - lo >= 0.1 && lo < 0.8) ev.push(i); } let best = 0; for (let i = 0; i < ev.length; i++) { let j = i; while (j < ev.length && ev[j] - ev[i] < fps) j++; best = Math.max(best, Math.floor((j - i) / 2)); } return best; }
-export function knnOutliers(points, k = 4, mult = 2) { const P = points || []; if (P.length <= k) return undefined; const d = P.map((p, i) => { const ds = P.map((q, j) => (i === j ? Infinity : Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]))).sort((x, y) => x - y); return ds.slice(0, k).reduce((s, v) => s + v, 0) / k; }); const mu = d.reduce((s, v) => s + v, 0) / d.length, sd = Math.sqrt(d.reduce((s, v) => s + (v - mu) ** 2, 0) / d.length); return d.map((v, i) => (v > mu + mult * sd ? i : -1)).filter((i) => i >= 0); }
-export function multiAttackerMaxErr(examples, model = "simultaneous") {
-  if (!Array.isArray(examples) || !examples.length) return undefined;
-  let worst = 0;
-  for (const e of examples) {
-    if (!e || (e.model ?? "simultaneous") !== model || !Number.isFinite(e.hp) || e.hp <= 0 || !Number.isFinite(e.reportedTtkS) || e.reportedTtkS < 0) return undefined;
-    let predicted;
-    if (model === "simultaneous") {
-      if (!Number.isFinite(e.damage) || e.damage <= 0 || !Number.isSafeInteger(e.attackers) || e.attackers <= 0 || !Number.isFinite(e.intervalS) || e.intervalS <= 0) return undefined;
-      predicted = (Math.ceil(e.hp / (e.damage * e.attackers)) - 1) * e.intervalS;
-    } else if (model === "event-ledger" && Array.isArray(e.events)) {
-      let remaining = e.hp, previous = 0;
-      for (const event of e.events) {
-        if (!event || !Number.isFinite(event.timeS) || event.timeS < previous || !Number.isFinite(event.applied) || event.applied < 0) return undefined;
-        previous = event.timeS;
-        remaining -= event.applied;
-        if (remaining <= 0 && predicted === undefined) predicted = event.timeS;
-      }
-    }
-    if (!Number.isFinite(predicted)) return undefined;
-    worst = Math.max(worst, Math.abs(predicted - e.reportedTtkS));
-  }
-  return worst;
-}
-export function shingles(s, n = 3) { const t = String(s).toLowerCase().replace(/\d+/g, "#"); const out = new Set(); for (let i = 0; i + n <= t.length; i++) out.add(t.slice(i, i + n)); return out; }
-export function jaccard(a, b) { const A = shingles(a), B = shingles(b); let i = 0; for (const x of A) if (B.has(x)) i++; return i / (A.size + B.size - i || 1); }
-
-// ---------- case rows (used by rubrics with rowBinding or receiptPolicy) ----------
-const scalar = value => typeof value === "boolean" || Number.isFinite(value)
-  || (typeof value === "string" && value.trim().length > 0);
-const nonnegative = value => Number.isFinite(value) && value >= 0;
-function validRows(rows) {
-  return Array.isArray(rows) && rows.length > 0
-    && rows.every(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN")
-    && new Set(rows.map(row => row.caseId)).size === rows.length;
-}
-function boundRow(row, binding, profile) {
-  if (!row || !binding.fields.every(field => typeof row[field] === "string" && row[field].trim())) return false;
-  for (const [field, key] of Object.entries(binding.profile ?? {})) {
-    if (!scalar(profile[key]) || row[field] !== profile[key]) return false;
-  }
-  for (const [field, expected] of Object.entries(binding.values ?? {})) {
-    if (row[field] !== expected) return false;
-  }
-  return (binding.distinct ?? []).every(([a, b]) => row[a] !== row[b]);
-}
-function share(rows, predicate) {
-  if (!validRows(rows)) return undefined;
-  const results = rows.map(predicate);
-  if (results.includes(undefined)) return undefined;
-  return results.filter(result => result === true).length / rows.length;
-}
-function equalValue(a, b) {
-  if (scalar(a) && scalar(b) && typeof a === typeof b) return a === b;
-}
-// A witnessed failure remains blocking even if a separate outcome is unknown.
-function observedFailure(rows, key, value) {
-  if (!Array.isArray(rows) || !rows.length) return undefined;
-  if (rows.some(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN" && row[key] === value)) return true;
-  if (validRows(rows) && rows.every(row => equalValue(row[key], value) !== undefined)) return false;
-}
-
-export const FNS = {
-  equalShare: (rows, expected, actual) => share(rows, row => equalValue(row[expected], row[actual])),
-  valueShare: (rows, field, value) => share(rows, row => equalValue(row[field], value)),
-  elapsedShare: (rows, start, end, budget) => share(rows, row => {
-    if (nonnegative(budget) && nonnegative(row[start]) && nonnegative(row[end]) && row[end] >= row[start]) {
-      return row[end] - row[start] <= budget;
-    }
-  }),
-  withinShare: (rows, field, limits, roleField) => share(rows, row => {
-    const limit = roleField ? limits?.[row[roleField]] : limits;
-    if (nonnegative(row[field]) && nonnegative(limit)) return row[field] <= limit;
-  }),
-  observedFailure,
-  p50: (a) => pct(a, 50), p95: (a) => pct(a, 95), p99: (a) => pct(a, 99), max: (a) => (num(a).length ? Math.max(...num(a)) : undefined), min: (a) => (num(a).length ? Math.min(...num(a)) : undefined),
-  mean: (a) => (num(a).length ? num(a).reduce((s, v) => s + v, 0) / num(a).length : undefined), sum: (a) => num(a).reduce((s, v) => s + v, 0), len: (a) => (Array.isArray(a) ? a.length : a && typeof a === "object" ? Object.keys(a).length : undefined),
-  countTrue: (a) => (Array.isArray(a) ? a.filter(Boolean).length : undefined), countFalse: (a) => (Array.isArray(a) ? a.filter((x) => !x).length : undefined),
-  countEq: (a, v) => (Array.isArray(a) ? a.filter((x) => x === v).length : undefined), countGt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x > v).length : undefined), countLt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x < v).length : undefined),
-  absdiff: (a, b) => Math.abs(a - b), diff: (a, b) => a - b, ratio: (a, b) => (b ? a / b : undefined), slope, wilsonLow: (k, n) => wilson(k, n)?.[0], wilsonWidth: (k, n) => { const w = wilson(k, n); return w && w[1] - w[0]; },
-  contrastMin: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.min(...pairs.map(([f, b]) => contrast(f, b))) : undefined), cvdMinDeltaE, deltaEMax: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.max(...pairs.map(([a, b]) => deltaE(a, b))) : undefined),
-  flashesPerSecondMax, outlierCount: (pts, k, m) => knnOutliers(pts, k, m)?.length, injectedCaught: (pts, idx) => { const o = knnOutliers(pts); return o && (idx || []).every((i) => o.includes(i)); },
-  multiAttackerMaxErr, missing: (have, need) => (Array.isArray(have) && Array.isArray(need) ? need.filter((x) => !have.includes(x)).length : undefined),
-  extra: (have, allowed) => (Array.isArray(have) && Array.isArray(allowed) ? have.filter((x) => !allowed.includes(x)).length : undefined),
-  dupCount: (a) => (Array.isArray(a) ? a.length - new Set(a.map((x) => JSON.stringify(x))).size : undefined),
-  allEq: (a) => (Array.isArray(a) && a.length ? a.length >= 2 && a.every((x) => JSON.stringify(x) === JSON.stringify(a[0])) : undefined),
-  countWhere: (a, key) => (Array.isArray(a) ? a.filter((x) => x && x[key]).length : undefined), countWhereNot: (a, key) => (Array.isArray(a) ? a.filter((x) => !(x && x[key])).length : undefined),
-  maxOf: (a, key) => (Array.isArray(a) && a.length ? Math.max(...a.map((x) => Number(x?.[key]))) : undefined), minOf: (a, key) => (Array.isArray(a) && a.length ? Math.min(...a.map((x) => Number(x?.[key]))) : undefined),
-  countFieldsEq: (a, k1, k2) => (Array.isArray(a) ? a.filter((x) => x && x[k1] === x[k2]).length : undefined),
-  maxSimilarDistinct: (pairs) => (Array.isArray(pairs) ? pairs.filter((p) => !p.sameRoot && p.autoMerged).length : undefined),
-  coversTasks: (rows, devices, tasks) => devices.every(device =>
-    tasks.every(task => rows.some(row => row.device === device && row.task === task))),
-  creatorLogComplete: rows => {
-    if (!Array.isArray(rows) || rows.some(row => !row || !nonblank(row.observedOn) || !nonblank(row.sourceRef) || !nonblank(row.reason))) return undefined;
-    if (rows.some(row => row.sourceOpened !== true)) return undefined;
-    return rows.every(row => row.reviewed === true);
-  },
-  taggedLinks: (links, tag) => links.filter(link => {
-    try {
-      const url = new URL(link);
-      return ["http:", "https:"].includes(url.protocol) && url.searchParams.getAll(tag.replace(/=$/, "")).some(Boolean);
-    } catch { return false; }
-  }).length,
-  matchCount: (a, re) => (Array.isArray(a) ? a.filter((s) => new RegExp(re, "i").test(String(s))).length : undefined),
-};
-
-// ---------- pack access ----------
-export function getPath(o, p) { return String(p).split(".").reduce((a, k) => (a == null ? undefined : a[k]), o); }
-export function setPath(o, p, v) { const ks = String(p).split("."); let c = o; for (const k of ks.slice(0, -1)) { if (c[k] == null || typeof c[k] !== "object") c[k] = {}; c = c[k]; } if (v === "__DELETE__") delete c[ks.at(-1)]; else c[ks.at(-1)] = v; }
-export function validatePack(pack) {
-  if (!pack || typeof pack !== "object") return "evidence pack missing";
-  if (pack.status !== "VALID") return `evidence pack status is ${pack.status ?? "absent"}, not VALID`;
-  if (typeof pack.liveSha !== "string" || !pack.liveSha.trim()) return "no liveSha in the pack: no grade without live build identity";
-  if (typeof pack.gitSha !== "string" || !pack.gitSha.trim()) return "no gitSha in the pack";
-  if (typeof pack.packId !== "string" || !pack.packId.trim()) return "no packId in the pack";
-  if (!Array.isArray(pack.artifacts) || pack.artifacts.some(a => !a || typeof a.id !== "string" || !a.id.trim())) return "invalid artifacts list";
-  if (pack.openP0 != null && (!Number.isSafeInteger(pack.openP0) || pack.openP0 < 0)) return "invalid open P0 population";
-  if (new Set(pack.artifacts.map(a => a.id)).size !== pack.artifacts.length) return "duplicate artifact id";
-  return null;
-}
-const artifactIds = (pack) => new Set((pack.artifacts || []).map((a) => a.id));
-
-function observed(value) {
-  if (value == null || (typeof value === "number" && !Number.isFinite(value))) return false;
-  if (typeof value === "string") return value.trim().length > 0;
-  if (Array.isArray(value)) return value.length > 0 && value.every(observed);
-  if (typeof value === "object") return Object.keys(value).length > 0;
-  return true;
-}
-
-function resolveArg(tok, pack, profile, used) {
-  const t = tok.trim();
-  if (/^-?\d+(\.\d+)?(e-?\d+)?$/i.test(t)) return Number(t);
-  if (/^".*"$/.test(t) || /^'.*'$/.test(t)) return t.slice(1, -1);
-  if (/^\[.*\]$/.test(t)) return JSON.parse(t);
-  if (t === "true" || t === "false") return t === "true";
-  if (t.startsWith("P.")) { const v = getPath(profile, t.slice(2)); used.profile.push(t); return observed(v) ? v : undefined; }
-  used.groups.add(t.split(".")[0]); used.paths.push(t);
-  const value = getPath(pack.metrics || {}, t);
-  return observed(value) ? value : undefined;
-}
-function evalExpr(e, pack, profile, used) {
-  if (typeof e !== "string") return e;
-  const m = e.match(/^(\w+)\((.*)\)$/);
-  if (!m) return resolveArg(e, pack, profile, used);
-  const fn = FNS[m[1]]; if (!fn) throw new Error(`unknown lens function ${m[1]}`);
-  const parts = []; let depth = 0, cur = "";
-  for (const ch of m[2]) { if ((ch === "(" || ch === "[") && ++depth) cur += ch; else if ((ch === ")" || ch === "]") && depth--) cur += ch; else if (ch === "," && depth === 0) { parts.push(cur); cur = ""; } else cur += ch; }
-  parts.push(cur);
-  const args = parts.map((a) => (/^\s*\w+\(.*\)\s*$/.test(a) ? evalExpr(a.trim(), pack, profile, used) : resolveArg(a, pack, profile, used)));
-  if (args.some((a) => a === undefined)) return undefined;
-  try {
-    const value = fn(...args);
-    return observed(value) ? value : undefined;
-  } catch (error) {
-    if (!(error instanceof TypeError || error instanceof RangeError)) throw error;
-    return undefined;
-  }
-}
-const OPS = {
-  "<=": (a, b) => a <= b, "<": (a, b) => a < b, ">=": (a, b) => a >= b, ">": (a, b) => a > b, "==": (a, b) => JSON.stringify(a) === JSON.stringify(b), "!=": (a, b) => JSON.stringify(a) !== JSON.stringify(b),
-  in: (a, b) => Array.isArray(b) && b.includes(a), covers: (a, b) => Array.isArray(a) && Array.isArray(b) && b.every((x) => a.includes(x)),
-  all: (a) => Array.isArray(a) ? a.length > 0 && a.every(Boolean) : a && typeof a === "object" ? Object.values(a).length > 0 && Object.values(a).every(Boolean) : false,
-  none: (a) => Array.isArray(a) ? a.every((x) => !x) : a && typeof a === "object" ? Object.values(a).every((x) => !x) : false,
-  true: (a) => a === true, false: (a) => a === false, nonEmpty: (a) => (Array.isArray(a) ? a.length > 0 : typeof a === "string" ? a.length > 0 : a && typeof a === "object" ? Object.keys(a).length > 0 : false),
-};
-const UNARY = new Set(["all", "none", "true", "false", "nonEmpty"]);
-
-// Evaluates one computed spec (rubric line or growth check). Missing data gives U; never a defect.
-export function evalComputed(spec, pack, profile, sampleFields = {}, line, evidenceType, receiptPolicy, receiptFields = []) {
-  const used = { groups: new Set(), paths: [], profile: [] }, findings = [];
-  let level = 4, missing = spec.conds.length ? null : "no measured conditions";
-  if (spec.rowBinding) {
-    const binding = spec.rowBinding;
-    const rows = pack.metrics?.[binding.group]?.samples;
-    if (!validRows(rows) || !rows.every(row => boundRow(row, binding, profile))) {
-      missing = `metrics.${binding.group} needs the declared case provenance`;
-    }
-  }
-  for (const c of spec.conds) {
-    const [lhs, op, rhs, tier = "d"] = c;
-    const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
-    if (a === undefined || (!UNARY.has(op) && b === undefined)) { missing = missing || `${lhs}${UNARY.has(op) ? "" : ` or ${rhs}`} not in pack`; continue; }
-    if ((["<", "<=", ">", ">="].includes(op) && (!Number.isFinite(a) || !Number.isFinite(b))) ||
-        (["true", "false"].includes(op) && typeof a !== "boolean")) {
-      missing ||= `invalid measured type for ${lhs}`;
-      continue;
-    }
-    if (!OPS[op](a, b)) { findings.push(`${lhs} = ${JSON.stringify(a)} fails ${op}${UNARY.has(op) ? "" : ` ${rhs} (${JSON.stringify(b)})`}${c[4] ? `: ${c[4]}` : ""}`); level = Math.min(level, LEVEL_FOR_FAIL[tier] ?? 2); }
-  }
-  const ids = artifactIds(pack), ev = [];
-  for (const g of used.groups) {
-    const group = pack.metrics?.[g];
-    const fields = new Set(sampleFields[g] || ["measuredCases"]);
-    if (group && "measuredCases" in Object(group)) fields.add("measuredCases");
-    for (const field of fields) {
-      const value = group?.[field];
-      const count = Array.isArray(value) && observed(value) ? value.length : value;
-      if (!Number.isSafeInteger(count) || count <= 0) missing ||= `metrics.${g}.${field} needs a nonempty sample or positive case count`;
-      const minCases = profile?.bands?.minCases;
-      if (Number.isSafeInteger(minCases) && minCases >= 1) {
-        const observedCount = Array.isArray(value)
-          ? value.filter(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN").length
-          : (Number.isSafeInteger(count) ? count : 0);
-        if (observedCount < minCases) {
-          missing ||= `metrics.${g}.${field} has ${observedCount} observed case(s); profile.bands.minCases requires ${minCases}`;
-        }
-      }
-    }
-    const artifact = group?.artifactsByLine?.[line] ?? group?.artifact;
-    if (ids.has(artifact)) ev.push(artifact);
-    else missing ||= `metrics.${g} has no artifact id present in pack.artifacts`;
-    if (receiptPolicy === "build-scope-line-v1") {
-      const receipt = pack.artifacts.find(item => item.id === artifact);
-      const boundContext = receiptFields.every(field => scalar(profile[field])
-        && receipt?.context?.[field] === profile[field]);
-      if (!receipt || group?.status === "NOT_RUN" || receipt.status === "NOT_RUN" || !boundContext || typeof receipt.source !== "string" || !receipt.source.trim()
-          || receipt.gitSha !== pack.gitSha || receipt.liveSha !== pack.liveSha
-          || typeof profile.scope !== "string" || !profile.scope.trim()
-          || receipt.scope !== profile.scope || receipt.lineId !== line) {
-        missing ||= `metrics.${g} needs a receipt for this build, scope and line`;
-      }
-    }
-  }
-  if (evidenceType && !pack.artifacts.some(a => ev.includes(a.id) && a.kind === evidenceType)) missing ||= `line needs ${evidenceType} evidence`;
-  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared" };
-  return { level, evidenceIds: [...new Set(ev)], findings, evidenceMode: "pack-declared" };
-}
-// Judged lines: a human or model judgement is accepted only with evidence that exists in this pack and matches the line's evidence type.
-export function evalJudged(id, evidenceType, pack) {
-  const j = pack.judgements?.[id];
-  if (!j) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no judgement recorded" };
-  const ids = artifactIds(pack), kinds = Object.fromEntries((pack.artifacts || []).map((a) => [a.id, a.kind]));
-  if (![0, 1, 2, 3, 4].includes(j.level)) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement level not 0 to 4" };
-  if (typeof j.judge !== "string" || !j.judge.trim()) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement has no named judge" };
-  if (!Array.isArray(j.evidenceIds) || !j.evidenceIds.length || !j.evidenceIds.every((e) => ids.has(e))) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement cites evidence that is not in this pack" };
-  if (evidenceType && !j.evidenceIds.some((e) => kinds[e] === evidenceType)) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: line needs ${evidenceType} evidence` };
-  return { level: j.level, evidenceIds: j.evidenceIds, findings: j.level < 3 ? [j.note || "judged below pass"] : [], judge: j.judge };
-}
-
-// Contribution = weight * level / 4.
-export function scoreLevels(rubric, levels, applicable = true, openP0 = 0) {
-  let supported = 0, evaluated = 0, belowPass = 0;
-  for (const l of rubric.lines) { const lv = levels[l.id]; if (lv !== undefined && lv !== "U" && lv !== "NA") { supported += (l.weight * lv) / 4; evaluated += l.weight; if (lv < l.passAt) belowPass++; } }
-  const coverage = evaluated / 100;
-  return { supportedPoints: +supported.toFixed(2), coverage: +coverage.toFixed(2), grade: +supported.toFixed(2), verdict: openP0 > 0 ? "BLOCKED" : belowPass > 0 || coverage < 1 ? "CONDITIONAL" : "PASS",
-    interval: { low: +supported.toFixed(2), high: +(supported + (100 - evaluated)).toFixed(2), note: "low treats UNMEASURED as 0, high as full credit" } };
-}
-const key = (...p) => crypto.createHash("sha256").update(p.join("|")).digest("hex").slice(0, 16);
-
-// A case inventory belongs to the approved profile. Each observation cites the live build
-// and an artifact of the line's declared kind. Incomplete coverage earns U.
-const nonblank = value => typeof value === "string" && value.trim().length > 0;
-const receiptTypes = {
-  ids: value => Array.isArray(value) && value.length > 0 && value.every(nonblank) && new Set(value).size === value.length,
-  samples: value => Array.isArray(value) && value.length > 0 && value.every(x => Number.isFinite(x) && x >= 0),
-  text: nonblank, count: value => Number.isSafeInteger(value) && value >= 0,
-  positive: value => Number.isSafeInteger(value) && value > 0,
-  number: Number.isFinite, bool: value => typeof value === "boolean",
-  sha256: value => typeof value === "string" && /^[a-f0-9]{64}$/i.test(value),
-  color: value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)
-};
-function receiptLevel(rule, line, pack, profile, previous) {
-  const inventory = profile.cases?.[rule.name], rows = pack.receipts?.[rule.name];
-  const missing = reason => ({ level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: " + rule.name + " " + reason });
-  if (rule.inventorySource) {
-    const exportRecord = pack.populations?.[rule.name];
-    if (exportRecord?.source !== "read-only-export" || exportRecord.liveSha !== pack.liveSha ||
-        !pack.artifacts.some(a => a.id === exportRecord.artifact && a.kind === rule.inventorySource) ||
-        !Number.isSafeInteger(exportRecord.count) || exportRecord.count < 0) return missing("needs the reviewed intake export");
-    if (!Array.isArray(inventory) || exportRecord.count !== inventory.length) return missing("case list disagrees with intake export");
-    const memberRows = getPath({ metrics: pack.metrics }, rule.members.path);
-    if (!exportRecord.count && Array.isArray(rows) && rows.length === 0 && Array.isArray(memberRows) && memberRows.length === 0) {
-      return missing("has a verified empty intake export; zero executed cases");
-    }
-  }
-  const keyed = entries => Array.isArray(entries) && entries.length > 0 &&
-    entries.every(e => nonblank(e?.id)) && new Set(entries.map(e => e.id)).size === entries.length;
-  if (!keyed(inventory) || !keyed(rows) || rows.length !== inventory.length) return missing("needs one row for each approved case");
-  const context = { profile, metrics: pack.metrics };
-  if (rule.population) {
-    const source = getPath(context, rule.population);
-    if (rows.length !== (Array.isArray(source) ? source.length : source)) return missing("does not match the measured population");
-  }
-  if (rule.members) {
-    const { path, field, caseField } = rule.members;
-    const source = getPath(context, path);
-    const keys = inventory.map(c => c[caseField]);
-    if (!Array.isArray(source) || source.length !== keys.length || new Set(keys).size !== keys.length ||
-        !keys.every(k => source.some(record => record?.[field] === k))) return missing("does not match the source case IDs");
-  }
-  if (rule.axes) {
-    const axes = Object.entries(rule.axes);
-    let size = 1;
-    for (const [field, source] of axes) {
-      const axis = getPath(context, source);
-      if (!Array.isArray(axis) || !axis.length || new Set(axis).size !== axis.length ||
-          !rows.every(row => axis.includes(row[field]))) return missing("needs the approved " + field + " axis");
-      size *= axis.length;
-    }
-    const combinations = rows.map(row => JSON.stringify(axes.map(([field]) => row[field])));
-    if (rows.length !== size || new Set(combinations).size !== size) return missing("needs the complete case matrix");
-  }
-  if (previous.level === "U") return previous;
-  const cases = new Map(inventory.map(e => [e.id, e]));
-  const artifacts = new Map(pack.artifacts.map(a => [a.id, a.kind]));
-  const evidenceIds = new Set(previous.evidenceIds);
-  if (rule.inventorySource) evidenceIds.add(pack.populations[rule.name].artifact);
-  const findings = [...previous.findings];
-  let level = previous.level;
-  const mismatched = new Set();
-  let mismatchCap = 3;
-  for (const entry of rows) {
-    const row = { ...entry };
-    const target = cases.get(row.id);
-    if (!target || row.liveSha !== pack.liveSha || (row.status !== undefined && row.status !== "RUN") || artifacts.get(row.artifact) !== line.evidence) return missing("needs a current " + line.evidence + " for " + row.id);
-    evidenceIds.add(row.artifact);
-    for (const [field, type] of Object.entries(rule.fields)) {
-      const valid = type.startsWith("artifact:") ? artifacts.get(row[field]) === type.slice(9) : receiptTypes[type](row[field]);
-      if (!valid) return missing(row.id + " needs " + field + " (" + type + ")");
-      if (type.startsWith("artifact:")) evidenceIds.add(row[field]);
-    }
-    for (const [field, [fn, left, right]] of Object.entries(rule.derive || {})) {
-      const operations = { last: list => list.at(-1), ancestorBehind: (chain, live) => chain.includes(live) ? live !== chain.at(-1) : undefined, p95: FNS.p95, length: a => a.length, contrast, deltaE, diff: FNS.diff, ratio: FNS.ratio, absdiff: FNS.absdiff, different: (a, b) => a !== b };
-      row[field] = operations[fn](row[left], row[right]);
-    }
-    for (const [field, op, targetValue, cap] of rule.tests) {
-      const match = typeof targetValue === "string" && /^(case|row|profile|pack)\.(.+)$/.exec(targetValue);
-      const expected = match ? getPath({case: target, row, profile, pack}, targetValue) : targetValue;
-      const actual = row[field];
-      if (typeof actual !== typeof expected || !observed(expected)) return missing(row.id + " needs a comparable " + targetValue);
-      if (!OPS[op](actual, expected)) {
-        findings.push(rule.name + "/" + row.id + ": " + field + " fails " + op + " " + targetValue);
-        if (rule.matchRate?.fields.includes(field)) {
-          mismatched.add(row.id);
-          mismatchCap = Math.min(mismatchCap, cap);
-        } else level = Math.min(level, cap);
-      }
-    }
-  }
-  if (rule.matchRate) {
-    const minimum = getPath(context, rule.matchRate.minimum), matched = rows.length - mismatched.size;
-    if (!Number.isFinite(minimum) || minimum < 0 || minimum > 1) return missing("needs a match rate between zero and one");
-    if (getPath(context, rule.matchRate.matched) !== matched) {
-      findings.push(rule.name + ": reported matches disagree with decoded events");
-      level = Math.min(level, 1);
-    } else if (mismatched.size) level = Math.min(level, matched / rows.length >= minimum ? 3 : mismatchCap);
-  }
-  if (rule.spread) {
-    const maximum = getPath(context, rule.spread.maximum);
-    if (rows.length < 2 || !Number.isFinite(maximum)) return missing("needs two devices and an approved spread");
-    const values = rows.map(row => row[rule.spread.field]);
-    if (Math.max(...values) - Math.min(...values) > maximum) {
-      findings.push(rule.name + ": measured device spread exceeds the approved maximum");
-      level = Math.min(level, 1);
-    }
-  }
-  return { ...previous, level, findings, evidenceIds: [...evidenceIds] };
-}
-
-
-// Non-synthetic packs identify a producer's reviewed profile and the local artifact bytes.
-function canonical(value) {
-  if (Array.isArray(value)) return value.map(canonical);
-  if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])]));
-  return value;
-}
-function hashFile(file) {
-  const hash = crypto.createHash("sha256");
-  const fd = fs.openSync(file, "r"), buffer = Buffer.alloc(65536);
-  try {
-    let length;
-    while ((length = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, length));
-    return hash.digest("hex");
-  } finally { fs.closeSync(fd); }
-}
-function verifyLive(pack, profile, directory) {
-  if (pack.synthetic === true) return null;
-  const r = pack.producerReceipt;
-  if (!r || r.schema !== "game-evidence-v1" || !nonblank(r.producer) || !nonblank(r.profileId) ||
-      r.packId !== pack.packId || r.gitSha !== pack.gitSha || r.liveSha !== pack.liveSha) return "missing or incompatible producer receipt";
-  if (!directory) return "local evidence directory required to verify artifact bytes";
-  const digest = value => crypto.createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
-  if (r.artifactsSha256 !== digest(pack.artifacts)) return "artifact manifest differs from producer receipt";
-  if (r.profileSha256 !== digest(profile)) return "profile differs from producer receipt";
-  if (r.observationsSha256 !== digest([pack.metrics ?? {}, pack.receipts ?? {}, pack.judgements ?? {}, pack.populations ?? {}, pack.openP0 ?? 0])) return "observations differ from producer receipt";
-  if (!nonblank(r.device) || !nonblank(r.hook) || !pack.artifacts.some(a => a.id === r.gameplayArtifact && ["capture", "trace"].includes(a.kind))) return "missing gameplay sample, hook or device";
-  try {
-    const root = fs.realpathSync(directory);
-    for (const a of pack.artifacts) {
-      if (!nonblank(a.path) || path.isAbsolute(a.path) || !/^[a-f0-9]{64}$/i.test(a.sha256 || "")) return "missing artifact path or SHA-256";
-      const file = fs.realpathSync(path.resolve(root, a.path));
-      const rel = path.relative(root, file);
-      if (!rel || rel.startsWith(".." + path.sep) || rel === ".." || path.isAbsolute(rel) || !fs.statSync(file).isFile()) return "artifact outside local evidence files";
-      if (hashFile(file) !== a.sha256.toLowerCase()) return "artifact bytes differ from producer receipt";
-    }
-  } catch { return "artifact file unavailable"; }
-  return null;
-}
-
-
-// Approved rubric profiles mark lines (and, optionally, release blockers) not applicable before scoring.
-// Rule: inside a pillar, the applicable line takes the pillar's points; when a whole pillar is not applicable,
-// its points are shared out over the remaining lines in proportion to their weights. A single profile keeps
-// the weights written in the rubric (the validator checks they follow this rule).
-export function ruleWeights(R, notApplicable) {
-  const w = Object.fromEntries(R.lines.map((l) => [l.id, l.weight]));
-  let freed = 0;
-  // Group by pillar; the engine's embedded rubric has no pillar names, and line ids are always "<pillar-slug>:<n>".
-  const pillars = new Map();
-  for (const l of R.lines) { const k = l.pillar ?? String(l.id).split(":")[0]; if (!pillars.has(k)) pillars.set(k, []); pillars.get(k).push(l); }
-  for (const lines of pillars.values()) {
-    const open = lines.filter((l) => !notApplicable.has(l.id));
-    const total = lines.reduce((t, l) => t + l.weight, 0), current = open.reduce((t, l) => t + l.weight, 0);
-    for (const l of lines) w[l.id] = notApplicable.has(l.id) ? 0 : current ? (l.weight * total) / current : 0;
-    if (!open.length) freed += total;
-  }
-  const open = R.lines.filter((l) => w[l.id] > 0), current = open.reduce((t, l) => t + w[l.id], 0);
-  if (!open.length) return null;
-  if (freed) for (const l of open) w[l.id] = (w[l.id] * (current + freed)) / current;
-  return w;
-}
-export function profileWeights(R, pname) {
-  if (pname == null || pname === "" || (Array.isArray(pname) && !pname.length)) return { weights: null, names: [], offBlockers: new Set() };
-  const names = [].concat(pname);
-  const unknown = names.find((n) => typeof n !== "string" || !R.profiles?.[n]);
-  if (unknown !== undefined) return { error: `unknown rubric profile ${unknown}` };
-  const offBlockers = new Set(names.flatMap((n) => R.profiles[n].blockersNotApplicable || []));
-  if (names.length === 1) return { weights: R.profiles[names[0]].weights, names, offBlockers };
-  const na = new Set(names.flatMap((n) => Object.entries(R.profiles[n].weights).filter(([, w]) => w === 0).map(([id]) => id)));
-  const weights = ruleWeights(R, na);
-  return weights ? { weights, names, offBlockers } : { error: `rubric profiles ${names.join(", ")} leave no line to score` };
-}
-
-export function grade(LENS, pack, profileOverride, directory) {
-  const profile = { ...(pack?.profile || {}), ...(profileOverride || {}) };
-  const R = LENS.rubric, bad = validatePack(pack) || verifyLive(pack, profile, directory);
-  const head = { templateId: R.id, rubricVersion: R.version, rubricHash: R.hash, engine: { kit: KIT_VERSION, lens: LENS.lensVersion }, evidenceNote: "Synthetic examples use declared artifacts. For a real pack the engine checks local artifact bytes and the producer receipt. Measurements and producer identity still require owner review." };
-  if (bad) return { ...head, packId: pack?.packId ?? null, gitSha: pack?.gitSha ?? null, liveSha: pack?.liveSha ?? null, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: bad };
-  const base = { ...head, packId: pack.packId, gitSha: pack.gitSha, liveSha: pack.liveSha, synthetic: !!pack.synthetic };
-  if (LENS.applicability) { const v = getPath(pack.metrics || {}, LENS.applicability.path); if (v === false || v === undefined || v === null) return { ...base, applicable: false, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "PASS", reason: `N/A: ${LENS.applicability.gate}` }; }
-  if (R.receiptPolicy === "build-scope-line-v1" && profile.bands != null) {
-    const { floor, pass, target } = profile.bands;
-    if ([floor, pass, target].some(value => !Number.isFinite(value)) || !(0 < floor && floor < pass && pass < target && target <= 1)) {
-      return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null,
-        verdict: "INVALID", reason: "profile.bands requires 0 < floor < pass < target <= 1" };
-    }
-  }
-  // Optional. When set, a line with fewer observed cases than minCases reads U.
-  if (profile.bands != null && profile.bands.minCases != null) {
-    const minCases = profile.bands.minCases;
-    if (!Number.isSafeInteger(minCases) || minCases < 1) {
-      return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null,
-        verdict: "INVALID", reason: "profile.bands.minCases must be a positive integer when set" };
-    }
-  }
-  const levels = {}, lines = [], tickets = [];
-  // Approved rubric profile (for example single-language): reweights lines; a weight-0 line is N/A by profile and never a defect.
-  // Several profiles may be combined (for example ["no-aiming", "offline-only"]); see profileWeights.
-  const pname = profile.rubricProfile, applied = profileWeights(R, pname), pw = applied.weights;
-  if (applied.error) return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: applied.error };
-  const RL = R.lines.map((l) => (pw && l.id in pw ? { ...l, weight: pw[l.id] } : l)), RW = { ...R, lines: RL };
-  for (const rl of RL) {
-    if (rl.weight === 0) { levels[rl.id] = "NA"; lines.push({ id: rl.id, kind: "profile", level: "NA", evidenceIds: [], findings: [], reason: `N/A by approved rubric profile ${applied.names.join(", ")}` }); continue; }
-    const spec = LENS.lines[rl.id];
-    let r = !spec ? { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no lens for this line" } : spec.kind === "judged" ? evalJudged(rl.id, rl.evidence, pack) : evalComputed(spec, pack, profile, R.sampleFields, rl.id, rl.evidence, R.receiptPolicy, R.receiptFields);
-    for (const rule of rl.receipts || []) {
-      if (r.level === "U" && !rule.inventorySource) break;
-      r = receiptLevel(rule, rl, pack, profile, r);
-    }
-    levels[rl.id] = r.level; lines.push({ id: rl.id, kind: spec?.kind ?? "none", ...r });
-    if (typeof r.level === "number" && r.level < rl.passAt) tickets.push({ key: key(R.id, rl.id, r.findings[0] || ""), lineId: rl.id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" });
-  }
-  const checks = Object.entries(LENS.checks || {}).map(([id, spec]) => { const r = evalComputed(spec, pack, profile, R.sampleFields); if (typeof r.level === "number" && r.level < 3) tickets.push({ key: key(R.id, id, r.findings[0] || ""), checkId: id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" }); return { id, areas: spec.areas || [], pass: typeof r.level === "number" ? r.level >= 3 : null, ...r }; });
-  const blocking = [], unmeasuredBlockers = [];
-  // A blocker on a line that the approved rubric profile marks not applicable (weight 0) does not apply.
-  for (const rule of (R.releaseBlockers || []).filter((b) => RL.find((l) => l.id === b.line)?.weight !== 0 && !applied.offBlockers.has(b.id))) {
-    // Evaluate the safety evidence independently. A missing sibling metric cannot hide measured loss.
-    const result = evalComputed({ conds: [rule.condition] }, pack, profile, R.sampleFields, rule.line, rule.evidence, R.receiptPolicy, R.receiptFields);
-    if (result.level === "U") unmeasuredBlockers.push(rule.id);
-    else if (result.findings.length) blocking.push({ id: rule.id, reason: rule.reason, evidenceIds: result.evidenceIds });
-  }
-  for (const line of RL) for (const rule of line.receipts || []) {
-    if (!rule.blockOn || line.weight === 0) continue;
-    const rows = pack.receipts?.[rule.name], cases = profile.cases?.[rule.name];
-    if (!Array.isArray(rows) || !Array.isArray(cases)) continue;
-    for (const row of rows) {
-      if (!row || (row.status !== undefined && row.status !== "RUN") || row.liveSha !== pack.liveSha || !cases.some(c => c?.id === row.id) ||
-          !pack.artifacts.some(a => a.id === row.artifact && a.kind === line.evidence)) continue;
-      for (const [field, op, target] of rule.tests.filter(([field]) => rule.blockOn.includes(field))) {
-        const expected = typeof target === "string" && target.startsWith("profile.") ? getPath(profile, target.slice(8)) : target;
-        if (receiptTypes[rule.fields[field]](row[field]) && typeof row[field] === typeof expected && !OPS[op](row[field], expected)) {
-          blocking.push({ id: rule.name + "/" + row.id + "/" + field, reason: rule.description, evidenceIds: [row.artifact] });
-        }
-      }
-    }
-  }
-  if (R.receiptPolicy === "build-scope-line-v1" && pack.openP0 > 0) {
-    blocking.push({ id: "open-p0", reason: "The pack reports an unresolved P0.", evidenceIds: [] });
-  }
-  const score = scoreLevels(RW, levels, true, pack.openP0 || 0);
-  if (blocking.length) { score.verdict = "BLOCKED"; score.grade = 0; }
-  else if (unmeasuredBlockers.length && score.verdict === "PASS") score.verdict = "CONDITIONAL";
-  return { ...base, applicable: true, lines, ...(pname ? { rubricProfile: pname } : {}), ...score, ...(blocking.length || R.releaseBlockers?.length ? { blocking, unmeasuredBlockers } : {}), checks, tickets };
-}
-
-// ---------- fixtures ----------
-// When a pack sets minCases, a one-row failure would read U. Repeat the provided rows so the fixture stays a measured miss.
-function padMutationSet(set, minCases) {
-  if (!(minCases >= 1) || !set) return set;
-  const out = { ...set };
-  for (const [key, value] of Object.entries(out)) {
-    if (!Array.isArray(value) || value.length === 0 || value.length >= minCases) continue;
-    if (!value.every(row => row && typeof row.caseId === "string" && row.caseId.trim())) continue;
-    const padded = [...value];
-    let i = 0;
-    while (padded.length < minCases) {
-      const src = value[i % value.length];
-      i += 1;
-      const row = { ...src, caseId: `${src.caseId}-x${padded.length + 1}` };
-      if (typeof src.offerRef === "string" && src.offerRef) row.offerRef = `${src.offerRef}-x${padded.length + 1}`;
-      padded.push(row);
-    }
-    out[key] = padded;
-  }
-  return out;
-}
-
-export function mutations(LENS, good) {
-  const cases = [];
-  const minCases = good?.profile?.bands?.minCases;
-  const all = [...Object.entries(LENS.lines).map(([id, s]) => [id, s]), ...Object.entries(LENS.checks || {}).map(([id, s]) => [id, s])];
-  for (const [id, s] of all) {
-    if (s.kind === "judged") {
-      cases.push({ id: `${id}#empty`, line: id, expect: "U", set: { [`judgements.${id}.evidenceIds`]: [] } });
-      continue;
-    }
-    const { groups, paths } = inputs(s);
-    const empty = new Map();
-    for (const path of paths) if (Array.isArray(getPath(good.metrics, path))) empty.set(path, []);
-    for (const group of groups) for (const field of LENS.rubric.sampleFields?.[group] || ["measuredCases"]) {
-      const path = `${group}.${field}`;
-      empty.set(path, Array.isArray(getPath(good.metrics, path)) ? [] : 0);
-    }
-    for (const [path, value] of empty) cases.push({ id: `${id}#empty-${path}`, line: id, expect: "U", set: { [`metrics.${path}`]: value } });
-    for (const [i, n] of (s.neg || []).entries()) cases.push({ id: `${id}#neg${i + 1}`, line: id, expect: "fail", areas: s.areas || [], set: padMutationSet(n, minCases) });
-    const first = s.miss || s.conds.map((c) => String(c[0]).match(/(?<![\w.])(?!P\.)[a-zA-Z]\w*\.[\w.]+/)?.[0]).find(Boolean);
-    if (first) cases.push({ id: `${id}#missing`, line: id, expect: "U", areas: [], del: [`metrics.${first}`] });
-  }
-  for (const line of LENS.rubric.lines) for (const rule of line.receipts || []) {
-    const path = "receipts." + rule.name;
-    const common = { line: line.id, expect: "U" };
-    cases.push({ ...common, id: rule.name + "#missing-row", set: { [path]: good.receipts[rule.name].slice(1) } });
-    cases.push({ ...common, id: rule.name + "#stale", set: { [path + ".0.liveSha"]: "other-build" } });
-    cases.push({ ...common, id: rule.name + "#artifact", set: { [path + ".0.artifact"]: "unknown-artifact" } });
-  }
-  for (const line of Object.keys(LENS.lines)) for (const fixture of LENS.lines[line].cases || []) cases.push({ ...fixture, line });
-  for (const rule of LENS.rubric.releaseBlockers || []) {
-    cases.push({ id: rule.id, line: rule.line, expect: "BLOCKED", set: padMutationSet(rule.fixture, minCases) });
-  }
-  if (LENS.rubric.receiptPolicy === "build-scope-line-v1") {
-    cases.push({ id: "open-p0", line: null, expect: "BLOCKED", set: { openP0: 1 } });
-  }
-  return { note: "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.", cases };
-}
-export function applyCase(good, c) { const p = JSON.parse(JSON.stringify(good)); for (const [k, v] of Object.entries(c.set || {})) setPath(p, k, v); for (const k of c.del || []) setPath(p, k, "__DELETE__"); return p; }
-export function runFixtures(LENS, good, { line = null } = {}) {
-  const fails = [], lv = (rec, id) => (rec.lines.find((l) => l.id === id) || rec.checks?.find((c) => c.id === id))?.level;
-  const base = grade(LENS, good);
-  if (base.verdict !== "PASS") fails.push(`good pack refused: ${base.reason}`);
-  for (const [id, s] of Object.entries(LENS.lines)) if (line === null || line === id) { const v = lv(base, id); if (s.kind !== "judged" && v !== "NA" && !(typeof v === "number" && v >= 3)) fails.push(`good pack should pass ${id}, got ${v}`); }
-  const cases = mutations(LENS, good).cases.filter((c) => line === null || c.line === line);
-  if (!cases.length) fails.push(`no fixtures for ${line ?? "suite"}`);
-  for (const c of cases) {
-    const result = grade(LENS, applyCase(good, c));
-    if (c.expect === "BLOCKED") {
-      if (result.verdict !== "BLOCKED" || result.grade !== 0 || !result.blocking?.some(b => b.id === c.id)) {
-        fails.push(`${c.id}: measured safety failure must block with grade 0`);
-      }
-      continue;
-    }
-    const got = lv(result, c.line);
-    const ok = c.expect === "fail" ? typeof got === "number" && got < 3 : got === c.expect;
-    if (!ok) fails.push(`${c.id}: expected ${c.expect}, got ${got}`);
-  }
-  for (const [label, mut] of [["INVALID status", { status: "INVALID" }], ["no liveSha", { liveSha: null }], ["no pack id", { packId: null }]]) { const r = grade(LENS, { ...good, ...mut }); if (r.verdict !== "INVALID" || r.grade !== null) fails.push(`NEGATIVE: ${label} must be refused`); }
-  for (const [id, s] of Object.entries(LENS.lines)) if (s.kind === "judged" && (!line || line === id)) { const p = JSON.parse(JSON.stringify(good)); p.judgements = p.judgements || {}; p.judgements[id] = { level: 4, judge: "fixture", evidenceIds: ["made-up-artifact-id"] }; if (lv(grade(LENS, p), id) !== "U") fails.push(`NEGATIVE: judged ${id} accepted an evidence id not in the pack`); }
-  for (const [pn, pd] of Object.entries(LENS.rubric.profiles || {})) if (!line) {
-    const r = grade(LENS, { ...good, profile: { ...(good.profile || {}), rubricProfile: pn } }); const zero = Object.entries(pd.weights).filter(([, w]) => w === 0).map(([k]) => k);
-    if (r.verdict === "INVALID" || !zero.every((z) => r.lines.find((l) => l.id === z)?.level === "NA")) fails.push(`NEGATIVE: rubric profile ${pn} must mark ${zero.join(", ")} N/A`);
-    for (const rule of LENS.rubric.releaseBlockers || []) {
-      if (!zero.includes(rule.line) && !(pd.blockersNotApplicable || []).includes(rule.id)) continue;
-      const mutated = applyCase(good, { set: rule.fixture });
-      const blocked = grade(LENS, { ...mutated, profile: { ...(mutated.profile || {}), rubricProfile: pn } });
-      if (blocked.blocking?.some((b) => b.id === rule.id)) fails.push(`NEGATIVE: release blocker ${rule.id} must not apply under rubric profile ${pn}`);
-    }
-  }
-  if (LENS.applicability && !line) { const p = JSON.parse(JSON.stringify(good)); setPath(p.metrics, LENS.applicability.path, "__DELETE__"); const r = grade(LENS, p); if (r.applicable !== false || r.grade !== null) fails.push("NEGATIVE: absent applicability input must give N/A with grade null"); }
-  return { status: fails.length ? "FAIL" : "PASS", cases: cases.length, fails };
-}
-
-
-function inputs(spec) {
-  const used = { groups: new Set(), paths: [], profile: [] };
-  for (const [lhs, op, rhs] of spec.conds || []) {
-    evalExpr(lhs, {}, {}, used);
-    if (!UNARY.has(op)) evalExpr(rhs, {}, {}, used);
-  }
-  return used;
-}
-
-// ---------- CLI ----------
-export function cli(LENS, metaUrl) {
-  // Resolve both sides so spaces, Windows drive letters, and symlinks compare equal.
-  if (path.resolve(process.argv[1] || "") !== fileURLToPath(metaUrl)) return;
-  const a = process.argv.slice(2), get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
-  if (a[0] === "--meta") {
-    const lines = Object.fromEntries(Object.entries(LENS.lines).map(([k, v]) => {
-      const rl = (LENS.rubric.lines || []).find((l) => l.id === k) || {};
-      const { groups, paths, profile } = inputs(v);
-      const populations = [...groups].flatMap(g => (LENS.rubric.sampleFields?.[g] || ["measuredCases"]).map(f => g + "." + f));
-      return [k, { ...(rl.receipts ? { receipts: rl.receipts } : {}), weight: rl.weight, fields: [...new Set([...paths, ...populations])], profile: [...new Set(profile)], kind: v.kind, ...(v.rowBinding ? { rowBinding: v.rowBinding } : {}), areas: v.areas || [], why: v.why || "", name: rl.name || "", level4: rl.level4 || "", level0: rl.level0 || "" }];
-    }));
-    console.log(JSON.stringify({ templateId: LENS.rubric.id, lensVersion: LENS.lensVersion, ...(LENS.rubric.receiptFields ? { receiptFields: LENS.rubric.receiptFields } : {}), lines, checks: Object.fromEntries(Object.entries(LENS.checks || {}).map(([k, v]) => {
-      const { groups, paths, profile } = inputs(v);
-      const populations = [...groups].flatMap(g => (LENS.rubric.sampleFields?.[g] || ["measuredCases"]).map(f => g + "." + f));
-      return [k, { areas: v.areas || [], why: v.why || "", fields: [...new Set([...paths, ...populations])], profile: [...new Set(profile)] }];
-    })) }, null, 1));
-    return;
-  }
-  if (a[0] === "--mutations") { console.log(JSON.stringify(mutations(LENS, JSON.parse(fs.readFileSync(a[1], "utf8"))), null, 1)); return; }
-  if (a[0] === "--fixtures" || a[0] === "--selftest") {
-    if (a.length !== 2 || !a[1]) { console.error("usage: node engine/lens.mjs --fixtures <good-pack.json>"); process.exit(2); }
-    const r = runFixtures(LENS, JSON.parse(fs.readFileSync(a[1], "utf8")));
-    console.log(JSON.stringify(r, null, 1));
-    if (r.status !== "PASS") process.exit(1);
-    return;
-  }
-  if (!a[0]) { console.error("usage: node engine/lens.mjs <pack.json> [--profile profile.json] | --meta | --mutations <good-pack.json> | --fixtures <good-pack.json>"); process.exit(2); }
-  try {
-    const pack = JSON.parse(fs.readFileSync(a[0], "utf8"));
-    const prof = get("--profile") ? JSON.parse(fs.readFileSync(get("--profile"), "utf8")) : null;
-    console.log(JSON.stringify(grade(LENS, pack, prof, path.dirname(path.resolve(a[0]))), null, 1));
-  } catch (error) {
-    console.log(JSON.stringify({ ...grade(LENS, null), reason: error.message }, null, 1));
-    process.exitCode = 1;
-  }
-}
-```
+- A part is missing, or one of the six files is in no part you have: stop, say which, and grade nothing.
+- A file cannot be written exactly as shown, or `node engine/lens.mjs fixtures/good-pack.json` does not print verdict PASS and grade 100 (coverage 1): stop, say which file, and grade nothing.
+- `node tests/test-lens-contract.mjs` or `node tests/lens-negative-fixtures.mjs` fails, when you have those files: stop and report the failure. A grade from a broken engine is not a grade.
+- Node is not available: say so, record the grade as NOT_RUN, and do not estimate one.
 
 ## engine/lens.mjs
 
 ```js
-// Game Vibes Director lens 1.1.0 for rubric gbf-01-game-feel v1.3.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Game Feel Director lens 3.0.0 for rubric gbf-01-game-feel v3.0.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.1.0","rubric":{"id":"gbf-01-game-feel","version":"1.3.0","hash":"sha256:4d8030ea2e37ea17337d68acfb9469ba366c072050a39723fad04beac0509555","sampleFields":{"latency":["runs"],"heldInput":["bufferedPressHonored"],"hitFeedback":["visualByDevice"],"readyCue":["emitCounts"],"tasks":["devices"],"targeting":["errorDegP95"],"camera":["viewports"],"reducedMotion":["promised"]},"releaseBlockers":[],"lines":[{"receipts":[{"name":"deviceLatency","description":"Record independent runs for every supported input. Compare the observed p95 against the signed-off latency budget.","fields":{"device":"text","run":"text","seed":"text","samples":"positive","latencyMs":"samples"},"tests":[["device","==","case.device",1],["run","==","case.run",1],["seed","==","case.seed",1],["p95Ms","<=","profile.inputLatencyP95Ms",2],["samples","==","row.sampleCount",1]],"axes":{"device":"profile.inputDevices","run":"profile.latencyRunIds"},"derive":{"p95Ms":["p95","latencyMs"],"sampleCount":["length","latencyMs"]}}],"id":"response:1","weight":10,"passAt":3,"evidence":"capture","name":"Input-to-action latency sample","level4":"Input response meets the approved budget across the supported devices and repeated runs. All approved `deviceLatency` cases pass on the reviewed build.","level0":"No latency sample exists for the build, or a required action produces no response"},{"id":"response:2","weight":10,"passAt":3,"evidence":"capture","name":"Buffered and held input behaviour","level4":"A buffered press and a held input produce the documented action at the intended cadence across the tested input paths","level0":"A capture shows a held or buffered input behaving differently from what the game teaches"},{"id":"readable-feedback:1","weight":10,"passAt":3,"evidence":"capture","name":"Action feedback capture","level4":"The expected visual and audio cues for the chosen action are recognizable in captures for each tested device","level0":"The expected action confirmation is missing or unreadable in the capture"},{"receipts":[{"name":"readyEmissions","description":"Identify the emitting caller and count once per traced ready event.","fields":{"caller":"text","sourceLine":"positive","emits":"count"},"tests":[["emits","==",1,0]],"population":"metrics.readyCue.emitCounts"}],"id":"readable-feedback:2","weight":10,"passAt":3,"evidence":"trace","name":"Ready-again cues","level4":"A ready-again event (cooldown done, turn start, crop ready) emits its configured cue exactly once (the emitting caller traced to file and line) on every run. All approved `readyEmissions` cases pass on the reviewed build.","level0":"An observed ready event emits zero cues or emits more than once."},{"receipts":[{"name":"inputTasks","description":"Capture the same profile task on each supported input.","fields":{"device":"text","task":"text","completed":"bool"},"tests":[["device","==","case.device",1],["task","==","case.task",1],["completed","==",true,1]],"axes":{"device":"profile.inputDevices","task":"profile.journeyTasks"}}],"id":"control-intent:1","weight":10,"passAt":3,"evidence":"capture","name":"Input task completion","level4":"The same task sequence completes across the tested input devices, including after a device switch. All approved `inputTasks` cases pass on the reviewed build.","level0":"A required action is unreachable on a supported input device"},{"id":"control-intent:2","weight":10,"passAt":3,"evidence":"capture","name":"Input intent and assist parity","level4":"Aimed, selected or steered input lands where the player intended on every device; any assist is documented and equal across devices","level0":"Aimed, selected or steered input snaps or drifts against intent in the capture"},{"id":"camera-comfort:1","weight":10,"passAt":3,"evidence":"capture","name":"Camera framing of hazards","level4":"Hazards at screen edges and at elevation stay visible in the fixed seed routes at every viewport in the game profile","level0":"Something that can hurt the player or make them fail is off screen or hidden by the camera"},{"id":"camera-comfort:2","weight":10,"passAt":3,"evidence":"capture","name":"Reduced motion respected","level4":"Reduced-motion setting alters every promised effect (shake, flash, zoom) in a paired capture","level0":"A promised reduction is not applied, with a capture"},{"receipts":[{"name":"pairedTiming","description":"Compare equal-length traces from the same build, seed, device, simulation path and input replay with effects on and off.","fields":{"device":"text","onSeed":"text","offSeed":"text","onRun":"text","offRun":"text","onTicks":"positive","offTicks":"positive","offArtifact":"artifact:trace","onHash":"sha256","offHash":"sha256"},"tests":[["device","==","case.device",1],["onSeed","==","case.seed",1],["offSeed","==","row.onSeed",1],["onRun","==","row.offRun",1],["onTicks","==","row.offTicks",1],["onHash","==","row.offHash",0]]}],"id":"parity:1","weight":10,"passAt":3,"evidence":"trace","name":"Feedback preserves simulation timing","level4":"Feedback effects never change simulation timing in any simulation path the game has (offline, and online predicted when present; same-seed trace). All approved `pairedTiming` cases pass on the reviewed build.","level0":"Effects change the simulation digest on a comparable replay."},{"id":"parity:2","weight":10,"passAt":3,"evidence":"static","name":"Style effects are owner calls","level4":"Stylistic effects (for example hitstop, screen shake or platformer moves) are scored only against the owner's written design contract","level0":"A deduction is applied for a stylistic effect the owner removed by design"}],"profiles":{"no-aiming":{"reason":"The game has no aimed, selected or steered input to compare with intent. Select only after the owner approves it, before scoring.","weights":{"control-intent:1":20,"control-intent:2":0}},"no-hazards":{"reason":"Nothing in the game can hurt the player or make them fail from off screen. Select only after the owner approves it, before scoring.","weights":{"camera-comfort:1":0,"camera-comfort:2":20}},"offline-only":{"reason":"The game has no online or predicted simulation path to compare. Select only after the owner approves it, before scoring.","weights":{"parity:1":0,"parity:2":20}}}},"lines":{"response:1":{"kind":"computed","areas":["input-devices"],"why":"p95 input-to-response per device against the profile budget","conds":[["latency.devices","covers","P.inputDevices","h"],["latency.runs",">=",3,"h"]],"neg":[{"metrics.latency.devices":["mouse"]}],"cases":[{"id":"deviceLatency#slow","expect":2,"set":{"receipts.deviceLatency.0.latencyMs":[120,140,160,180,200]}}]},"response:2":{"kind":"computed","areas":["input-devices"],"why":"buffered presses honoured and held fire equal across devices and modes","conds":[["countFalse(heldInput.bufferedPressHonored)","==",0],["max(heldInput.heldRateDeltaPct)","<=","P.heldInputMaxDeltaPct"],["heldInput.onlineMatchesOffline","true",null]],"neg":[{"metrics.heldInput.bufferedPressHonored":[true,false,true,true]},{"metrics.heldInput.onlineMatchesOffline":false}]},"readable-feedback:1":{"kind":"computed","why":"hit cue present on every device, visual and audio, within the cue latency budget","conds":[["countFalse(hitFeedback.visualByDevice)","==",0,"h"],["countFalse(hitFeedback.audioByDevice)","==",0],["max(hitFeedback.cueLatencyMs)","<=","P.feedbackCueMaxMs"]],"neg":[{"metrics.hitFeedback.visualByDevice":[true,false,true]}]},"readable-feedback:2":{"kind":"computed","why":"ready cue fires exactly once per cooldown completion","conds":[["countLt(readyCue.emitCounts,1)","==",0,"h","cue never fired"],["countGt(readyCue.emitCounts,1)","==",0,"d","cue fired more than once"]],"neg":[{"metrics.readyCue.emitCounts":[1,2,1,1,1,1]},{"metrics.readyCue.emitCounts":[1,0,1,1,1,1]}],"cases":[{"id":"readyEmissions#double","expect":0,"set":{"receipts.readyEmissions.0.emits":2}}]},"control-intent:1":{"kind":"computed","areas":["input-devices"],"why":"pad and touch complete the mouse task matrix, plus device switching","conds":[["tasks.devices","covers","P.inputDevices","h"],["tasks.deviceSwitchOk","true",null,"h"]],"neg":[{"metrics.tasks.deviceSwitchOk":false}],"cases":[{"id":"inputTasks#missed-task","expect":1,"set":{"receipts.inputTasks.0.completed":false}}]},"control-intent:2":{"kind":"computed","areas":["input-devices"],"why":"aim error p95 within budget and assist equal across devices","conds":[["max(targeting.errorDegP95)","<=","P.targetingErrorP95Deg"],["targeting.assistDocumented","true",null],["absdiff(targeting.touchAssist,targeting.padAssist)","<=","P.assistParityTolerance"]],"neg":[{"metrics.targeting.padAssist":0.45}]},"camera-comfort:1":{"kind":"computed","areas":["camera"],"why":"no damaging threat off screen; edge threats visible on all viewports","conds":[["camera.viewports","covers","P.viewports"],["camera.hazardsOffscreen","==",0,"h"],["camera.edgeHazardVisibleRatio",">=","P.edgeHazardVisibleMin"]],"neg":[{"metrics.camera.hazardsOffscreen":2},{"metrics.camera.edgeHazardVisibleRatio":0.8}]},"camera-comfort:2":{"kind":"computed","areas":["camera"],"why":"every promised reduction applied, shake at the reduced cap","conds":[["missing(reducedMotion.applied,reducedMotion.promised)","==",0,"h"],["reducedMotion.shakePxWhenReduced","<=","P.reducedMotionShakeMaxPx"]],"neg":[{"metrics.reducedMotion.applied":["flash","zoom"]}]},"parity:1":{"kind":"computed","why":"same-seed simulation hash identical with and without feel effects","conds":[["simTiming.offlineWithFx","==","simTiming.offlineNoFx","h"],["simTiming.predictedWithFx","==","simTiming.predictedNoFx","h"]],"neg":[{"metrics.simTiming.predictedWithFx":"sha:ff"}],"cases":[{"id":"pairedTiming#unequal-run","expect":1,"set":{"receipts.pairedTiming.0.offTicks":59}},{"id":"pairedTiming#other-seed","expect":1,"set":{"receipts.pairedTiming.0.offSeed":"another"}}]},"parity:2":{"kind":"computed","why":"style deductions only against the owner's written design contract","conds":[["style.designContractPresent","true",null],["style.deductionsAgainstOwnerChoices","==",0]],"neg":[{"metrics.style.deductionsAgainstOwnerChoices":1}]}},"checks":{}};
+export const LENS = {"lensVersion":"3.0.0","rubric":{"id":"gbf-01-game-feel","version":"3.0.0","hash":"sha256:1c3cce68a5e6aa851830f8f2a4b0283a51839cd2d63f89164675b54a688155cb","sampleFields":{"latency":["runs"],"heldInput":["bufferedPressHonored"],"hitFeedback":["visualByDevice"],"readyCue":["emitCounts"],"tasks":["devices"],"targeting":["errorP95","hitRates"],"camera":["viewports"],"reducedMotion":["promised"],"style":["contractEffects"]},"releaseBlockers":[],"lines":[{"receipts":[{"name":"deviceLatency","description":"Record independent runs for every input listed in profile.inputDevices (list only devices you can capture), each with at least profile.minLatencySamples observations. Compare each run p95 against that device budget (case.maxP95Ms).","fields":{"device":"text","run":"text","seed":"text","samples":"positive","latencyMs":"samples"},"tests":[["device","==","case.device",1],["run","==","case.run",1],["seed","==","case.seed",1],["p95Ms","<=","case.maxP95Ms",2],["samples","==","row.sampleCount",1],["sampleCount",">=","profile.minLatencySamples",1]],"axes":{"device":"profile.inputDevices","run":"profile.latencyRunIds"},"derive":{"p95Ms":["p95","latencyMs"],"sampleCount":["length","latencyMs"]}}],"id":"response:1","weight":10,"passAt":3,"evidence":"capture","name":"Input-to-action latency sample","level4":"Input response p95 meets each device budget (case.maxP95Ms) across every supported device and every run in profile.latencyRunIds, with at least profile.minLatencySamples per run.","level0":"Not emitted by this automated line; missing coverage scores U, missing devices or runs or too few samples give level 1, and exceeding a device budget gives level 2."},{"id":"response:2","weight":10,"passAt":3,"evidence":"capture","name":"Buffered and held input behaviour","level4":"Every buffered press is honoured and held input matches across modes within profile.heldInputMaxDeltaPct.","level0":"A buffered press is dropped (countFalse(heldInput.bufferedPressHonored) > 0)."},{"id":"readable-feedback:1","weight":10,"passAt":3,"evidence":"capture","name":"Action feedback capture","level4":"Visual confirmation cues appear on every supported device, at least profile.secondCueMinDevices devices deliver an audio or haptic second cue, and the first cue arrives within profile.feedbackCueMaxMs after the action takes effect.","level0":"The visual action confirmation cue is missing on a supported device (countFalse(hitFeedback.visualByDevice) > 0)."},{"receipts":[{"name":"readyEmissions","description":"Identify the emitting caller and count once per traced ready event.","fields":{"caller":"text","sourceLine":"positive","emits":"count"},"tests":[["emits",">=",1,0],["emits","<=",1,2]],"population":"metrics.readyCue.emitCounts"}],"id":"readable-feedback:2","weight":10,"passAt":3,"evidence":"trace","name":"Ready-again cues","level4":"Every ready-again event (cooldown done, turn start, crop ready) emits its configured cue exactly once, traced to file and line in readyEmissions.","level0":"A ready-again event emits zero cues (countLt(readyCue.emitCounts, 1) > 0 or a readyEmissions receipt records emits == 0)."},{"receipts":[{"name":"inputTasks","description":"Capture the same profile task on each supported input.","fields":{"device":"text","task":"text","completed":"bool"},"tests":[["device","==","case.device",1],["task","==","case.task",1],["completed","==",true,1]],"axes":{"device":"profile.inputDevices","task":"profile.journeyTasks"}}],"id":"control-intent:1","weight":10,"passAt":3,"evidence":"capture","name":"Input task completion","level4":"The full profile task matrix completes across every supported input device and all inputTasks cases pass.","level0":"Not emitted by this automated line; missing devices or failed inputTasks receipts give level 1."},{"id":"control-intent:2","weight":10,"passAt":3,"evidence":"capture","name":"Input intent and targeting parity","level4":"Aimed, selected or steered input stays within profile.targetingErrorP95Max (in profile.targetingErrorUnit: deg, px, dp, pt, tiles or pct) on every device, assist or no-assist rules are documented, and measured target-acquisition rates in targeting.hitRates stay within profile.assistParityTolerance across all profile.targetingDevices.","level0":"Aimed, selected or steered input misses its target beyond profile.targetingErrorP95Max in profile.targetingErrorUnit (max(targeting.errorP95))."},{"id":"camera-comfort:1","weight":10,"passAt":3,"evidence":"capture","name":"Camera framing and hazard warnings","level4":"Zero off-screen hazards hurt or fail the player without a prior on-screen or audio warning cue, and edge hazards stay visible at or above profile.edgeHazardVisibleMin across every viewport in the game profile.","level0":"An off-screen hazard hurts or fails the player without a prior on-screen indicator or audio warning cue (camera.unwarnedOffscreenHazards > 0)."},{"id":"camera-comfort:2","weight":10,"passAt":3,"evidence":"capture","name":"Reduced motion respected","level4":"Every promised reduced-motion reduction (shake, flash, zoom) is applied in a paired capture and camera shake stays within profile.reducedMotionShakeMaxPx.","level0":"One or more promised reduced-motion effects in reducedMotion.promised were not applied (missing(reducedMotion.applied, reducedMotion.promised) > 0)."},{"receipts":[{"name":"pairedTiming","description":"Compare equal-length traces from the same build, seed, device, predicted simulation path and input replay with presentation feedback effects on and off. Effects on the design contract that intentionally alter simulation time (such as gameplay hitstop) stay on in both traces of a pair.","fields":{"device":"text","onSeed":"text","offSeed":"text","onRun":"text","offRun":"text","onTicks":"positive","offTicks":"positive","offArtifact":"artifact:trace","onHash":"sha256","offHash":"sha256"},"tests":[["device","==","case.device",1],["onSeed","==","case.seed",1],["offSeed","==","row.onSeed",1],["onRun","==","row.offRun",1],["onTicks","==","row.offTicks",1],["onHash","==","row.offHash",0]]}],"id":"parity:1","weight":10,"passAt":3,"evidence":"trace","name":"Predicted and online simulation timing parity","level4":"Presentation feedback effects never change simulation timing in predicted or online paths on comparable same-seed traces (contracted simulation-time effects such as gameplay hitstop stay on in both traces of a pair).","level0":"Presentation-only feedback effects alter the predicted simulation digest (simTiming.predictedWithFx != simTiming.predictedNoFx), or a pairedTiming receipt shows onHash != offHash."},{"id":"parity:2","weight":10,"passAt":3,"evidence":"capture","name":"Offline simulation parity and contracted style effects","level4":"Offline same-seed simulation hashes stay identical with presentation-only effects on and off (keeping contracted simulation-time effects such as gameplay hitstop on in both runs), the owner's written design contract is present, every contracted style effect (or [\"none\"] when zero style effects are contracted) is observed in captures, and zero out-of-contract effects appear.","level0":"No written owner design contract exists (style.designContractPresent is false), or presentation-only feedback effects alter the offline simulation digest (style.offlineWithFx != style.offlineNoFx)."}],"profiles":{"no-aiming":{"reason":"The game has no aimed, selected or steered input to compare with intent. Select only after the owner approves it, before scoring.","weights":{"control-intent:1":20,"control-intent:2":0}},"no-hazards":{"reason":"Nothing in the game can hurt the player or make them fail from off screen. Select only after the owner approves it, before scoring.","weights":{"camera-comfort:1":0,"camera-comfort:2":20}},"offline-only":{"reason":"The game has no online or predicted simulation path to compare, so parity:1 reads N/A while parity:2 takes 20 points and still scores offline FX-to-simulation timing parity. Select only after the owner approves it, before scoring.","weights":{"parity:1":0,"parity:2":20}},"no-held-input":{"reason":"The game has no buffered or held input actions. Select only after the owner approves it, before scoring.","weights":{"response:1":20,"response:2":0}},"no-ready-cue":{"reason":"Nothing in the game enters a cooldown or becomes ready again. Select only after the owner approves it, before scoring.","weights":{"readable-feedback:1":20,"readable-feedback:2":0}},"no-motion-fx":{"reason":"The game has no screen shake, flash or camera zoom motion effects to reduce. Select only after the owner approves it, before scoring.","weights":{"camera-comfort:1":20,"camera-comfort:2":0}}}},"lines":{"response:1":{"kind":"computed","areas":["input-devices"],"why":"p95 input-to-response latency per supported device across profile.latencyRunIds against each device budget","conds":[["latency.devices","covers","P.inputDevices","h"],["latency.runs",">=","len(P.latencyRunIds)","h"]],"neg":[{"metrics.latency.devices":["mouse"]},{"metrics.latency.runs":2}],"cases":[{"id":"deviceLatency#slow","expect":2,"set":{"receipts.deviceLatency.0.latencyMs":[120,125,130,132,135,138,140,142,145,148,150,152,155,158,160,165,170,175,180,200]}},{"id":"deviceLatency#too-few-samples","expect":1,"set":{"receipts.deviceLatency.0.samples":5,"receipts.deviceLatency.0.latencyMs":[60,65,70,72,75]}},{"id":"deviceLatency#sample-count-mismatch","expect":1,"set":{"receipts.deviceLatency.0.samples":19}},{"id":"deviceLatency#wrong-seed","expect":1,"set":{"receipts.deviceLatency.0.seed":"wrong-seed"}},{"id":"deviceLatency#wrong-run","expect":1,"set":{"receipts.deviceLatency.0.run":"run-1","receipts.deviceLatency.1.run":"run-0"}},{"id":"deviceLatency#wrong-device","expect":1,"set":{"receipts.deviceLatency.0.device":"touch","receipts.deviceLatency.3.device":"mouse"}}]},"response:2":{"kind":"computed","areas":["input-devices"],"why":"buffered presses honoured and held-input cadence consistent across devices and game modes","conds":[["countFalse(heldInput.bufferedPressHonored)","==",0,"zero"],["max(heldInput.heldRateDeltaPct)","<=","P.heldInputMaxDeltaPct","d"],["heldInput.onlineMatchesOffline","true",null,"h"],["min(heldInput.heldRateDeltaPct)",">=",0,"u"]],"neg":[{"metrics.heldInput.bufferedPressHonored":[true,false,true,true]},{"metrics.heldInput.heldRateDeltaPct":[0.8,6.5,2.1]},{"metrics.heldInput.onlineMatchesOffline":false}],"cases":[{"id":"response:2#neg-drift","expect":"U","set":{"metrics.heldInput.heldRateDeltaPct":[-1,1.4,2.1]}}]},"readable-feedback:1":{"kind":"computed","why":"visual confirmation cues on every supported device, audio or haptic second cues on at least profile.secondCueMinDevices devices, and first cue within profile.feedbackCueMaxMs after action takes effect","conds":[["countFalse(hitFeedback.visualByDevice)","==",0,"zero"],["countTrue(hitFeedback.secondCueByDevice)",">=","P.secondCueMinDevices","h"],["len(hitFeedback.visualByDevice)","==","len(P.inputDevices)","u"],["len(hitFeedback.secondCueByDevice)","==","len(P.inputDevices)","u"],["P.secondCueMinDevices",">=",0,"u"],["P.secondCueMinDevices","<=","len(P.inputDevices)","u"],["max(hitFeedback.cueLatencyMs)","<=","P.feedbackCueMaxMs","d"],["min(hitFeedback.cueLatencyMs)",">=",0,"u"]],"neg":[{"metrics.hitFeedback.visualByDevice":[true,false,true]},{"metrics.hitFeedback.secondCueByDevice":[true,false,true]},{"metrics.hitFeedback.cueLatencyMs":[16,18,75]}],"cases":[{"id":"readable-feedback:1#short-visual","expect":"U","set":{"metrics.hitFeedback.visualByDevice":[true,true]}},{"id":"readable-feedback:1#short-secondCue","expect":"U","set":{"metrics.hitFeedback.secondCueByDevice":[true,true]}},{"id":"readable-feedback:1#neg-secondCueMin","expect":"U","set":{"profile.secondCueMinDevices":-1}},{"id":"readable-feedback:1#gt-secondCueMin","expect":"U","set":{"profile.secondCueMinDevices":4}},{"id":"readable-feedback:1#neg-cueLatency","expect":"U","set":{"metrics.hitFeedback.cueLatencyMs":[-5,18,33]}}]},"readable-feedback:2":{"kind":"computed","why":"ready-again cue fires exactly once per traced ready event","conds":[["countLt(readyCue.emitCounts,1)","==",0,"zero","cue never fired"],["countGt(readyCue.emitCounts,1)","==",0,"d","cue fired more than once"],["min(readyCue.emitCounts)",">=",0,"u"]],"neg":[{"metrics.readyCue.emitCounts":[1,2,1,1,1,1]},{"metrics.readyCue.emitCounts":[1,0,1,1,1,1]}],"cases":[{"id":"readyEmissions#double","expect":2,"set":{"receipts.readyEmissions.0.emits":2}},{"id":"readyEmissions#missed","expect":0,"set":{"receipts.readyEmissions.0.emits":0}},{"id":"readable-feedback:2#neg-emitCount","expect":"U","set":{"metrics.readyCue.emitCounts":[-1,1,1,1,1,1]}}]},"control-intent:1":{"kind":"computed","areas":["input-devices"],"why":"every supported input device completes the profile task matrix","conds":[["tasks.devices","covers","P.inputDevices","h"]],"neg":[{"metrics.tasks.devices":["mouse"]}],"cases":[{"id":"inputTasks#missed-task","expect":1,"set":{"receipts.inputTasks.0.completed":false}},{"id":"inputTasks#wrong-device","expect":1,"set":{"receipts.inputTasks.0.device":"touch","receipts.inputTasks.1.device":"mouse"}}]},"control-intent:2":{"kind":"computed","areas":["input-devices"],"why":"targeting p95 error within budget in declared unit and documented assist or no-assist policy with target-acquisition parity across targetingDevices","conds":[["max(targeting.errorP95)","<=","P.targetingErrorP95Max","zero"],["targeting.assistDocumented","true",null,"d"],["targeting.devices","covers","P.targetingDevices","h"],["len(targeting.hitRates)","==","len(P.targetingDevices)","u"],["diff(max(targeting.hitRates),min(targeting.hitRates))","<=","P.assistParityTolerance","d"],["P.targetingErrorUnit","in","[\"deg\",\"px\",\"dp\",\"pt\",\"tiles\",\"pct\"]","u"],["min(targeting.errorP95)",">=",0,"u"],["min(targeting.hitRates)",">=",0,"u"],["max(targeting.hitRates)","<=",1,"u"]],"neg":[{"metrics.targeting.errorP95":[0.9,2.8,1.6]},{"metrics.targeting.assistDocumented":false},{"metrics.targeting.devices":["touch"]},{"metrics.targeting.hitRates":[0.92,0.72]}],"cases":[{"id":"control-intent:2#short-hitRates","expect":"U","set":{"metrics.targeting.hitRates":[0.84]}},{"id":"control-intent:2#bad-unit","expect":"U","set":{"profile.targetingErrorUnit":"bogus"}},{"id":"control-intent:2#neg-error","expect":"U","set":{"metrics.targeting.errorP95":[-0.5,1.4,1.6]}},{"id":"control-intent:2#neg-hitRate","expect":"U","set":{"metrics.targeting.hitRates":[-0.1,0.81]}},{"id":"control-intent:2#gt1-hitRate","expect":"U","set":{"metrics.targeting.hitRates":[1.2,0.81]}}]},"camera-comfort:1":{"kind":"computed","areas":["camera"],"why":"zero off-screen hazards hurt or fail the player without a prior warning cue; edge hazards stay visible across all profile viewports","conds":[["camera.viewports","covers","P.viewports","h"],["camera.unwarnedOffscreenHazards","==",0,"zero"],["camera.edgeHazardVisibleRatio",">=","P.edgeHazardVisibleMin","d"],["camera.unwarnedOffscreenHazards",">=",0,"u"],["camera.edgeHazardVisibleRatio",">=",0,"u"],["camera.edgeHazardVisibleRatio","<=",1,"u"]],"neg":[{"metrics.camera.viewports":["desktop"]},{"metrics.camera.unwarnedOffscreenHazards":2},{"metrics.camera.edgeHazardVisibleRatio":0.8}],"cases":[{"id":"camera-comfort:1#neg-offscreen","expect":"U","set":{"metrics.camera.unwarnedOffscreenHazards":-1}},{"id":"camera-comfort:1#neg-ratio","expect":"U","set":{"metrics.camera.edgeHazardVisibleRatio":-0.1}},{"id":"camera-comfort:1#gt1-ratio","expect":"U","set":{"metrics.camera.edgeHazardVisibleRatio":1.1}}]},"camera-comfort:2":{"kind":"computed","areas":["camera"],"why":"every promised reduced-motion reduction applied, with camera shake within the reduced-motion cap","conds":[["missing(reducedMotion.applied,reducedMotion.promised)","==",0,"zero"],["reducedMotion.shakePxWhenReduced","<=","P.reducedMotionShakeMaxPx","d"],["reducedMotion.shakePxWhenReduced",">=",0,"u"]],"neg":[{"metrics.reducedMotion.applied":["flash","zoom"]},{"metrics.reducedMotion.shakePxWhenReduced":4}],"cases":[{"id":"camera-comfort:2#neg-shake","expect":"U","set":{"metrics.reducedMotion.shakePxWhenReduced":-1}}]},"parity:1":{"kind":"computed","why":"same-seed predicted and online simulation hashes stay identical with presentation feedback effects on and off","conds":[["simTiming.predictedWithFx","==","simTiming.predictedNoFx","zero"]],"neg":[{"metrics.simTiming.predictedWithFx":"sha:ff"}],"cases":[{"id":"pairedTiming#unequal-run","expect":1,"set":{"receipts.pairedTiming.0.offTicks":59}},{"id":"pairedTiming#other-seed","expect":1,"set":{"receipts.pairedTiming.0.offSeed":"another"}},{"id":"pairedTiming#wrong-device","expect":1,"set":{"receipts.pairedTiming.0.device":"pad"}},{"id":"pairedTiming#wrong-onSeed","expect":1,"set":{"receipts.pairedTiming.0.onSeed":"wrong-seed"}},{"id":"pairedTiming#wrong-run","expect":1,"set":{"receipts.pairedTiming.0.offRun":"other-run"}},{"id":"pairedTiming#hash-mismatch","expect":0,"set":{"receipts.pairedTiming.0.offHash":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}}]},"parity:2":{"kind":"computed","why":"offline same-seed simulation hashes match with presentation effects on and off, and every contracted style effect appears in build captures with zero out-of-contract effects","conds":[["style.offlineWithFx","==","style.offlineNoFx","zero"],["style.designContractPresent","true",null,"zero"],["style.observedEffects","covers","style.contractEffects","h"],["style.outOfContractEffects","==",0,"d"],["style.outOfContractEffects",">=",0,"u"]],"neg":[{"metrics.style.offlineWithFx":"sha:ff"},{"metrics.style.designContractPresent":false},{"metrics.style.observedEffects":["hitstop-3f","impact-flash"]},{"metrics.style.outOfContractEffects":1}],"cases":[{"id":"parity:2#neg-outOfContract","expect":"U","set":{"metrics.style.outOfContractEffects":-1}}]}},"checks":{"mid-task-device-switch":{"areas":["input-devices"],"why":"For multi-device games (two or more controls in profile.inputDevices), verify that switching input mid-task keeps control responsive without dropping input","conds":[["tasks.deviceSwitchOk","true",null,"h"]],"neg":[{"metrics.tasks.deviceSwitchOk":false}]}}};
 cli(LENS, import.meta.url);
+```
+
+## fixtures/good-pack.json (synthetic)
+
+```json
+{
+ "packId": "example-01-pack",
+ "status": "VALID",
+ "gitSha": "example-git-sha",
+ "liveSha": "example-live-sha",
+ "synthetic": true,
+ "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
+ "profile": {
+  "inputDevices": [
+   "mouse",
+   "touch",
+   "pad"
+  ],
+  "targetingDevices": [
+   "touch",
+   "pad"
+  ],
+  "viewports": [
+   "desktop",
+   "phone"
+  ],
+  "minLatencySamples": 20,
+  "heldInputMaxDeltaPct": 5,
+  "feedbackCueMaxMs": 50,
+  "secondCueMinDevices": 3,
+  "targetingErrorUnit": "deg",
+  "targetingErrorP95Max": 2,
+  "assistParityTolerance": 0.05,
+  "edgeHazardVisibleMin": 0.95,
+  "reducedMotionShakeMaxPx": 0,
+  "cases": {
+   "deviceLatency": [
+    {
+     "id": "mouse-0",
+     "device": "mouse",
+     "run": "run-0",
+     "seed": "sample",
+     "maxP95Ms": 85
+    },
+    {
+     "id": "mouse-1",
+     "device": "mouse",
+     "run": "run-1",
+     "seed": "sample",
+     "maxP95Ms": 85
+    },
+    {
+     "id": "mouse-2",
+     "device": "mouse",
+     "run": "run-2",
+     "seed": "sample",
+     "maxP95Ms": 85
+    },
+    {
+     "id": "touch-0",
+     "device": "touch",
+     "run": "run-0",
+     "seed": "sample",
+     "maxP95Ms": 115
+    },
+    {
+     "id": "touch-1",
+     "device": "touch",
+     "run": "run-1",
+     "seed": "sample",
+     "maxP95Ms": 115
+    },
+    {
+     "id": "touch-2",
+     "device": "touch",
+     "run": "run-2",
+     "seed": "sample",
+     "maxP95Ms": 115
+    },
+    {
+     "id": "pad-0",
+     "device": "pad",
+     "run": "run-0",
+     "seed": "sample",
+     "maxP95Ms": 100
+    },
+    {
+     "id": "pad-1",
+     "device": "pad",
+     "run": "run-1",
+     "seed": "sample",
+     "maxP95Ms": 100
+    },
+    {
+     "id": "pad-2",
+     "device": "pad",
+     "run": "run-2",
+     "seed": "sample",
+     "maxP95Ms": 100
+    }
+   ],
+   "inputTasks": [
+    {
+     "id": "mouse",
+     "device": "mouse",
+     "task": "place"
+    },
+    {
+     "id": "touch",
+     "device": "touch",
+     "task": "place"
+    },
+    {
+     "id": "pad",
+     "device": "pad",
+     "task": "place"
+    }
+   ],
+   "readyEmissions": [
+    {
+     "id": "0"
+    },
+    {
+     "id": "1"
+    },
+    {
+     "id": "2"
+    },
+    {
+     "id": "3"
+    },
+    {
+     "id": "4"
+    },
+    {
+     "id": "5"
+    }
+   ],
+   "pairedTiming": [
+    {
+     "id": "online",
+     "device": "mouse",
+     "seed": "sample-seed"
+    },
+    {
+     "id": "predicted",
+     "device": "mouse",
+     "seed": "sample-seed"
+    }
+   ]
+  },
+  "latencyRunIds": [
+   "run-0",
+   "run-1",
+   "run-2"
+  ],
+  "journeyTasks": [
+   "place"
+  ]
+ },
+ "artifacts": [
+  {
+   "id": "art-latency",
+   "kind": "capture",
+   "path": "captures/latency.json",
+   "sha256": null
+  },
+  {
+   "id": "art-heldInput",
+   "kind": "capture",
+   "path": "captures/heldInput.json",
+   "sha256": null
+  },
+  {
+   "id": "art-hitFeedback",
+   "kind": "capture",
+   "path": "captures/hitFeedback.json",
+   "sha256": null
+  },
+  {
+   "id": "art-readyCue",
+   "kind": "trace",
+   "path": "traces/readyCue.json",
+   "sha256": null
+  },
+  {
+   "id": "art-tasks",
+   "kind": "capture",
+   "path": "captures/tasks.json",
+   "sha256": null
+  },
+  {
+   "id": "art-aim",
+   "kind": "capture",
+   "path": "captures/targeting.json",
+   "sha256": null
+  },
+  {
+   "id": "art-camera",
+   "kind": "capture",
+   "path": "captures/camera.json",
+   "sha256": null
+  },
+  {
+   "id": "art-reducedMotion",
+   "kind": "capture",
+   "path": "captures/reducedMotion.json",
+   "sha256": null
+  },
+  {
+   "id": "art-simTiming",
+   "kind": "trace",
+   "path": "traces/simTiming.json",
+   "sha256": null
+  },
+  {
+   "id": "art-style",
+   "kind": "capture",
+   "path": "captures/style.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-deviceLatency-mouse-0",
+   "kind": "capture",
+   "path": "receipts/deviceLatency/mouse-0.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-deviceLatency-mouse-1",
+   "kind": "capture",
+   "path": "receipts/deviceLatency/mouse-1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-deviceLatency-mouse-2",
+   "kind": "capture",
+   "path": "receipts/deviceLatency/mouse-2.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-deviceLatency-touch-0",
+   "kind": "capture",
+   "path": "receipts/deviceLatency/touch-0.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-deviceLatency-touch-1",
+   "kind": "capture",
+   "path": "receipts/deviceLatency/touch-1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-deviceLatency-touch-2",
+   "kind": "capture",
+   "path": "receipts/deviceLatency/touch-2.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-deviceLatency-pad-0",
+   "kind": "capture",
+   "path": "receipts/deviceLatency/pad-0.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-deviceLatency-pad-1",
+   "kind": "capture",
+   "path": "receipts/deviceLatency/pad-1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-deviceLatency-pad-2",
+   "kind": "capture",
+   "path": "receipts/deviceLatency/pad-2.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-inputTasks-mouse",
+   "kind": "capture",
+   "path": "receipts/inputTasks/mouse.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-inputTasks-touch",
+   "kind": "capture",
+   "path": "receipts/inputTasks/touch.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-inputTasks-pad",
+   "kind": "capture",
+   "path": "receipts/inputTasks/pad.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-readyEmissions-0",
+   "kind": "trace",
+   "path": "receipts/readyEmissions/0.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-readyEmissions-1",
+   "kind": "trace",
+   "path": "receipts/readyEmissions/1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-readyEmissions-2",
+   "kind": "trace",
+   "path": "receipts/readyEmissions/2.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-readyEmissions-3",
+   "kind": "trace",
+   "path": "receipts/readyEmissions/3.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-readyEmissions-4",
+   "kind": "trace",
+   "path": "receipts/readyEmissions/4.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-readyEmissions-5",
+   "kind": "trace",
+   "path": "receipts/readyEmissions/5.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-pairedTiming-online",
+   "kind": "trace",
+   "path": "receipts/pairedTiming/online.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-pairedTiming-predicted",
+   "kind": "trace",
+   "path": "receipts/pairedTiming/predicted.json",
+   "sha256": null
+  }
+ ],
+ "metrics": {
+  "latency": {
+   "artifact": "art-latency",
+   "devices": [
+    "mouse",
+    "touch",
+    "pad"
+   ],
+   "runs": 3
+  },
+  "heldInput": {
+   "artifact": "art-heldInput",
+   "bufferedPressHonored": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "heldRateDeltaPct": [
+    0.8,
+    1.4,
+    2.1
+   ],
+   "onlineMatchesOffline": true
+  },
+  "hitFeedback": {
+   "artifact": "art-hitFeedback",
+   "visualByDevice": [
+    true,
+    true,
+    true
+   ],
+   "secondCueByDevice": [
+    true,
+    true,
+    true
+   ],
+   "cueLatencyMs": [
+    16,
+    18,
+    33
+   ]
+  },
+  "readyCue": {
+   "artifact": "art-readyCue",
+   "emitCounts": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "tasks": {
+   "artifact": "art-tasks",
+   "devices": [
+    "mouse",
+    "touch",
+    "pad"
+   ],
+   "deviceSwitchOk": true
+  },
+  "targeting": {
+   "artifact": "art-aim",
+   "errorP95": [
+    0.9,
+    1.4,
+    1.6
+   ],
+   "assistDocumented": true,
+   "devices": [
+    "touch",
+    "pad"
+   ],
+   "hitRates": [
+    0.84,
+    0.81
+   ],
+   "assistStrengthNotes": {
+    "touch": 0.35,
+    "pad": 0.2
+   }
+  },
+  "camera": {
+   "artifact": "art-camera",
+   "viewports": [
+    "desktop",
+    "phone"
+   ],
+   "unwarnedOffscreenHazards": 0,
+   "edgeHazardVisibleRatio": 0.98
+  },
+  "reducedMotion": {
+   "artifact": "art-reducedMotion",
+   "promised": [
+    "shake",
+    "flash",
+    "zoom"
+   ],
+   "applied": [
+    "shake",
+    "flash",
+    "zoom"
+   ],
+   "shakePxWhenReduced": 0
+  },
+  "simTiming": {
+   "artifact": "art-simTiming",
+   "predictedWithFx": "sha:b2",
+   "predictedNoFx": "sha:b2",
+   "measuredCases": 1
+  },
+  "style": {
+   "artifact": "art-style",
+   "offlineWithFx": "sha:a1",
+   "offlineNoFx": "sha:a1",
+   "designContractPresent": true,
+   "contractEffects": [
+    "hitstop-3f",
+    "impact-flash",
+    "coyote-time"
+   ],
+   "observedEffects": [
+    "hitstop-3f",
+    "impact-flash",
+    "coyote-time"
+   ],
+   "outOfContractEffects": 0
+  }
+ },
+ "receipts": {
+  "deviceLatency": [
+   {
+    "id": "mouse-0",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-deviceLatency-mouse-0",
+    "device": "mouse",
+    "run": "run-0",
+    "seed": "sample",
+    "samples": 20,
+    "latencyMs": [
+     62,
+     64,
+     65,
+     66,
+     66,
+     67,
+     68,
+     68,
+     69,
+     70,
+     70,
+     71,
+     71,
+     72,
+     72,
+     73,
+     74,
+     75,
+     76,
+     78
+    ]
+   },
+   {
+    "id": "mouse-1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-deviceLatency-mouse-1",
+    "device": "mouse",
+    "run": "run-1",
+    "seed": "sample",
+    "samples": 20,
+    "latencyMs": [
+     60,
+     61,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     70,
+     71,
+     72,
+     73,
+     73,
+     74,
+     75,
+     76,
+     77,
+     79
+    ]
+   },
+   {
+    "id": "mouse-2",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-deviceLatency-mouse-2",
+    "device": "mouse",
+    "run": "run-2",
+    "seed": "sample",
+    "samples": 20,
+    "latencyMs": [
+     61,
+     63,
+     64,
+     65,
+     66,
+     66,
+     67,
+     68,
+     68,
+     69,
+     69,
+     70,
+     71,
+     72,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77
+    ]
+   },
+   {
+    "id": "touch-0",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-deviceLatency-touch-0",
+    "device": "touch",
+    "run": "run-0",
+    "seed": "sample",
+    "samples": 20,
+    "latencyMs": [
+     74,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     84,
+     85,
+     86,
+     87,
+     88,
+     88,
+     89,
+     90,
+     91,
+     93
+    ]
+   },
+   {
+    "id": "touch-1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-deviceLatency-touch-1",
+    "device": "touch",
+    "run": "run-1",
+    "seed": "sample",
+    "samples": 20,
+    "latencyMs": [
+     73,
+     75,
+     77,
+     78,
+     79,
+     80,
+     80,
+     81,
+     82,
+     82,
+     83,
+     84,
+     85,
+     85,
+     86,
+     87,
+     88,
+     89,
+     90,
+     92
+    ]
+   },
+   {
+    "id": "touch-2",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-deviceLatency-touch-2",
+    "device": "touch",
+    "run": "run-2",
+    "seed": "sample",
+    "samples": 20,
+    "latencyMs": [
+     71,
+     74,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86,
+     86,
+     87,
+     88,
+     89,
+     90,
+     92,
+     94
+    ]
+   },
+   {
+    "id": "pad-0",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-deviceLatency-pad-0",
+    "device": "pad",
+    "run": "run-0",
+    "seed": "sample",
+    "samples": 20,
+    "latencyMs": [
+     64,
+     66,
+     68,
+     69,
+     70,
+     70,
+     71,
+     72,
+     73,
+     73,
+     74,
+     75,
+     76,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     83
+    ]
+   },
+   {
+    "id": "pad-1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-deviceLatency-pad-1",
+    "device": "pad",
+    "run": "run-1",
+    "seed": "sample",
+    "samples": 20,
+    "latencyMs": [
+     65,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     74,
+     75,
+     76,
+     77,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     84
+    ]
+   },
+   {
+    "id": "pad-2",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-deviceLatency-pad-2",
+    "device": "pad",
+    "run": "run-2",
+    "seed": "sample",
+    "samples": 20,
+    "latencyMs": [
+     62,
+     64,
+     66,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     74,
+     75,
+     76,
+     77,
+     78,
+     78,
+     79,
+     80,
+     81,
+     82
+    ]
+   }
+  ],
+  "inputTasks": [
+   {
+    "id": "mouse",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-inputTasks-mouse",
+    "device": "mouse",
+    "task": "place",
+    "completed": true
+   },
+   {
+    "id": "touch",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-inputTasks-touch",
+    "device": "touch",
+    "task": "place",
+    "completed": true
+   },
+   {
+    "id": "pad",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-inputTasks-pad",
+    "device": "pad",
+    "task": "place",
+    "completed": true
+   }
+  ],
+  "readyEmissions": [
+   {
+    "id": "0",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-readyEmissions-0",
+    "caller": "cooldown-completed",
+    "sourceLine": 4,
+    "emits": 1
+   },
+   {
+    "id": "1",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-readyEmissions-1",
+    "caller": "cooldown-completed",
+    "sourceLine": 4,
+    "emits": 1
+   },
+   {
+    "id": "2",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-readyEmissions-2",
+    "caller": "cooldown-completed",
+    "sourceLine": 4,
+    "emits": 1
+   },
+   {
+    "id": "3",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-readyEmissions-3",
+    "caller": "cooldown-completed",
+    "sourceLine": 4,
+    "emits": 1
+   },
+   {
+    "id": "4",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-readyEmissions-4",
+    "caller": "cooldown-completed",
+    "sourceLine": 4,
+    "emits": 1
+   },
+   {
+    "id": "5",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-readyEmissions-5",
+    "caller": "cooldown-completed",
+    "sourceLine": 4,
+    "emits": 1
+   }
+  ],
+  "pairedTiming": [
+   {
+    "id": "online",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-pairedTiming-online",
+    "device": "mouse",
+    "onSeed": "sample-seed",
+    "offSeed": "sample-seed",
+    "onRun": "online",
+    "offRun": "online",
+    "onTicks": 60,
+    "offTicks": 60,
+    "offArtifact": "art-simTiming",
+    "onHash": "8e2c7ac508139a02af859de64a4743c1f3946837279332c35ec8f5ddf20654ae",
+    "offHash": "8e2c7ac508139a02af859de64a4743c1f3946837279332c35ec8f5ddf20654ae"
+   },
+   {
+    "id": "predicted",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-pairedTiming-predicted",
+    "device": "mouse",
+    "onSeed": "sample-seed",
+    "offSeed": "sample-seed",
+    "onRun": "predicted",
+    "offRun": "predicted",
+    "onTicks": 60,
+    "offTicks": 60,
+    "offArtifact": "art-simTiming",
+    "onHash": "22e12554dd26b5bf8a0db41fdd8b0afb4dd299a56e058716db7a71b15bd34dd8",
+    "offHash": "22e12554dd26b5bf8a0db41fdd8b0afb4dd299a56e058716db7a71b15bd34dd8"
+   }
+  ]
+ }
+}
 ```
 
 ## engine/team-memory.mjs
@@ -906,7 +1097,9 @@ export function append(root, record, { writes }) {
 }
 
 // ---------- CLI ----------
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Compare real paths, so the helper runs from a folder reached through a symlink (macOS /tmp, a linked checkout).
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
   const [cmd, ...rest] = process.argv.slice(2);
   const flag = (k) => (rest.includes(k) ? rest[rest.indexOf(k) + 1] : undefined);
   try {
@@ -938,698 +1131,84 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 }
 ```
 
-## fixtures/good-pack.json (synthetic)
+## engine/write-pack.mjs
 
-```json
-{
- "packId": "example-01-pack",
- "status": "VALID",
- "gitSha": "example-git-sha",
- "liveSha": "example-live-sha",
- "synthetic": true,
- "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
- "profile": {
-  "inputDevices": [
-   "mouse",
-   "touch",
-   "pad"
-  ],
-  "viewports": [
-   "desktop",
-   "phone"
-  ],
-  "inputLatencyP95Ms": 100,
-  "heldInputMaxDeltaPct": 5,
-  "feedbackCueMaxMs": 50,
-  "targetingErrorP95Deg": 2,
-  "assistParityTolerance": 0.05,
-  "edgeHazardVisibleMin": 0.95,
-  "reducedMotionShakeMaxPx": 0,
-  "cases": {
-   "deviceLatency": [
-    {
-     "id": "mouse-0",
-     "device": "mouse",
-     "run": "run-0",
-     "seed": "sample"
-    },
-    {
-     "id": "mouse-1",
-     "device": "mouse",
-     "run": "run-1",
-     "seed": "sample"
-    },
-    {
-     "id": "mouse-2",
-     "device": "mouse",
-     "run": "run-2",
-     "seed": "sample"
-    },
-    {
-     "id": "touch-0",
-     "device": "touch",
-     "run": "run-0",
-     "seed": "sample"
-    },
-    {
-     "id": "touch-1",
-     "device": "touch",
-     "run": "run-1",
-     "seed": "sample"
-    },
-    {
-     "id": "touch-2",
-     "device": "touch",
-     "run": "run-2",
-     "seed": "sample"
-    },
-    {
-     "id": "pad-0",
-     "device": "pad",
-     "run": "run-0",
-     "seed": "sample"
-    },
-    {
-     "id": "pad-1",
-     "device": "pad",
-     "run": "run-1",
-     "seed": "sample"
-    },
-    {
-     "id": "pad-2",
-     "device": "pad",
-     "run": "run-2",
-     "seed": "sample"
-    }
-   ],
-   "inputTasks": [
-    {
-     "id": "mouse",
-     "device": "mouse",
-     "task": "place"
-    },
-    {
-     "id": "touch",
-     "device": "touch",
-     "task": "place"
-    },
-    {
-     "id": "pad",
-     "device": "pad",
-     "task": "place"
-    }
-   ],
-   "readyEmissions": [
-    {
-     "id": "0"
-    },
-    {
-     "id": "1"
-    },
-    {
-     "id": "2"
-    },
-    {
-     "id": "3"
-    },
-    {
-     "id": "4"
-    },
-    {
-     "id": "5"
-    }
-   ],
-   "pairedTiming": [
-    {
-     "id": "offline",
-     "device": "desktop",
-     "seed": "sample-seed"
-    },
-    {
-     "id": "predicted",
-     "device": "desktop",
-     "seed": "sample-seed"
-    }
-   ]
-  },
-  "latencyRunIds": [
-   "run-0",
-   "run-1",
-   "run-2"
-  ],
-  "journeyTasks": [
-   "place"
-  ]
- },
- "artifacts": [
-  {
-   "id": "art-latency",
-   "kind": "capture",
-   "path": "captures/latency.json",
-   "sha256": null
-  },
-  {
-   "id": "art-heldInput",
-   "kind": "capture",
-   "path": "captures/heldInput.json",
-   "sha256": null
-  },
-  {
-   "id": "art-hitFeedback",
-   "kind": "capture",
-   "path": "captures/hitFeedback.json",
-   "sha256": null
-  },
-  {
-   "id": "art-readyCue",
-   "kind": "trace",
-   "path": "traces/readyCue.json",
-   "sha256": null
-  },
-  {
-   "id": "art-tasks",
-   "kind": "capture",
-   "path": "captures/tasks.json",
-   "sha256": null
-  },
-  {
-   "id": "art-aim",
-   "kind": "capture",
-   "path": "captures/targeting.json",
-   "sha256": null
-  },
-  {
-   "id": "art-camera",
-   "kind": "capture",
-   "path": "captures/camera.json",
-   "sha256": null
-  },
-  {
-   "id": "art-reducedMotion",
-   "kind": "capture",
-   "path": "captures/reducedMotion.json",
-   "sha256": null
-  },
-  {
-   "id": "art-simTiming",
-   "kind": "trace",
-   "path": "traces/simTiming.json",
-   "sha256": null
-  },
-  {
-   "id": "art-style",
-   "kind": "static",
-   "path": "static/style.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-deviceLatency-mouse-0",
-   "kind": "capture",
-   "path": "receipts/deviceLatency/mouse-0.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-deviceLatency-mouse-1",
-   "kind": "capture",
-   "path": "receipts/deviceLatency/mouse-1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-deviceLatency-mouse-2",
-   "kind": "capture",
-   "path": "receipts/deviceLatency/mouse-2.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-deviceLatency-touch-0",
-   "kind": "capture",
-   "path": "receipts/deviceLatency/touch-0.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-deviceLatency-touch-1",
-   "kind": "capture",
-   "path": "receipts/deviceLatency/touch-1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-deviceLatency-touch-2",
-   "kind": "capture",
-   "path": "receipts/deviceLatency/touch-2.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-deviceLatency-pad-0",
-   "kind": "capture",
-   "path": "receipts/deviceLatency/pad-0.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-deviceLatency-pad-1",
-   "kind": "capture",
-   "path": "receipts/deviceLatency/pad-1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-deviceLatency-pad-2",
-   "kind": "capture",
-   "path": "receipts/deviceLatency/pad-2.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-inputTasks-mouse",
-   "kind": "capture",
-   "path": "receipts/inputTasks/mouse.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-inputTasks-touch",
-   "kind": "capture",
-   "path": "receipts/inputTasks/touch.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-inputTasks-pad",
-   "kind": "capture",
-   "path": "receipts/inputTasks/pad.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-readyEmissions-0",
-   "kind": "trace",
-   "path": "receipts/readyEmissions/0.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-readyEmissions-1",
-   "kind": "trace",
-   "path": "receipts/readyEmissions/1.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-readyEmissions-2",
-   "kind": "trace",
-   "path": "receipts/readyEmissions/2.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-readyEmissions-3",
-   "kind": "trace",
-   "path": "receipts/readyEmissions/3.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-readyEmissions-4",
-   "kind": "trace",
-   "path": "receipts/readyEmissions/4.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-readyEmissions-5",
-   "kind": "trace",
-   "path": "receipts/readyEmissions/5.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-pairedTiming-offline",
-   "kind": "trace",
-   "path": "receipts/pairedTiming/offline.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-pairedTiming-predicted",
-   "kind": "trace",
-   "path": "receipts/pairedTiming/predicted.json",
-   "sha256": null
+```js
+// Write a local evidence pack with artifact files and a game-evidence-v1 producer receipt.
+// Created by @meta_alchemist (https://x.com/meta_alchemist). Node 18+, no dependencies.
+// The receipt shape matches shared/lens-kit/lens-kit.mjs verifyLive().
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+
+export function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((k) => [k, canonical(value[k])]));
+  return value;
+}
+
+export function digest(value) {
+  return crypto.createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
+}
+
+export function hashFile(file) {
+  const hash = crypto.createHash("sha256");
+  const fd = fs.openSync(file, "r");
+  const buffer = Buffer.alloc(65536);
+  try {
+    let length;
+    while ((length = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, length));
+    return hash.digest("hex");
+  } finally {
+    fs.closeSync(fd);
   }
- ],
- "metrics": {
-  "latency": {
-   "artifact": "art-latency",
-   "devices": [
-    "mouse",
-    "touch",
-    "pad"
-   ],
-   "runs": 3
-  },
-  "heldInput": {
-   "artifact": "art-heldInput",
-   "bufferedPressHonored": [
-    true,
-    true,
-    true,
-    true
-   ],
-   "heldRateDeltaPct": [
-    0.8,
-    1.4,
-    2.1
-   ],
-   "onlineMatchesOffline": true
-  },
-  "hitFeedback": {
-   "artifact": "art-hitFeedback",
-   "visualByDevice": [
-    true,
-    true,
-    true
-   ],
-   "audioByDevice": [
-    true,
-    true,
-    true
-   ],
-   "cueLatencyMs": [
-    16,
-    18,
-    33
-   ]
-  },
-  "readyCue": {
-   "artifact": "art-readyCue",
-   "emitCounts": [
-    1,
-    1,
-    1,
-    1,
-    1,
-    1
-   ]
-  },
-  "tasks": {
-   "artifact": "art-tasks",
-   "devices": [
-    "mouse",
-    "touch",
-    "pad"
-   ],
-   "deviceSwitchOk": true
-  },
-  "targeting": {
-   "artifact": "art-aim",
-   "errorDegP95": [
-    0.9,
-    1.4,
-    1.6
-   ],
-   "assistDocumented": true,
-   "touchAssist": 0.2,
-   "padAssist": 0.2
-  },
-  "camera": {
-   "artifact": "art-camera",
-   "viewports": [
-    "desktop",
-    "phone"
-   ],
-   "hazardsOffscreen": 0,
-   "edgeHazardVisibleRatio": 0.98
-  },
-  "reducedMotion": {
-   "artifact": "art-reducedMotion",
-   "promised": [
-    "shake",
-    "flash",
-    "zoom"
-   ],
-   "applied": [
-    "shake",
-    "flash",
-    "zoom"
-   ],
-   "shakePxWhenReduced": 0
-  },
-  "simTiming": {
-   "artifact": "art-simTiming",
-   "offlineWithFx": "sha:a1",
-   "offlineNoFx": "sha:a1",
-   "predictedWithFx": "sha:b2",
-   "predictedNoFx": "sha:b2",
-   "measuredCases": 1
-  },
-  "style": {
-   "artifact": "art-style",
-   "designContractPresent": true,
-   "deductionsAgainstOwnerChoices": 0,
-   "measuredCases": 1
+}
+
+function writeArtifactFile(directory, artifact) {
+  const rel = artifact.path || `artifacts/${artifact.id}.json`;
+  if (path.isAbsolute(rel) || rel.split(/[\\/]/).includes("..")) throw new Error("artifact path must be relative and stay inside the pack folder");
+  const dest = path.join(directory, rel);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  if (artifact.body !== undefined) {
+    const body = artifact.body;
+    fs.writeFileSync(dest, Buffer.isBuffer(body) ? body : typeof body === "string" ? body : JSON.stringify(body, null, 2) + "\n");
+  } else if (!fs.existsSync(dest)) {
+    throw new Error(`missing artifact body and file for ${artifact.id}`);
   }
- },
- "receipts": {
-  "deviceLatency": [
-   {
-    "id": "mouse-0",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-deviceLatency-mouse-0",
-    "device": "mouse",
-    "run": "run-0",
-    "seed": "sample",
-    "samples": 5,
-    "latencyMs": [
-     40,
-     20,
-     30,
-     35,
-     45
-    ]
-   },
-   {
-    "id": "mouse-1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-deviceLatency-mouse-1",
-    "device": "mouse",
-    "run": "run-1",
-    "seed": "sample",
-    "samples": 5,
-    "latencyMs": [
-     43,
-     20,
-     30,
-     35,
-     45
-    ]
-   },
-   {
-    "id": "mouse-2",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-deviceLatency-mouse-2",
-    "device": "mouse",
-    "run": "run-2",
-    "seed": "sample",
-    "samples": 5,
-    "latencyMs": [
-     46,
-     20,
-     30,
-     35,
-     45
-    ]
-   },
-   {
-    "id": "touch-0",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-deviceLatency-touch-0",
-    "device": "touch",
-    "run": "run-0",
-    "seed": "sample",
-    "samples": 5,
-    "latencyMs": [
-     59,
-     20,
-     30,
-     35,
-     45
-    ]
-   },
-   {
-    "id": "touch-1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-deviceLatency-touch-1",
-    "device": "touch",
-    "run": "run-1",
-    "seed": "sample",
-    "samples": 5,
-    "latencyMs": [
-     64,
-     20,
-     30,
-     35,
-     45
-    ]
-   },
-   {
-    "id": "touch-2",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-deviceLatency-touch-2",
-    "device": "touch",
-    "run": "run-2",
-    "seed": "sample",
-    "samples": 5,
-    "latencyMs": [
-     68,
-     20,
-     30,
-     35,
-     45
-    ]
-   },
-   {
-    "id": "pad-0",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-deviceLatency-pad-0",
-    "device": "pad",
-    "run": "run-0",
-    "seed": "sample",
-    "samples": 5,
-    "latencyMs": [
-     48,
-     20,
-     30,
-     35,
-     45
-    ]
-   },
-   {
-    "id": "pad-1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-deviceLatency-pad-1",
-    "device": "pad",
-    "run": "run-1",
-    "seed": "sample",
-    "samples": 5,
-    "latencyMs": [
-     51,
-     20,
-     30,
-     35,
-     45
-    ]
-   },
-   {
-    "id": "pad-2",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-deviceLatency-pad-2",
-    "device": "pad",
-    "run": "run-2",
-    "seed": "sample",
-    "samples": 5,
-    "latencyMs": [
-     53,
-     20,
-     30,
-     35,
-     45
-    ]
-   }
-  ],
-  "inputTasks": [
-   {
-    "id": "mouse",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-inputTasks-mouse",
-    "device": "mouse",
-    "task": "place",
-    "completed": true
-   },
-   {
-    "id": "touch",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-inputTasks-touch",
-    "device": "touch",
-    "task": "place",
-    "completed": true
-   },
-   {
-    "id": "pad",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-inputTasks-pad",
-    "device": "pad",
-    "task": "place",
-    "completed": true
-   }
-  ],
-  "readyEmissions": [
-   {
-    "id": "0",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-readyEmissions-0",
-    "caller": "cooldown-completed",
-    "sourceLine": 4,
-    "emits": 1
-   },
-   {
-    "id": "1",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-readyEmissions-1",
-    "caller": "cooldown-completed",
-    "sourceLine": 4,
-    "emits": 1
-   },
-   {
-    "id": "2",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-readyEmissions-2",
-    "caller": "cooldown-completed",
-    "sourceLine": 4,
-    "emits": 1
-   },
-   {
-    "id": "3",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-readyEmissions-3",
-    "caller": "cooldown-completed",
-    "sourceLine": 4,
-    "emits": 1
-   },
-   {
-    "id": "4",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-readyEmissions-4",
-    "caller": "cooldown-completed",
-    "sourceLine": 4,
-    "emits": 1
-   },
-   {
-    "id": "5",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-readyEmissions-5",
-    "caller": "cooldown-completed",
-    "sourceLine": 4,
-    "emits": 1
-   }
-  ],
-  "pairedTiming": [
-   {
-    "id": "offline",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-pairedTiming-offline",
-    "device": "desktop",
-    "onSeed": "sample-seed",
-    "offSeed": "sample-seed",
-    "onRun": "offline",
-    "offRun": "offline",
-    "onTicks": 60,
-    "offTicks": 60,
-    "offArtifact": "art-simTiming",
-    "onHash": "8e2c7ac508139a02af859de64a4743c1f3946837279332c35ec8f5ddf20654ae",
-    "offHash": "8e2c7ac508139a02af859de64a4743c1f3946837279332c35ec8f5ddf20654ae"
-   },
-   {
-    "id": "predicted",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-pairedTiming-predicted",
-    "device": "desktop",
-    "onSeed": "sample-seed",
-    "offSeed": "sample-seed",
-    "onRun": "predicted",
-    "offRun": "predicted",
-    "onTicks": 60,
-    "offTicks": 60,
-    "offArtifact": "art-simTiming",
-    "onHash": "22e12554dd26b5bf8a0db41fdd8b0afb4dd299a56e058716db7a71b15bd34dd8",
-    "offHash": "22e12554dd26b5bf8a0db41fdd8b0afb4dd299a56e058716db7a71b15bd34dd8"
-   }
-  ]
- }
+  const { body, ...rest } = artifact;
+  return { ...rest, path: rel, sha256: hashFile(dest) };
+}
+
+// meta: { producer, profileId, device, hook, gameplayArtifact }
+export function writeEvidencePack(directory, pack, meta) {
+  if (!meta?.producer || !meta.profileId || !meta.device || !meta.hook || !meta.gameplayArtifact) {
+    throw new Error("producer receipt needs producer, profileId, device, hook and gameplayArtifact");
+  }
+  fs.mkdirSync(directory, { recursive: true });
+  const artifacts = (pack.artifacts || []).map((a) => writeArtifactFile(directory, a));
+  if (!artifacts.some((a) => a.id === meta.gameplayArtifact && ["capture", "trace"].includes(a.kind))) {
+    throw new Error("gameplayArtifact must be a capture or trace in the artifact list");
+  }
+  const profile = pack.profile || {};
+  const out = {
+    ...pack,
+    artifacts,
+    producerReceipt: {
+      schema: "game-evidence-v1",
+      producer: meta.producer,
+      profileId: meta.profileId,
+      packId: pack.packId,
+      gitSha: pack.gitSha,
+      liveSha: pack.liveSha,
+      device: meta.device,
+      hook: meta.hook,
+      gameplayArtifact: meta.gameplayArtifact,
+      profileSha256: digest(profile),
+      artifactsSha256: digest(artifacts),
+      observationsSha256: digest([pack.metrics ?? {}, pack.receipts ?? {}, pack.judgements ?? {}, pack.populations ?? {}, pack.openP0 ?? 0]),
+    },
+  };
+  fs.writeFileSync(path.join(directory, "pack.json"), JSON.stringify(out, null, 2) + "\n");
+  return out;
 }
 ```

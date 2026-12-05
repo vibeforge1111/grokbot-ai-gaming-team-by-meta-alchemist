@@ -1,0 +1,28 @@
+{
+  "note": "Synthetic example trace file. Not a measurement of any game.",
+  "synthetic": true,
+  "artifactId": "art-multiAccount",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "rulesDocumented": true,
+  "flaggedClusters": 3,
+  "reviewedByHuman": 3,
+  "autoBans": 0,
+  "clusters": [
+    {
+      "clusterId": "cluster-01",
+      "decisionBy": "human-review-queue",
+      "autoBan": false
+    },
+    {
+      "clusterId": "cluster-02",
+      "decisionBy": "human-review-queue",
+      "autoBan": false
+    },
+    {
+      "clusterId": "cluster-03",
+      "decisionBy": "human-review-queue",
+      "autoBan": false
+    }
+  ]
+}

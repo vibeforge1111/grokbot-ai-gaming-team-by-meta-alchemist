@@ -1,0 +1,12 @@
+{
+  "id": "receipt-reason",
+  "kind": "capture",
+  "synthetic": true,
+  "note": "Synthetic neutral post-loop replay-reason transcript matching fixtures/session-notes.md#reason verbatim. Not from real players.",
+  "source": "fixtures/session-notes.md#reason",
+  "observations": [
+    { "caseId": "reason-p1", "verbatim": "I want to find another route.", "category": "discovery", "intrinsic": true },
+    { "caseId": "reason-p2", "verbatim": "I think there is a shorter path.", "category": "challenge", "intrinsic": true },
+    { "caseId": "reason-p3", "verbatim": "I want to try the other corner.", "category": "choice", "intrinsic": true }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "note": "Synthetic example intake profile. Not a measurement of any game.",
+  "synthetic": true,
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "knownSeedsMin": 2,
+  "heldOutSeedsMin": 1,
+  "minDistinctLayouts": 2,
+  "maxLayoutSimilarity": 0.8,
+  "requiredBiomes": [
+    "forest",
+    "coast",
+    "highlands"
+  ],
+  "biomeGapsMax": 0,
+  "coverGapsMax": 0,
+  "unwalkableTrapsMax": 0,
+  "streamBudgetMsMax": 33,
+  "minStreamSamples": 20,
+  "densityLow": 0.5,
+  "densityHigh": 2,
+  "unfairSpawnsMax": 0,
+  "solidOverlapMax": 0
+}

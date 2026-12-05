@@ -1,0 +1,14 @@
+{
+  "id": "sample-voiceStress-overlap",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic over-cap voice-stealing mixer trace on handheld target. Not from a real game.",
+  "cap": 32,
+  "events": [
+    { "timeMs": 0, "event": "burst-start", "attempted": 12, "active": 12, "stolen": 0, "essentialStolen": 0 },
+    { "timeMs": 10, "event": "essential-cue-start", "attempted": 24, "active": 24, "stolen": 0, "essentialStolen": 0 },
+    { "timeMs": 20, "event": "cap-reached", "attempted": 32, "active": 32, "stolen": 0, "essentialStolen": 0 },
+    { "timeMs": 30, "event": "steal-non-essential", "attempted": 36, "active": 32, "stolen": 4, "essentialStolen": 0 },
+    { "timeMs": 500, "event": "bus-stop", "attempted": 36, "active": 0, "stolen": 4, "essentialStolen": 0 }
+  ]
+}

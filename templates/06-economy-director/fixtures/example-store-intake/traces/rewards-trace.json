@@ -1,0 +1,14 @@
+{
+  "synthetic": true,
+  "note": "Synthetic reward claim retry trace across local and cloud save paths.",
+  "buildLiveSha": "example-live-sha",
+  "savePaths": [
+    "local",
+    "cloud"
+  ],
+  "retriesSimulated": 20,
+  "duplicateGrantsByPath": [
+    0,
+    0
+  ]
+}

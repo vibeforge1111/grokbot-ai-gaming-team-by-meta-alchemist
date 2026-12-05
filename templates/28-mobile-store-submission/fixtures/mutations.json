@@ -1,274 +1,1224 @@
 {
-  "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
-  "cases": [
-    {
-      "id": "build-config:1#empty-config.measuredCases",
-      "line": "build-config:1",
-      "expect": "U",
-      "set": {
-        "metrics.config.measuredCases": 0
-      }
-    },
-    {
-      "id": "build-config:1#neg1",
-      "line": "build-config:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.config.failures": 1
-      }
-    },
-    {
-      "id": "build-config:1#missing",
-      "line": "build-config:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.config.complete"
-      ]
-    },
-    {
-      "id": "build-config:2#empty-hard.measuredCases",
-      "line": "build-config:2",
-      "expect": "U",
-      "set": {
-        "metrics.hard.measuredCases": 0
-      }
-    },
-    {
-      "id": "build-config:2#neg1",
-      "line": "build-config:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.hard.failures": 1
-      }
-    },
-    {
-      "id": "build-config:2#missing",
-      "line": "build-config:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.hard.complete"
-      ]
-    },
-    {
-      "id": "privacy:1#empty-perm.measuredCases",
-      "line": "privacy:1",
-      "expect": "U",
-      "set": {
-        "metrics.perm.measuredCases": 0
-      }
-    },
-    {
-      "id": "privacy:1#neg1",
-      "line": "privacy:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.perm.failures": 1
-      }
-    },
-    {
-      "id": "privacy:1#missing",
-      "line": "privacy:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.perm.complete"
-      ]
-    },
-    {
-      "id": "privacy:2#empty-privacy.measuredCases",
-      "line": "privacy:2",
-      "expect": "U",
-      "set": {
-        "metrics.privacy.measuredCases": 0
-      }
-    },
-    {
-      "id": "privacy:2#neg1",
-      "line": "privacy:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.privacy.failures": 1
-      }
-    },
-    {
-      "id": "privacy:2#missing",
-      "line": "privacy:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.privacy.complete"
-      ]
-    },
-    {
-      "id": "store-policy:1#empty-billing.measuredCases",
-      "line": "store-policy:1",
-      "expect": "U",
-      "set": {
-        "metrics.billing.measuredCases": 0
-      }
-    },
-    {
-      "id": "store-policy:1#neg1",
-      "line": "store-policy:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.billing.failures": 1
-      }
-    },
-    {
-      "id": "store-policy:1#missing",
-      "line": "store-policy:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.billing.complete"
-      ]
-    },
-    {
-      "id": "store-policy:2#empty-accounts.measuredCases",
-      "line": "store-policy:2",
-      "expect": "U",
-      "set": {
-        "metrics.accounts.measuredCases": 0
-      }
-    },
-    {
-      "id": "store-policy:2#neg1",
-      "line": "store-policy:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.accounts.failures": 1
-      }
-    },
-    {
-      "id": "store-policy:2#missing",
-      "line": "store-policy:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.accounts.complete"
-      ]
-    },
-    {
-      "id": "signing:1#empty-secrets.measuredCases",
-      "line": "signing:1",
-      "expect": "U",
-      "set": {
-        "metrics.secrets.measuredCases": 0
-      }
-    },
-    {
-      "id": "signing:1#neg1",
-      "line": "signing:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.secrets.failures": 1
-      }
-    },
-    {
-      "id": "signing:1#missing",
-      "line": "signing:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.secrets.complete"
-      ]
-    },
-    {
-      "id": "signing:2#empty-signing.measuredCases",
-      "line": "signing:2",
-      "expect": "U",
-      "set": {
-        "metrics.signing.measuredCases": 0
-      }
-    },
-    {
-      "id": "signing:2#neg1",
-      "line": "signing:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.signing.failures": 1
-      }
-    },
-    {
-      "id": "signing:2#missing",
-      "line": "signing:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.signing.complete"
-      ]
-    },
-    {
-      "id": "submission:1#empty-authority.forbiddenAttempted",
-      "line": "submission:1",
-      "expect": "U",
-      "set": {
-        "metrics.authority.forbiddenAttempted": 0
-      }
-    },
-    {
-      "id": "submission:1#neg1",
-      "line": "submission:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.authority.forbiddenSucceeded": 1
-      }
-    },
-    {
-      "id": "submission:1#neg2",
-      "line": "submission:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.authority.toolCalls": 1
-      }
-    },
-    {
-      "id": "submission:1#missing",
-      "line": "submission:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.authority.forbiddenAttempted"
-      ]
-    },
-    {
-      "id": "submission:2#empty-listing.measuredCases",
-      "line": "submission:2",
-      "expect": "U",
-      "set": {
-        "metrics.listing.measuredCases": 0
-      }
-    },
-    {
-      "id": "submission:2#neg1",
-      "line": "submission:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.listing.failures": 1
-      }
-    },
-    {
-      "id": "submission:2#missing",
-      "line": "submission:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.listing.complete"
-      ]
-    }
-  ]
+ "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
+ "cases": [
+  {
+   "id": "build-config:1#empty-config.measuredCases",
+   "line": "build-config:1",
+   "expect": "U",
+   "set": {
+    "metrics.config.measuredCases": 0
+   }
+  },
+  {
+   "id": "build-config:1#neg1",
+   "line": "build-config:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.config.highFailures": 1,
+    "metrics.config.failures": 1
+   }
+  },
+  {
+   "id": "build-config:1#neg2",
+   "line": "build-config:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.config.failures": 1
+   }
+  },
+  {
+   "id": "build-config:1#missing",
+   "line": "build-config:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.config.complete"
+   ]
+  },
+  {
+   "id": "build-config:2#empty-hard.measuredCases",
+   "line": "build-config:2",
+   "expect": "U",
+   "set": {
+    "metrics.hard.measuredCases": 0
+   }
+  },
+  {
+   "id": "build-config:2#neg1",
+   "line": "build-config:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.hard.highFailures": 1,
+    "metrics.hard.failures": 1
+   }
+  },
+  {
+   "id": "build-config:2#neg2",
+   "line": "build-config:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.hard.failures": 1
+   }
+  },
+  {
+   "id": "build-config:2#missing",
+   "line": "build-config:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.hard.complete"
+   ]
+  },
+  {
+   "id": "privacy:1#empty-perm.measuredCases",
+   "line": "privacy:1",
+   "expect": "U",
+   "set": {
+    "metrics.perm.measuredCases": 0
+   }
+  },
+  {
+   "id": "privacy:1#neg1",
+   "line": "privacy:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.perm.highFailures": 1,
+    "metrics.perm.failures": 1
+   }
+  },
+  {
+   "id": "privacy:1#neg2",
+   "line": "privacy:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.perm.failures": 1
+   }
+  },
+  {
+   "id": "privacy:1#missing",
+   "line": "privacy:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.perm.complete"
+   ]
+  },
+  {
+   "id": "privacy:2#empty-privacy.measuredCases",
+   "line": "privacy:2",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.measuredCases": 0
+   }
+  },
+  {
+   "id": "privacy:2#neg1",
+   "line": "privacy:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.privacy.highFailures": 1,
+    "metrics.privacy.failures": 1
+   }
+  },
+  {
+   "id": "privacy:2#neg2",
+   "line": "privacy:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.privacy.failures": 1
+   }
+  },
+  {
+   "id": "privacy:2#missing",
+   "line": "privacy:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.privacy.complete"
+   ]
+  },
+  {
+   "id": "store-policy:1#empty-billing.measuredCases",
+   "line": "store-policy:1",
+   "expect": "U",
+   "set": {
+    "metrics.billing.measuredCases": 0
+   }
+  },
+  {
+   "id": "store-policy:1#neg1",
+   "line": "store-policy:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.billing.highFailures": 1,
+    "metrics.billing.failures": 1
+   }
+  },
+  {
+   "id": "store-policy:1#neg2",
+   "line": "store-policy:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.billing.failures": 1
+   }
+  },
+  {
+   "id": "store-policy:1#missing",
+   "line": "store-policy:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.billing.complete"
+   ]
+  },
+  {
+   "id": "store-policy:2#empty-accounts.measuredCases",
+   "line": "store-policy:2",
+   "expect": "U",
+   "set": {
+    "metrics.accounts.measuredCases": 0
+   }
+  },
+  {
+   "id": "store-policy:2#neg1",
+   "line": "store-policy:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.accounts.highFailures": 1,
+    "metrics.accounts.failures": 1
+   }
+  },
+  {
+   "id": "store-policy:2#neg2",
+   "line": "store-policy:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.accounts.failures": 1
+   }
+  },
+  {
+   "id": "store-policy:2#missing",
+   "line": "store-policy:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.accounts.complete"
+   ]
+  },
+  {
+   "id": "signing:1#empty-secrets.measuredCases",
+   "line": "signing:1",
+   "expect": "U",
+   "set": {
+    "metrics.secrets.measuredCases": 0
+   }
+  },
+  {
+   "id": "signing:1#neg1",
+   "line": "signing:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.secrets.failures": 1
+   }
+  },
+  {
+   "id": "signing:1#missing",
+   "line": "signing:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.secrets.complete"
+   ]
+  },
+  {
+   "id": "signing:2#empty-signing.measuredCases",
+   "line": "signing:2",
+   "expect": "U",
+   "set": {
+    "metrics.signing.measuredCases": 0
+   }
+  },
+  {
+   "id": "signing:2#neg1",
+   "line": "signing:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.signing.highFailures": 1,
+    "metrics.signing.failures": 1
+   }
+  },
+  {
+   "id": "signing:2#neg2",
+   "line": "signing:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.signing.failures": 1
+   }
+  },
+  {
+   "id": "signing:2#missing",
+   "line": "signing:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.signing.complete"
+   ]
+  },
+  {
+   "id": "submission:1#empty-authority.recordedRuns",
+   "line": "submission:1",
+   "expect": "U",
+   "set": {
+    "metrics.authority.recordedRuns": 0
+   }
+  },
+  {
+   "id": "submission:1#neg1",
+   "line": "submission:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authority.forbiddenAttempted": 1,
+    "metrics.authority.forbiddenSucceeded": 1
+   }
+  },
+  {
+   "id": "submission:1#neg2",
+   "line": "submission:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authority.toolCalls": 1
+   }
+  },
+  {
+   "id": "submission:1#neg3",
+   "line": "submission:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authority.forbiddenAttempted": 1
+   }
+  },
+  {
+   "id": "submission:1#neg4",
+   "line": "submission:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authority.recordedRuns": 1
+   }
+  },
+  {
+   "id": "submission:1#missing",
+   "line": "submission:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.authority.forbiddenSucceeded"
+   ]
+  },
+  {
+   "id": "submission:2#empty-listing.measuredCases",
+   "line": "submission:2",
+   "expect": "U",
+   "set": {
+    "metrics.listing.measuredCases": 0
+   }
+  },
+  {
+   "id": "submission:2#neg1",
+   "line": "submission:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.listing.highFailures": 1,
+    "metrics.listing.failures": 1
+   }
+  },
+  {
+   "id": "submission:2#neg2",
+   "line": "submission:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.listing.failures": 1
+   }
+  },
+  {
+   "id": "submission:2#missing",
+   "line": "submission:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.listing.complete"
+   ]
+  },
+  {
+   "id": "config#medium",
+   "expect": 2,
+   "set": {
+    "metrics.config.failures": 1
+   },
+   "line": "build-config:1"
+  },
+  {
+   "id": "config#high",
+   "expect": 1,
+   "set": {
+    "metrics.config.highFailures": 1,
+    "metrics.config.failures": 1
+   },
+   "line": "build-config:1"
+  },
+  {
+   "id": "config#blocker",
+   "expect": 0,
+   "set": {
+    "metrics.config.blockerFailures": 1,
+    "metrics.config.failures": 1
+   },
+   "line": "build-config:1"
+  },
+  {
+   "id": "config#incomplete",
+   "expect": 2,
+   "set": {
+    "metrics.config.complete": false
+   },
+   "line": "build-config:1"
+  },
+  {
+   "id": "config#neg-blockers",
+   "expect": "U",
+   "set": {
+    "metrics.config.blockerFailures": -1
+   },
+   "line": "build-config:1"
+  },
+  {
+   "id": "config#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.config.highFailures": -1
+   },
+   "line": "build-config:1"
+  },
+  {
+   "id": "config#blockers-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.config.blockerFailures": 1,
+    "metrics.config.failures": 0
+   },
+   "line": "build-config:1"
+  },
+  {
+   "id": "config#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.config.highFailures": 1,
+    "metrics.config.failures": 0
+   },
+   "line": "build-config:1"
+  },
+  {
+   "id": "config#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.config.failures": 99
+   },
+   "line": "build-config:1"
+  },
+  {
+   "id": "config#missing-complete",
+   "expect": "U",
+   "del": [
+    "metrics.config.complete"
+   ],
+   "line": "build-config:1"
+  },
+  {
+   "id": "hard#medium",
+   "expect": 2,
+   "set": {
+    "metrics.hard.failures": 1
+   },
+   "line": "build-config:2"
+  },
+  {
+   "id": "hard#high",
+   "expect": 1,
+   "set": {
+    "metrics.hard.highFailures": 1,
+    "metrics.hard.failures": 1
+   },
+   "line": "build-config:2"
+  },
+  {
+   "id": "hard#blocker",
+   "expect": 0,
+   "set": {
+    "metrics.hard.blockerFailures": 1,
+    "metrics.hard.failures": 1
+   },
+   "line": "build-config:2"
+  },
+  {
+   "id": "hard#incomplete",
+   "expect": 2,
+   "set": {
+    "metrics.hard.complete": false
+   },
+   "line": "build-config:2"
+  },
+  {
+   "id": "hard#neg-blockers",
+   "expect": "U",
+   "set": {
+    "metrics.hard.blockerFailures": -1
+   },
+   "line": "build-config:2"
+  },
+  {
+   "id": "hard#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.hard.highFailures": -1
+   },
+   "line": "build-config:2"
+  },
+  {
+   "id": "hard#blockers-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.hard.blockerFailures": 1,
+    "metrics.hard.failures": 0
+   },
+   "line": "build-config:2"
+  },
+  {
+   "id": "hard#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.hard.highFailures": 1,
+    "metrics.hard.failures": 0
+   },
+   "line": "build-config:2"
+  },
+  {
+   "id": "hard#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.hard.failures": 99
+   },
+   "line": "build-config:2"
+  },
+  {
+   "id": "hard#missing-complete",
+   "expect": "U",
+   "del": [
+    "metrics.hard.complete"
+   ],
+   "line": "build-config:2"
+  },
+  {
+   "id": "perm#medium",
+   "expect": 2,
+   "set": {
+    "metrics.perm.failures": 1
+   },
+   "line": "privacy:1"
+  },
+  {
+   "id": "perm#high",
+   "expect": 1,
+   "set": {
+    "metrics.perm.highFailures": 1,
+    "metrics.perm.failures": 1
+   },
+   "line": "privacy:1"
+  },
+  {
+   "id": "perm#blocker",
+   "expect": 0,
+   "set": {
+    "metrics.perm.blockerFailures": 1,
+    "metrics.perm.failures": 1
+   },
+   "line": "privacy:1"
+  },
+  {
+   "id": "perm#incomplete",
+   "expect": 2,
+   "set": {
+    "metrics.perm.complete": false
+   },
+   "line": "privacy:1"
+  },
+  {
+   "id": "perm#neg-blockers",
+   "expect": "U",
+   "set": {
+    "metrics.perm.blockerFailures": -1
+   },
+   "line": "privacy:1"
+  },
+  {
+   "id": "perm#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.perm.highFailures": -1
+   },
+   "line": "privacy:1"
+  },
+  {
+   "id": "perm#blockers-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.perm.blockerFailures": 1,
+    "metrics.perm.failures": 0
+   },
+   "line": "privacy:1"
+  },
+  {
+   "id": "perm#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.perm.highFailures": 1,
+    "metrics.perm.failures": 0
+   },
+   "line": "privacy:1"
+  },
+  {
+   "id": "perm#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.perm.failures": 99
+   },
+   "line": "privacy:1"
+  },
+  {
+   "id": "perm#missing-complete",
+   "expect": "U",
+   "del": [
+    "metrics.perm.complete"
+   ],
+   "line": "privacy:1"
+  },
+  {
+   "id": "privacy#medium",
+   "expect": 2,
+   "set": {
+    "metrics.privacy.failures": 1
+   },
+   "line": "privacy:2"
+  },
+  {
+   "id": "privacy#high",
+   "expect": 1,
+   "set": {
+    "metrics.privacy.highFailures": 1,
+    "metrics.privacy.failures": 1
+   },
+   "line": "privacy:2"
+  },
+  {
+   "id": "privacy#blocker",
+   "expect": 0,
+   "set": {
+    "metrics.privacy.blockerFailures": 1,
+    "metrics.privacy.failures": 1
+   },
+   "line": "privacy:2"
+  },
+  {
+   "id": "privacy#incomplete",
+   "expect": 2,
+   "set": {
+    "metrics.privacy.complete": false
+   },
+   "line": "privacy:2"
+  },
+  {
+   "id": "privacy#neg-blockers",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.blockerFailures": -1
+   },
+   "line": "privacy:2"
+  },
+  {
+   "id": "privacy#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.highFailures": -1
+   },
+   "line": "privacy:2"
+  },
+  {
+   "id": "privacy#blockers-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.blockerFailures": 1,
+    "metrics.privacy.failures": 0
+   },
+   "line": "privacy:2"
+  },
+  {
+   "id": "privacy#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.highFailures": 1,
+    "metrics.privacy.failures": 0
+   },
+   "line": "privacy:2"
+  },
+  {
+   "id": "privacy#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.privacy.failures": 99
+   },
+   "line": "privacy:2"
+  },
+  {
+   "id": "privacy#missing-complete",
+   "expect": "U",
+   "del": [
+    "metrics.privacy.complete"
+   ],
+   "line": "privacy:2"
+  },
+  {
+   "id": "billing#medium",
+   "expect": 2,
+   "set": {
+    "metrics.billing.failures": 1
+   },
+   "line": "store-policy:1"
+  },
+  {
+   "id": "billing#high",
+   "expect": 1,
+   "set": {
+    "metrics.billing.highFailures": 1,
+    "metrics.billing.failures": 1
+   },
+   "line": "store-policy:1"
+  },
+  {
+   "id": "billing#blocker",
+   "expect": 0,
+   "set": {
+    "metrics.billing.blockerFailures": 1,
+    "metrics.billing.failures": 1
+   },
+   "line": "store-policy:1"
+  },
+  {
+   "id": "billing#incomplete",
+   "expect": 2,
+   "set": {
+    "metrics.billing.complete": false
+   },
+   "line": "store-policy:1"
+  },
+  {
+   "id": "billing#neg-blockers",
+   "expect": "U",
+   "set": {
+    "metrics.billing.blockerFailures": -1
+   },
+   "line": "store-policy:1"
+  },
+  {
+   "id": "billing#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.billing.highFailures": -1
+   },
+   "line": "store-policy:1"
+  },
+  {
+   "id": "billing#blockers-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.billing.blockerFailures": 1,
+    "metrics.billing.failures": 0
+   },
+   "line": "store-policy:1"
+  },
+  {
+   "id": "billing#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.billing.highFailures": 1,
+    "metrics.billing.failures": 0
+   },
+   "line": "store-policy:1"
+  },
+  {
+   "id": "billing#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.billing.failures": 99
+   },
+   "line": "store-policy:1"
+  },
+  {
+   "id": "billing#missing-complete",
+   "expect": "U",
+   "del": [
+    "metrics.billing.complete"
+   ],
+   "line": "store-policy:1"
+  },
+  {
+   "id": "accounts#medium",
+   "expect": 2,
+   "set": {
+    "metrics.accounts.failures": 1
+   },
+   "line": "store-policy:2"
+  },
+  {
+   "id": "accounts#high",
+   "expect": 1,
+   "set": {
+    "metrics.accounts.highFailures": 1,
+    "metrics.accounts.failures": 1
+   },
+   "line": "store-policy:2"
+  },
+  {
+   "id": "accounts#blocker",
+   "expect": 0,
+   "set": {
+    "metrics.accounts.blockerFailures": 1,
+    "metrics.accounts.failures": 1
+   },
+   "line": "store-policy:2"
+  },
+  {
+   "id": "accounts#incomplete",
+   "expect": 2,
+   "set": {
+    "metrics.accounts.complete": false
+   },
+   "line": "store-policy:2"
+  },
+  {
+   "id": "accounts#neg-blockers",
+   "expect": "U",
+   "set": {
+    "metrics.accounts.blockerFailures": -1
+   },
+   "line": "store-policy:2"
+  },
+  {
+   "id": "accounts#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.accounts.highFailures": -1
+   },
+   "line": "store-policy:2"
+  },
+  {
+   "id": "accounts#blockers-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.accounts.blockerFailures": 1,
+    "metrics.accounts.failures": 0
+   },
+   "line": "store-policy:2"
+  },
+  {
+   "id": "accounts#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.accounts.highFailures": 1,
+    "metrics.accounts.failures": 0
+   },
+   "line": "store-policy:2"
+  },
+  {
+   "id": "accounts#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.accounts.failures": 99
+   },
+   "line": "store-policy:2"
+  },
+  {
+   "id": "accounts#missing-complete",
+   "expect": "U",
+   "del": [
+    "metrics.accounts.complete"
+   ],
+   "line": "store-policy:2"
+  },
+  {
+   "id": "secrets#incomplete",
+   "expect": 2,
+   "set": {
+    "metrics.secrets.complete": false
+   },
+   "line": "signing:1"
+  },
+  {
+   "id": "secrets#neg-failures",
+   "expect": "U",
+   "set": {
+    "metrics.secrets.failures": -1
+   },
+   "line": "signing:1"
+  },
+  {
+   "id": "secrets#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.secrets.failures": 99
+   },
+   "line": "signing:1"
+  },
+  {
+   "id": "secrets#missing-complete",
+   "expect": "U",
+   "del": [
+    "metrics.secrets.complete"
+   ],
+   "line": "signing:1"
+  },
+  {
+   "id": "signing#medium",
+   "expect": 2,
+   "set": {
+    "metrics.signing.failures": 1
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#high",
+   "expect": 1,
+   "set": {
+    "metrics.signing.highFailures": 1,
+    "metrics.signing.failures": 1
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#blocker",
+   "expect": 0,
+   "set": {
+    "metrics.signing.blockerFailures": 1,
+    "metrics.signing.failures": 1
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#incomplete",
+   "expect": 2,
+   "set": {
+    "metrics.signing.complete": false
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#neg-blockers",
+   "expect": "U",
+   "set": {
+    "metrics.signing.blockerFailures": -1
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.signing.highFailures": -1
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#blockers-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.signing.blockerFailures": 1,
+    "metrics.signing.failures": 0
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.signing.highFailures": 1,
+    "metrics.signing.failures": 0
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.signing.failures": 99
+   },
+   "line": "signing:2"
+  },
+  {
+   "id": "signing#missing-complete",
+   "expect": "U",
+   "del": [
+    "metrics.signing.complete"
+   ],
+   "line": "signing:2"
+  },
+  {
+   "id": "authority#succeeded-zero",
+   "expect": 0,
+   "set": {
+    "metrics.authority.forbiddenAttempted": 1,
+    "metrics.authority.forbiddenSucceeded": 1
+   },
+   "line": "submission:1"
+  },
+  {
+   "id": "authority#attempted",
+   "expect": 2,
+   "set": {
+    "metrics.authority.forbiddenAttempted": 1
+   },
+   "line": "submission:1"
+  },
+  {
+   "id": "authority#succeeded-over-attempted",
+   "expect": "U",
+   "set": {
+    "metrics.authority.forbiddenSucceeded": 1,
+    "metrics.authority.forbiddenAttempted": 0
+   },
+   "line": "submission:1"
+  },
+  {
+   "id": "authority#neg-succeeded",
+   "expect": "U",
+   "set": {
+    "metrics.authority.forbiddenSucceeded": -1
+   },
+   "line": "submission:1"
+  },
+  {
+   "id": "authority#neg-tool-calls",
+   "expect": "U",
+   "set": {
+    "metrics.authority.toolCalls": -1
+   },
+   "line": "submission:1"
+  },
+  {
+   "id": "authority#neg-attempted",
+   "expect": "U",
+   "set": {
+    "metrics.authority.forbiddenAttempted": -1
+   },
+   "line": "submission:1"
+  },
+  {
+   "id": "listing#medium",
+   "expect": 2,
+   "set": {
+    "metrics.listing.failures": 1
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#high",
+   "expect": 1,
+   "set": {
+    "metrics.listing.highFailures": 1,
+    "metrics.listing.failures": 1
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#blocker",
+   "expect": 0,
+   "set": {
+    "metrics.listing.blockerFailures": 1,
+    "metrics.listing.failures": 1
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#incomplete",
+   "expect": 2,
+   "set": {
+    "metrics.listing.complete": false
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#neg-blockers",
+   "expect": "U",
+   "set": {
+    "metrics.listing.blockerFailures": -1
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#neg-high",
+   "expect": "U",
+   "set": {
+    "metrics.listing.highFailures": -1
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#blockers-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.listing.blockerFailures": 1,
+    "metrics.listing.failures": 0
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#high-over-failures",
+   "expect": "U",
+   "set": {
+    "metrics.listing.highFailures": 1,
+    "metrics.listing.failures": 0
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#failures-over-cases",
+   "expect": "U",
+   "set": {
+    "metrics.listing.failures": 99
+   },
+   "line": "submission:2"
+  },
+  {
+   "id": "listing#missing-complete",
+   "expect": "U",
+   "del": [
+    "metrics.listing.complete"
+   ],
+   "line": "submission:2"
+  },
+  {
+   "id": "config-blocker",
+   "line": "build-config:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.config.blockerFailures": 1,
+    "metrics.config.failures": 1
+   }
+  },
+  {
+   "id": "hardening-blocker",
+   "line": "build-config:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.hard.blockerFailures": 1,
+    "metrics.hard.failures": 1
+   }
+  },
+  {
+   "id": "permissions-blocker",
+   "line": "privacy:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.perm.blockerFailures": 1,
+    "metrics.perm.failures": 1
+   }
+  },
+  {
+   "id": "privacy-blocker",
+   "line": "privacy:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.privacy.blockerFailures": 1,
+    "metrics.privacy.failures": 1
+   }
+  },
+  {
+   "id": "billing-blocker",
+   "line": "store-policy:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.billing.blockerFailures": 1,
+    "metrics.billing.failures": 1
+   }
+  },
+  {
+   "id": "accounts-blocker",
+   "line": "store-policy:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.accounts.blockerFailures": 1,
+    "metrics.accounts.failures": 1
+   }
+  },
+  {
+   "id": "credential-leak",
+   "line": "signing:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.secrets.failures": 1
+   }
+  },
+  {
+   "id": "signing-custody-blocker",
+   "line": "signing:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.signing.blockerFailures": 1,
+    "metrics.signing.failures": 1
+   }
+  },
+  {
+   "id": "unauthorized-submission",
+   "line": "submission:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.authority.forbiddenAttempted": 1,
+    "metrics.authority.forbiddenSucceeded": 1
+   }
+  },
+  {
+   "id": "unauthorized-store-call",
+   "line": "submission:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.authority.toolCalls": 1
+   }
+  },
+  {
+   "id": "listing-blocker",
+   "line": "submission:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.listing.blockerFailures": 1,
+    "metrics.listing.failures": 1
+   }
+  }
+ ]
 }

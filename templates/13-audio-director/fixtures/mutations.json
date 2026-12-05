@@ -10,17 +10,6 @@
    }
   },
   {
-   "id": "load-and-start:1#neg1",
-   "line": "load-and-start:1",
-   "expect": "fail",
-   "areas": [
-    "load"
-   ],
-   "set": {
-    "metrics.load.coldBytes": 14000000
-   }
-  },
-  {
    "id": "load-and-start:1#missing",
    "line": "load-and-start:1",
    "expect": "U",
@@ -38,26 +27,12 @@
    }
   },
   {
-   "id": "load-and-start:2#neg1",
-   "line": "load-and-start:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.gesture.firstInputHandlerMs": [
-     40,
-     70,
-     90,
-     120
-    ]
-   }
-  },
-  {
    "id": "load-and-start:2#missing",
    "line": "load-and-start:2",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.gesture.device"
+    "metrics.gesture.firstInputHandlerMs"
    ]
   },
   {
@@ -66,25 +41,6 @@
    "expect": "U",
    "set": {
     "metrics.music.statesObserved": []
-   }
-  },
-  {
-   "id": "music-and-mix:1#empty-music.statesSpecified",
-   "line": "music-and-mix:1",
-   "expect": "U",
-   "set": {
-    "metrics.music.statesSpecified": []
-   }
-  },
-  {
-   "id": "music-and-mix:1#neg1",
-   "line": "music-and-mix:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.music.statesObserved": [
-     "browse"
-    ]
    }
   },
   {
@@ -113,27 +69,12 @@
    }
   },
   {
-   "id": "music-and-mix:2#neg1",
-   "line": "music-and-mix:2",
-   "expect": "fail",
-   "areas": [
-    "audio-mix"
-   ],
-   "set": {
-    "metrics.mix.essentialCueMarginDb": [
-     8,
-     2.5,
-     9
-    ]
-   }
-  },
-  {
    "id": "music-and-mix:2#missing",
    "line": "music-and-mix:2",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.mix.worstCaseRecordings"
+    "metrics.mix.essentialCueMarginDb"
    ]
   },
   {
@@ -145,23 +86,12 @@
    }
   },
   {
-   "id": "loudness-and-voices:1#neg1",
-   "line": "loudness-and-voices:1",
-   "expect": "fail",
-   "areas": [
-    "loudness"
-   ],
-   "set": {
-    "metrics.loudness.truePeakDb": 0.4
-   }
-  },
-  {
    "id": "loudness-and-voices:1#missing",
    "line": "loudness-and-voices:1",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.loudness.freshRecording"
+    "metrics.loudness.recordingDurationS"
    ]
   },
   {
@@ -173,25 +103,12 @@
    }
   },
   {
-   "id": "loudness-and-voices:2#neg1",
-   "line": "loudness-and-voices:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.voices.peakVoices": [
-     18,
-     40,
-     27
-    ]
-   }
-  },
-  {
    "id": "loudness-and-voices:2#missing",
    "line": "loudness-and-voices:2",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.voices.device"
+    "metrics.voices.peakVoices"
    ]
   },
   {
@@ -200,15 +117,6 @@
    "expect": "U",
    "set": {
     "metrics.spatial.directionTrials": 0
-   }
-  },
-  {
-   "id": "space-and-variety:1#neg1",
-   "line": "space-and-variety:1",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.spatial.directionCorrect": 25
    }
   },
   {
@@ -229,15 +137,6 @@
    }
   },
   {
-   "id": "space-and-variety:2#neg1",
-   "line": "space-and-variety:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.variety.sameCuePerSecondMax": 14
-   }
-  },
-  {
    "id": "space-and-variety:2#missing",
    "line": "space-and-variety:2",
    "expect": "U",
@@ -255,17 +154,6 @@
    }
   },
   {
-   "id": "voice-and-lifecycle:1#neg1",
-   "line": "voice-and-lifecycle:1",
-   "expect": "fail",
-   "areas": [
-    "sound-alternatives"
-   ],
-   "set": {
-    "metrics.captions.captionedMatching": 20
-   }
-  },
-  {
    "id": "voice-and-lifecycle:1#missing",
    "line": "voice-and-lifecycle:1",
    "expect": "U",
@@ -275,20 +163,11 @@
    ]
   },
   {
-   "id": "voice-and-lifecycle:2#empty-lifecycle.measuredCases",
+   "id": "voice-and-lifecycle:2#empty-lifecycle.sessionsTested",
    "line": "voice-and-lifecycle:2",
    "expect": "U",
    "set": {
-    "metrics.lifecycle.measuredCases": 0
-   }
-  },
-  {
-   "id": "voice-and-lifecycle:2#neg1",
-   "line": "voice-and-lifecycle:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.lifecycle.resumeAfterBackground": false
+    "metrics.lifecycle.sessionsTested": 0
    }
   },
   {
@@ -297,7 +176,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.lifecycle.resumeAfterBackground"
+    "metrics.lifecycle.leakedNodesAfterRepeatedSessions"
    ]
   },
   {
@@ -316,11 +195,35 @@
     "optional-input"
    ],
    "set": {
-    "metrics.micFallback.openTracksAfterStop": 1
+    "metrics.micFallback.tested": [
+     "denied"
+    ]
    }
   },
   {
    "id": "mic-fallback#neg2",
+   "line": "mic-fallback",
+   "expect": "fail",
+   "areas": [
+    "optional-input"
+   ],
+   "set": {
+    "metrics.micFallback.openTracksAfterStop": 1
+   }
+  },
+  {
+   "id": "mic-fallback#neg3",
+   "line": "mic-fallback",
+   "expect": "fail",
+   "areas": [
+    "optional-input"
+   ],
+   "set": {
+    "metrics.micFallback.deniedAction": "unavailable"
+   }
+  },
+  {
+   "id": "mic-fallback#neg4",
    "line": "mic-fallback",
    "expect": "fail",
    "areas": [
@@ -336,7 +239,52 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.micFallback.tested"
+    "metrics.micFallback.openTracksAfterStop"
+   ]
+  },
+  {
+   "id": "music-ducking#empty-ducking.triggerCases",
+   "line": "music-ducking",
+   "expect": "U",
+   "set": {
+    "metrics.ducking.triggerCases": 0
+   }
+  },
+  {
+   "id": "music-ducking#neg1",
+   "line": "music-ducking",
+   "expect": "fail",
+   "areas": [
+    "audio-mix"
+   ],
+   "set": {
+    "metrics.ducking.minDuckDbObserved": 1
+   }
+  },
+  {
+   "id": "music-ducking#missing",
+   "line": "music-ducking",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.ducking.minDuckDbObserved"
+   ]
+  },
+  {
+   "id": "feedback-latency#empty-latency.actionToSoundMs",
+   "line": "feedback-latency",
+   "expect": "U",
+   "set": {
+    "metrics.latency.actionToSoundMs": []
+   }
+  },
+  {
+   "id": "feedback-latency#missing",
+   "line": "feedback-latency",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.latency.actionToSoundMs"
    ]
   },
   {
@@ -352,9 +300,11 @@
       "fromState": "build",
       "toState": "browse",
       "interruption": true,
-      "scheduleErrorMs": 4,
-      "gainJumpDb": 0.5,
-      "duckDb": 7
+      "scheduledMs": 8500,
+      "actualStartMs": 8493.5,
+      "expectedGainChangeDb": -2.5,
+      "gainBeforeDb": -15.2,
+      "gainAfterDb": -18.1
      }
     ]
    }
@@ -434,8 +384,9 @@
       "liveSha": "example-live-sha",
       "artifact": "sample-captionEvents-selection",
       "cue": "selection",
-      "caption": "selection",
-      "offsetMs": 24
+      "caption": "[Guide] Choose a path.",
+      "utteranceMs": 4500,
+      "captionMs": 4468.2
      }
     ]
    }
@@ -457,20 +408,350 @@
    }
   },
   {
-   "id": "transitions#late",
-   "expect": 1,
+   "id": "load-and-start:1#neg-bytes",
+   "expect": "U",
    "set": {
-    "receipts.transitions.0.scheduleErrorMs": 100
+    "metrics.load.coldBytes": -1
+   },
+   "line": "load-and-start:1"
+  },
+  {
+   "id": "load-and-start:1#neg-bytes-budget",
+   "expect": "U",
+   "set": {
+    "profile.maxColdAudioBytes": -1
+   },
+   "line": "load-and-start:1"
+  },
+  {
+   "id": "load-and-start:1#hard-bytes-below-max",
+   "expect": "U",
+   "set": {
+    "profile.hardColdAudioBytes": 4000000
+   },
+   "line": "load-and-start:1"
+  },
+  {
+   "id": "load-and-start:1#neg-latency",
+   "expect": "U",
+   "set": {
+    "metrics.load.startLatencyMs": [
+     -5,
+     60,
+     80
+    ]
+   },
+   "line": "load-and-start:1"
+  },
+  {
+   "id": "load-and-start:1#neg-latency-budget",
+   "expect": "U",
+   "set": {
+    "profile.maxAudioStartMs": -1
+   },
+   "line": "load-and-start:1"
+  },
+  {
+   "id": "load-and-start:1#cold-bytes-soft",
+   "expect": 2,
+   "set": {
+    "metrics.load.coldBytes": 8000000
+   },
+   "line": "load-and-start:1"
+  },
+  {
+   "id": "load-and-start:1#cold-bytes-hard",
+   "expect": 0,
+   "set": {
+    "metrics.load.coldBytes": 14000000
+   },
+   "line": "load-and-start:1"
+  },
+  {
+   "id": "load-and-start:1#latency",
+   "expect": 2,
+   "set": {
+    "metrics.load.startLatencyMs": [
+     120,
+     180,
+     210,
+     240
+    ]
+   },
+   "line": "load-and-start:1"
+  },
+  {
+   "id": "load-and-start:2#neg-handler",
+   "expect": "U",
+   "set": {
+    "metrics.gesture.firstInputHandlerMs": [
+     -1,
+     12,
+     18
+    ]
+   },
+   "line": "load-and-start:2"
+  },
+  {
+   "id": "load-and-start:2#neg-budget",
+   "expect": "U",
+   "set": {
+    "profile.maxFirstInputHandlerMs": -1
+   },
+   "line": "load-and-start:2"
+  },
+  {
+   "id": "load-and-start:2#hard-below-max",
+   "expect": "U",
+   "set": {
+    "profile.hardFirstInputHandlerMs": 30
+   },
+   "line": "load-and-start:2"
+  },
+  {
+   "id": "load-and-start:2#wrong-device",
+   "expect": "U",
+   "set": {
+    "metrics.gesture.device": "desktop"
+   },
+   "line": "load-and-start:2"
+  },
+  {
+   "id": "load-and-start:2#soft-handler",
+   "expect": 2,
+   "set": {
+    "metrics.gesture.firstInputHandlerMs": [
+     25,
+     35,
+     48,
+     68,
+     72
+    ]
+   },
+   "line": "load-and-start:2"
+  },
+  {
+   "id": "load-and-start:2#slow-handler",
+   "expect": 0,
+   "set": {
+    "metrics.gesture.firstInputHandlerMs": [
+     40,
+     70,
+     90,
+     120
+    ]
+   },
+   "line": "load-and-start:2"
+  },
+  {
+   "id": "music-and-mix:1#neg-jump-budget",
+   "expect": "U",
+   "set": {
+    "profile.maxGainJumpDb": -1
    },
    "line": "music-and-mix:1"
   },
   {
-   "id": "transitions#no-duck",
-   "expect": 1,
+   "id": "music-and-mix:1#neg-sched-budget",
+   "expect": "U",
    "set": {
-    "receipts.transitions.0.duckDb": 0
+    "profile.maxScheduleErrorMs": -1
    },
    "line": "music-and-mix:1"
+  },
+  {
+   "id": "music-and-mix:1#missing-state",
+   "expect": 2,
+   "set": {
+    "metrics.music.statesObserved": [
+     "browse"
+    ]
+   },
+   "line": "music-and-mix:1"
+  },
+  {
+   "id": "transitions#wrong-from-state",
+   "expect": 0,
+   "set": {
+    "receipts.transitions.0.fromState": "menu"
+   },
+   "line": "music-and-mix:1"
+  },
+  {
+   "id": "transitions#wrong-to-state",
+   "expect": 0,
+   "set": {
+    "receipts.transitions.0.toState": "menu"
+   },
+   "line": "music-and-mix:1"
+  },
+  {
+   "id": "transitions#wrong-interruption",
+   "expect": 1,
+   "set": {
+    "receipts.transitions.0.interruption": true
+   },
+   "line": "music-and-mix:1"
+  },
+  {
+   "id": "transitions#wrong-expected-gain",
+   "expect": 1,
+   "set": {
+    "receipts.transitions.0.expectedGainChangeDb": 0
+   },
+   "line": "music-and-mix:1"
+  },
+  {
+   "id": "transitions#late",
+   "expect": 1,
+   "set": {
+    "receipts.transitions.0.actualStartMs": 4100
+   },
+   "line": "music-and-mix:1"
+  },
+  {
+   "id": "transitions#early",
+   "expect": 1,
+   "set": {
+    "receipts.transitions.0.actualStartMs": 3900
+   },
+   "line": "music-and-mix:1"
+  },
+  {
+   "id": "transitions#gain-jump-up",
+   "expect": 1,
+   "set": {
+    "receipts.transitions.1.gainAfterDb": -10
+   },
+   "line": "music-and-mix:1"
+  },
+  {
+   "id": "transitions#gain-drop",
+   "expect": 1,
+   "set": {
+    "receipts.transitions.1.gainAfterDb": -40
+   },
+   "line": "music-and-mix:1"
+  },
+  {
+   "id": "music-and-mix:2#hard-over-min",
+   "expect": "U",
+   "set": {
+    "profile.hardCueSeparationDb": 8
+   },
+   "line": "music-and-mix:2"
+  },
+  {
+   "id": "music-and-mix:2#soft-margin",
+   "expect": 2,
+   "set": {
+    "metrics.mix.essentialCueMarginDb": [
+     8,
+     2.5,
+     9
+    ]
+   },
+   "line": "music-and-mix:2"
+  },
+  {
+   "id": "music-and-mix:2#masked-cue",
+   "expect": 0,
+   "set": {
+    "metrics.mix.essentialCueMarginDb": [
+     8,
+     -2.5,
+     9
+    ]
+   },
+   "line": "music-and-mix:2"
+  },
+  {
+   "id": "loudness-and-voices:1#neg-tolerance",
+   "expect": "U",
+   "set": {
+    "profile.lufsTolerance": -1
+   },
+   "line": "loudness-and-voices:1"
+  },
+  {
+   "id": "loudness-and-voices:1#bad-window-profile",
+   "expect": "U",
+   "set": {
+    "profile.minLoudnessWindowS": 0
+   },
+   "line": "loudness-and-voices:1"
+  },
+  {
+   "id": "loudness-and-voices:1#nonpos-duration",
+   "expect": "U",
+   "set": {
+    "metrics.loudness.recordingDurationS": 0
+   },
+   "line": "loudness-and-voices:1"
+  },
+  {
+   "id": "loudness-and-voices:1#hard-peak-below-max",
+   "expect": "U",
+   "set": {
+    "profile.hardTruePeakDb": -2
+   },
+   "line": "loudness-and-voices:1"
+  },
+  {
+   "id": "loudness-and-voices:1#stale-recording",
+   "expect": "U",
+   "set": {
+    "metrics.loudness.freshRecording": false
+   },
+   "line": "loudness-and-voices:1"
+  },
+  {
+   "id": "loudness-and-voices:1#short-recording",
+   "expect": 1,
+   "set": {
+    "metrics.loudness.recordingDurationS": 60
+   },
+   "line": "loudness-and-voices:1"
+  },
+  {
+   "id": "loudness-and-voices:1#true-peak-soft",
+   "expect": 2,
+   "set": {
+    "metrics.loudness.truePeakDb": -0.5
+   },
+   "line": "loudness-and-voices:1"
+  },
+  {
+   "id": "loudness-and-voices:1#true-peak-hard",
+   "expect": 0,
+   "set": {
+    "metrics.loudness.truePeakDb": 0.4
+   },
+   "line": "loudness-and-voices:1"
+  },
+  {
+   "id": "loudness-and-voices:1#lufs-drift",
+   "expect": 2,
+   "set": {
+    "metrics.loudness.integratedLufs": -11
+   },
+   "line": "loudness-and-voices:1"
+  },
+  {
+   "id": "mixedPeak#not-simultaneous",
+   "expect": 1,
+   "set": {
+    "receipts.mixedPeak.0.simultaneous": 1
+   },
+   "line": "loudness-and-voices:1"
+  },
+  {
+   "id": "mixedPeak#soft-peak",
+   "expect": 2,
+   "set": {
+    "receipts.mixedPeak.0.truePeakDb": -0.5
+   },
+   "line": "loudness-and-voices:1"
   },
   {
    "id": "mixedPeak#clipped",
@@ -479,6 +760,90 @@
     "receipts.mixedPeak.0.truePeakDb": 1
    },
    "line": "loudness-and-voices:1"
+  },
+  {
+   "id": "loudness-and-voices:2#neg-voices",
+   "expect": "U",
+   "set": {
+    "metrics.voices.peakVoices": [
+     -2,
+     18,
+     24
+    ]
+   },
+   "line": "loudness-and-voices:2"
+  },
+  {
+   "id": "loudness-and-voices:2#zero-cap",
+   "expect": "U",
+   "set": {
+    "profile.voiceCap": 0
+   },
+   "line": "loudness-and-voices:2"
+  },
+  {
+   "id": "loudness-and-voices:2#hard-cap-below-cap",
+   "expect": "U",
+   "set": {
+    "profile.hardVoiceCap": 28
+   },
+   "line": "loudness-and-voices:2"
+  },
+  {
+   "id": "loudness-and-voices:2#wrong-device",
+   "expect": "U",
+   "set": {
+    "metrics.voices.device": "desktop"
+   },
+   "line": "loudness-and-voices:2"
+  },
+  {
+   "id": "loudness-and-voices:2#soft-over-cap",
+   "expect": 2,
+   "set": {
+    "metrics.voices.peakVoices": [
+     18,
+     35,
+     27
+    ]
+   },
+   "line": "loudness-and-voices:2"
+  },
+  {
+   "id": "loudness-and-voices:2#over-cap",
+   "expect": 0,
+   "set": {
+    "metrics.voices.peakVoices": [
+     18,
+     44,
+     27
+    ]
+   },
+   "line": "loudness-and-voices:2"
+  },
+  {
+   "id": "voiceStress#wrong-cap",
+   "expect": 1,
+   "set": {
+    "receipts.voiceStress.0.cap": 24
+   },
+   "line": "loudness-and-voices:2"
+  },
+  {
+   "id": "voiceStress#not-over-cap",
+   "expect": 1,
+   "set": {
+    "receipts.voiceStress.0.attempted": 32
+   },
+   "line": "loudness-and-voices:2"
+  },
+  {
+   "id": "voiceStress#peak-over-cap",
+   "expect": 1,
+   "set": {
+    "receipts.voiceStress.0.peak": 34
+   },
+   "line": "loudness-and-voices:2"
   },
   {
    "id": "voiceStress#leak",
@@ -497,12 +862,270 @@
    "line": "loudness-and-voices:2"
   },
   {
+   "id": "voiceStress#essential-stolen",
+   "expect": 0,
+   "set": {
+    "receipts.voiceStress.0.essentialStolen": 1
+   },
+   "line": "loudness-and-voices:2"
+  },
+  {
+   "id": "space-and-variety:1#neg-correct",
+   "expect": "U",
+   "set": {
+    "metrics.spatial.directionCorrect": -0.5
+   },
+   "line": "space-and-variety:1"
+  },
+  {
+   "id": "space-and-variety:1#correct-over-trials",
+   "expect": "U",
+   "set": {
+    "metrics.spatial.directionCorrect": 40.5
+   },
+   "line": "space-and-variety:1"
+  },
+  {
+   "id": "space-and-variety:1#too-few-choices",
+   "expect": "U",
+   "set": {
+    "profile.directionChoices": 1.5,
+    "metrics.spatial.directionChoices": 1.5,
+    "profile.hardSpatialDirectionLow": 0.7
+   },
+   "line": "space-and-variety:1"
+  },
+  {
+   "id": "space-and-variety:1#choices-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.spatial.directionChoices": 8
+   },
+   "line": "space-and-variety:1"
+  },
+  {
+   "id": "space-and-variety:1#hard-at-chance",
+   "expect": "U",
+   "set": {
+    "profile.hardSpatialDirectionLow": 0.25
+   },
+   "line": "space-and-variety:1"
+  },
+  {
+   "id": "space-and-variety:1#hard-over-min",
+   "expect": "U",
+   "set": {
+    "profile.hardSpatialDirectionLow": 0.85
+   },
+   "line": "space-and-variety:1"
+  },
+  {
+   "id": "space-and-variety:1#bound-over-one",
+   "expect": "U",
+   "set": {
+    "profile.minSpatialDirectionLow": 1.2
+   },
+   "line": "space-and-variety:1"
+  },
+  {
+   "id": "space-and-variety:1#below-target",
+   "expect": 2,
+   "set": {
+    "metrics.spatial.directionCorrect": 31
+   },
+   "line": "space-and-variety:1"
+  },
+  {
+   "id": "space-and-variety:1#low-direction",
+   "expect": 0,
+   "set": {
+    "metrics.spatial.directionCorrect": 25
+   },
+   "line": "space-and-variety:1"
+  },
+  {
+   "id": "space-and-variety:2#neg-rate",
+   "expect": "U",
+   "set": {
+    "metrics.variety.sameCuePerSecondMax": -1
+   },
+   "line": "space-and-variety:2"
+  },
+  {
+   "id": "space-and-variety:2#neg-rate-budget",
+   "expect": "U",
+   "set": {
+    "profile.maxSameCuePerSecond": -1
+   },
+   "line": "space-and-variety:2"
+  },
+  {
+   "id": "space-and-variety:2#hard-rate-below-max",
+   "expect": "U",
+   "set": {
+    "profile.hardSameCuePerSecond": 4
+   },
+   "line": "space-and-variety:2"
+  },
+  {
+   "id": "space-and-variety:2#zero-consec",
+   "expect": "U",
+   "set": {
+    "metrics.variety.maxIdenticalConsecutive": 0
+   },
+   "line": "space-and-variety:2"
+  },
+  {
+   "id": "space-and-variety:2#zero-consec-budget",
+   "expect": "U",
+   "set": {
+    "profile.maxIdenticalConsecutive": 0
+   },
+   "line": "space-and-variety:2"
+  },
+  {
+   "id": "space-and-variety:2#soft-rate",
+   "expect": 2,
+   "set": {
+    "metrics.variety.sameCuePerSecondMax": 8
+   },
+   "line": "space-and-variety:2"
+  },
+  {
+   "id": "space-and-variety:2#cue-storm",
+   "expect": 0,
+   "set": {
+    "metrics.variety.sameCuePerSecondMax": 14
+   },
+   "line": "space-and-variety:2"
+  },
+  {
+   "id": "space-and-variety:2#identical-repeat",
+   "expect": 2,
+   "set": {
+    "metrics.variety.maxIdenticalConsecutive": 3
+   },
+   "line": "space-and-variety:2"
+  },
+  {
+   "id": "voice-and-lifecycle:1#neg-matching",
+   "expect": "U",
+   "set": {
+    "metrics.captions.captionedMatching": -1
+   },
+   "line": "voice-and-lifecycle:1"
+  },
+  {
+   "id": "voice-and-lifecycle:1#matching-over-spoken",
+   "expect": "U",
+   "set": {
+    "metrics.captions.captionedMatching": 5
+   },
+   "line": "voice-and-lifecycle:1"
+  },
+  {
+   "id": "voice-and-lifecycle:1#neg-offset-budget",
+   "expect": "U",
+   "set": {
+    "profile.maxCaptionOffsetMs": -1
+   },
+   "line": "voice-and-lifecycle:1"
+  },
+  {
+   "id": "voice-and-lifecycle:1#missing-caption",
+   "expect": 0,
+   "set": {
+    "metrics.captions.captionedMatching": 1
+   },
+   "line": "voice-and-lifecycle:1"
+  },
+  {
+   "id": "captionEvents#wrong-cue",
+   "expect": 1,
+   "set": {
+    "receipts.captionEvents.0.cue": "other-cue"
+   },
+   "line": "voice-and-lifecycle:1"
+  },
+  {
    "id": "captionEvents#wrong-event",
    "expect": 0,
    "set": {
     "receipts.captionEvents.0.caption": "different"
    },
    "line": "voice-and-lifecycle:1"
+  },
+  {
+   "id": "captionEvents#late-caption",
+   "expect": 1,
+   "set": {
+    "receipts.captionEvents.0.captionMs": 1340
+   },
+   "line": "voice-and-lifecycle:1"
+  },
+  {
+   "id": "captionEvents#early-caption",
+   "expect": 1,
+   "set": {
+    "receipts.captionEvents.0.captionMs": 1060
+   },
+   "line": "voice-and-lifecycle:1"
+  },
+  {
+   "id": "voice-and-lifecycle:2#bad-leak-sessions",
+   "expect": "U",
+   "set": {
+    "profile.leakSessions": 0
+   },
+   "line": "voice-and-lifecycle:2"
+  },
+  {
+   "id": "voice-and-lifecycle:2#neg-leaks",
+   "expect": "U",
+   "set": {
+    "metrics.lifecycle.leakedNodesAfterRepeatedSessions": -1
+   },
+   "line": "voice-and-lifecycle:2"
+  },
+  {
+   "id": "voice-and-lifecycle:2#no-resume",
+   "expect": 0,
+   "set": {
+    "metrics.lifecycle.resumeAfterBackground": false
+   },
+   "line": "voice-and-lifecycle:2"
+  },
+  {
+   "id": "voice-and-lifecycle:2#mute-ignored",
+   "expect": 1,
+   "set": {
+    "metrics.lifecycle.muteRespected": false
+   },
+   "line": "voice-and-lifecycle:2"
+  },
+  {
+   "id": "voice-and-lifecycle:2#too-few-sessions",
+   "expect": 1,
+   "set": {
+    "metrics.lifecycle.sessionsTested": 3
+   },
+   "line": "voice-and-lifecycle:2"
+  },
+  {
+   "id": "voice-and-lifecycle:2#blocked-unhandled",
+   "expect": 2,
+   "set": {
+    "metrics.lifecycle.startBlockedHandled": false
+   },
+   "line": "voice-and-lifecycle:2"
+  },
+  {
+   "id": "voice-and-lifecycle:2#node-leak",
+   "expect": 2,
+   "set": {
+    "metrics.lifecycle.leakedNodesAfterRepeatedSessions": 3
+   },
+   "line": "voice-and-lifecycle:2"
   }
  ]
 }

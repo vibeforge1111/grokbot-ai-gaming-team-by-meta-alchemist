@@ -4,8 +4,8 @@
   "slug": "25-matchmaking-lobby-fill",
   "name": "Matchmaking and Region Lobby Fill",
   "shortName": "Matchmaking",
-  "version": "0.1.0",
-  "status": "preview",
+  "version": "2.0.0",
+  "status": "shipping",
   "summary": "Measure queue fill, wait times and bot representation and draft alternatives for a human queue owner.",
   "stage": "Multiplayer operations",
   "credit": "@meta_alchemist",
@@ -20,9 +20,12 @@
     "lobby-fill-weekly-proposals",
     "lobby-fill-count-snapshots",
     "lobby-fill-bot-honesty-check",
-    "file-to-shared-ledger",
+    "lobby-fill-file-to-shared-ledger",
     "lobby-fill-lens-engine",
-    "lobby-fill-domain-engine"
+    "lobby-fill-lens-engine-part-2",
+    "lobby-fill-lens-engine-part-3",
+    "lobby-fill-domain-engine",
+    "lobby-fill-domain-engine-part-2"
   ],
   "routines": [
     "lobby-fill-weekly",
@@ -32,8 +35,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-25-matchmaking-lobby-fill",
-    "version": "1.2.0",
-    "hash": "sha256:f79e06c8a8fb224341b91dd02f0be638e81dc4f8ddd485df58acb8b992bc0d78"
+    "version": "1.7.0",
+    "hash": "sha256:080eb3538576158bd848f0827f41b01b4fba9e3ef135c73941aea6590a9c43ec"
   },
   "engine": {
     "cmd": [
@@ -60,7 +63,7 @@
     {
       "artifact": "grade-record",
       "version": "1.0.0",
-      "format": "JSON (the engine's grade record)",
+      "format": "JSON (the engine's grade record inside the team artifact envelope)",
       "schema": "spec/artifacts/grade-record.schema.json"
     },
     {

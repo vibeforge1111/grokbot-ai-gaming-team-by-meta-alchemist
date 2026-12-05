@@ -1,0 +1,11 @@
+{
+  "synthetic": true,
+  "note": "Synthetic ready-again emission trace for dash cooldown completion. Replace with a trace from your own build.",
+  "events": [
+    { "id": "dash-0", "tick": 180, "caller": "dashReady", "sourceLine": 42, "emits": 1, "cue": "dash-chime" },
+    { "id": "dash-1", "tick": 360, "caller": "dashReady", "sourceLine": 42, "emits": 1, "cue": "dash-chime" },
+    { "id": "dash-0-cooldown-start", "tick": 120, "caller": "dashStart", "sourceLine": 28, "emits": 0, "cue": "none" },
+    { "id": "dash-1-cooldown-start", "tick": 300, "caller": "dashStart", "sourceLine": 28, "emits": 0, "cue": "none" },
+    { "id": "dash-0-hud-flash", "tick": 180, "caller": "dashReady", "sourceLine": 42, "emits": 1, "cue": "dash-icon-pulse" }
+  ]
+}

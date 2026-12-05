@@ -1,0 +1,43 @@
+{
+  "id": "art-heightLayer",
+  "kind": "capture",
+  "synthetic": true,
+  "note": "Synthetic height-layer repro captures showing expected separation.",
+  "rows": [
+    {
+      "caseId": "jump-over-hazard",
+      "actorZ": 2,
+      "hazardZ": 0,
+      "collided": false,
+      "expected": false
+    },
+    {
+      "caseId": "ground-hit-hazard",
+      "actorZ": 0,
+      "hazardZ": 0,
+      "collided": true,
+      "expected": true
+    },
+    {
+      "caseId": "under-bridge-pass",
+      "actorZ": 0,
+      "bridgeZ": 2,
+      "collided": false,
+      "expected": false
+    },
+    {
+      "caseId": "bridge-deck-walk",
+      "actorZ": 2,
+      "bridgeZ": 2,
+      "collided": true,
+      "expected": true
+    },
+    {
+      "caseId": "stacked-pickup-top",
+      "pointerLayer": 2,
+      "targetLayer": 2,
+      "picked": "top",
+      "expected": "top"
+    }
+  ]
+}

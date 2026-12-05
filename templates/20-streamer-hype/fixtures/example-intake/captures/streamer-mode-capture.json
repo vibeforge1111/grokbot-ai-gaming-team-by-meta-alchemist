@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "note": "Synthetic streamer-mode capture showing no names or sensitive fields on screen. Not a measurement of any game.",
+  "build": { "gitSha": "example-git-sha", "liveSha": "example-live-sha" },
+  "streamerModeEnabled": true,
+  "screensChecked": [
+    { "screen": "title-menu", "namesLeaked": 0, "sensitiveLeaked": 0 },
+    { "screen": "save-slot-picker", "namesLeaked": 0, "sensitiveLeaked": 0 },
+    { "screen": "pause-overlay", "namesLeaked": 0, "sensitiveLeaked": 0 },
+    { "screen": "settings-account-panel", "namesLeaked": 0, "sensitiveLeaked": 0 },
+    { "screen": "chapter-end-summary", "namesLeaked": 0, "sensitiveLeaked": 0 }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "artifact": "hud-states-capture",
+  "source": "pack-screenshots",
+  "pairs": [
+    [
+      "#ffffff",
+      "#1d2633"
+    ],
+    [
+      "#f4f1e8",
+      "#20262e"
+    ]
+  ]
+}

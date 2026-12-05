@@ -1,16 +1,16 @@
-# Pairing Grok Bot with the LLM tools you already use
+# Pairing the templates with the LLM tools you already use
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-Most teams already have a coding agent: Claude Code, Codex, Cursor or Gemini CLI. Keep it. Grok Bot is the producer that remembers the project, runs routines, prepares local drafts for your review and keeps score. The coding agents are the hands that change the repo. The templates work in both, because skills are plain `SKILL.md` files.
+The templates are plain skill files, memory facts, prompts, and a rubric. Paste them into Grok Bot, Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. Most teams already have a coding agent: Claude Code, Codex, Cursor or Gemini CLI. Keep it. Use one chat as the producer that remembers the project, prepares local drafts for your review and keeps score. Use the coding agent as the hands that change the repo.
 
 ## Division of labor
 
 | Job | Who does it best | Why |
 |---|---|---|
-| Owner onboarding, memory, project facts | Grok Bot | It keeps memory across weeks and asks one question at a time |
-| Routines (weekly grades, daily triage, feedback sweeps) | Grok Bot | Routines are built in; reports stay in the local draft folder |
-| Research, drafts of posts, patch notes, store copy | Grok Bot | It drafts; you approve and publish |
+| Owner onboarding, memory, project facts | Grok Bot, or any chat that can keep project memory | It keeps memory across weeks and asks one question at a time |
+| Routines (weekly grades, daily triage, feedback sweeps) | Grok Bot routines, or a scheduled prompt in another tool | Reports stay in the local draft folder |
+| Research, drafts of posts, patch notes, store copy | Any chat you use as the producer | It drafts; you approve and publish |
 | Writing and refactoring code on a branch | Claude Code, Codex, Cursor | They live in the repo with your tests and tooling |
 | Large multi file changes, long refactors | Claude Code or Codex | Long running sessions on your machine |
 | Interactive editing while you watch | Cursor | You see every diff in the editor |
@@ -21,10 +21,10 @@ Most teams already have a coding agent: Claude Code, Codex, Cursor or Gemini CLI
 
 Work moves between tools as **files**, not chat history.
 
-1. **Brief.** Grok Bot writes a brief: goal, the rubric lines to move, the evidence pack id, constraints, done criteria, and what not to touch. Save it in the repo, for example `briefs/hud-contrast.md`.
+1. **Brief.** The producer chat writes a brief: goal, the rubric lines to move, the evidence pack id, constraints, done criteria, and what not to touch. Save it in the repo, for example `briefs/hud-contrast.md`.
 2. **Branch.** The coding agent works on its own branch with a clear prefix (for example `agent/hud-contrast`). Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 3. **Proof.** The agent saves before and after evidence with the local draft: the old pack, the new pack, and the grade delta per line.
-4. **Review.** Grok Bot regrades the new pack, checks the delta matches the claim, and reports to you in plain English.
+4. **Review.** The producer chat regrades the new pack, checks the delta matches the claim, and reports to you in plain English.
 
 A brief template:
 

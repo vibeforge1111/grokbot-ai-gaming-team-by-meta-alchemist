@@ -18,7 +18,7 @@
     "entitlements"
    ],
    "set": {
-    "metrics.tx.duplicatedPaid": 1
+    "metrics.tx.isolated": false
    }
   },
   {
@@ -30,7 +30,35 @@
     "entitlements"
    ],
    "set": {
-    "metrics.tx.isolated": false
+    "metrics.tx.injectedCases": [
+     "failure",
+     "duplicate",
+     "reorder"
+    ]
+   }
+  },
+  {
+   "id": "transactions-and-entitlements:1#neg3",
+   "line": "transactions-and-entitlements:1",
+   "expect": "fail",
+   "areas": [
+    "payments",
+    "entitlements"
+   ],
+   "set": {
+    "metrics.tx.lostPaid": 1
+   }
+  },
+  {
+   "id": "transactions-and-entitlements:1#neg4",
+   "line": "transactions-and-entitlements:1",
+   "expect": "fail",
+   "areas": [
+    "payments",
+    "entitlements"
+   ],
+   "set": {
+    "metrics.tx.duplicatedPaid": 1
    }
   },
   {
@@ -39,16 +67,8 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.tx.isolated"
+    "metrics.tx.lostPaid"
    ]
-  },
-  {
-   "id": "transactions-and-entitlements:2#empty-tx.injectedCases",
-   "line": "transactions-and-entitlements:2",
-   "expect": "U",
-   "set": {
-    "metrics.tx.injectedCases": []
-   }
   },
   {
    "id": "transactions-and-entitlements:2#empty-restore.expected",
@@ -60,6 +80,24 @@
   },
   {
    "id": "transactions-and-entitlements:2#neg1",
+   "line": "transactions-and-entitlements:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.restore.lostOnRestore": 1
+   }
+  },
+  {
+   "id": "transactions-and-entitlements:2#neg2",
+   "line": "transactions-and-entitlements:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.restore.restored": 4
+   }
+  },
+  {
+   "id": "transactions-and-entitlements:2#neg3",
    "line": "transactions-and-entitlements:2",
    "expect": "fail",
    "areas": [],
@@ -85,7 +123,33 @@
    }
   },
   {
+   "id": "authorization-and-abuse-boundaries:1#empty-authz.crossAccountReadsAttempted",
+   "line": "authorization-and-abuse-boundaries:1",
+   "expect": "U",
+   "set": {
+    "metrics.authz.crossAccountReadsAttempted": 0
+   }
+  },
+  {
    "id": "authorization-and-abuse-boundaries:1#neg1",
+   "line": "authorization-and-abuse-boundaries:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authz.forbiddenTransitionsAttempted": 1
+   }
+  },
+  {
+   "id": "authorization-and-abuse-boundaries:1#neg2",
+   "line": "authorization-and-abuse-boundaries:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authz.crossAccountReadsAttempted": 1
+   }
+  },
+  {
+   "id": "authorization-and-abuse-boundaries:1#neg3",
    "line": "authorization-and-abuse-boundaries:1",
    "expect": "fail",
    "areas": [],
@@ -94,12 +158,21 @@
    }
   },
   {
+   "id": "authorization-and-abuse-boundaries:1#neg4",
+   "line": "authorization-and-abuse-boundaries:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.authz.crossAccountReads": 1
+   }
+  },
+  {
    "id": "authorization-and-abuse-boundaries:1#missing",
    "line": "authorization-and-abuse-boundaries:1",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.authz.forbiddenTransitionsAttempted"
+    "metrics.authz.forbiddenTransitionsSucceeded"
    ]
   },
   {
@@ -116,7 +189,35 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.replay.replaysAttempted": 1
+   }
+  },
+  {
+   "id": "authorization-and-abuse-boundaries:2#neg2",
+   "line": "authorization-and-abuse-boundaries:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.replay.replaysAccepted": 1
+   }
+  },
+  {
+   "id": "authorization-and-abuse-boundaries:2#neg3",
+   "line": "authorization-and-abuse-boundaries:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.replay.burstSent": 90,
+    "metrics.replay.burstAcceptedPerMinute": 90
+   }
+  },
+  {
+   "id": "authorization-and-abuse-boundaries:2#neg4",
+   "line": "authorization-and-abuse-boundaries:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.replay.burstAcceptedPerMinute": 150
    }
   },
   {
@@ -125,7 +226,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.replay.replaysAttempted"
+    "metrics.replay.replaysAccepted"
    ]
   },
   {
@@ -144,6 +245,20 @@
     "saved-state"
    ],
    "set": {
+    "metrics.storage.cases": [
+     "storage-failure",
+     "corrupted"
+    ]
+   }
+  },
+  {
+   "id": "durability-and-recovery:1#neg2",
+   "line": "durability-and-recovery:1",
+   "expect": "fail",
+   "areas": [
+    "saved-state"
+   ],
+   "set": {
     "metrics.storage.stateLost": 1
    }
   },
@@ -153,7 +268,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.storage.cases"
+    "metrics.storage.stateLost"
    ]
   },
   {
@@ -172,6 +287,19 @@
     "crash-recovery"
    ],
    "set": {
+    "metrics.recovery.cases": [
+     "crash"
+    ]
+   }
+  },
+  {
+   "id": "durability-and-recovery:2#neg2",
+   "line": "durability-and-recovery:2",
+   "expect": "fail",
+   "areas": [
+    "crash-recovery"
+   ],
+   "set": {
     "metrics.recovery.unrecovered": 1
    }
   },
@@ -181,7 +309,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.recovery.cases"
+    "metrics.recovery.unrecovered"
    ]
   },
   {
@@ -201,6 +329,28 @@
    ],
    "set": {
     "metrics.live.liveShaRecorded": false
+   }
+  },
+  {
+   "id": "operations:1#neg2",
+   "line": "operations:1",
+   "expect": "fail",
+   "areas": [
+    "live-ops"
+   ],
+   "set": {
+    "metrics.live.liveBehindRecorded": false
+   }
+  },
+  {
+   "id": "operations:1#neg3",
+   "line": "operations:1",
+   "expect": "fail",
+   "areas": [
+    "live-ops"
+   ],
+   "set": {
+    "metrics.live.runningConfigRecorded": false
    }
   },
   {
@@ -226,6 +376,42 @@
    "expect": "fail",
    "areas": [],
    "set": {
+    "metrics.ops.healthSignals": false
+   }
+  },
+  {
+   "id": "operations:2#neg2",
+   "line": "operations:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.ops.incidentDrill": false
+   }
+  },
+  {
+   "id": "operations:2#neg3",
+   "line": "operations:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.ops.detectMinutes": 30
+   }
+  },
+  {
+   "id": "operations:2#neg4",
+   "line": "operations:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.ops.restoreMinutes": 90
+   }
+  },
+  {
+   "id": "operations:2#neg5",
+   "line": "operations:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
     "metrics.ops.rollbackExercised": false
    }
   },
@@ -235,7 +421,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.ops.healthSignals"
+    "metrics.ops.detectMinutes"
    ]
   },
   {
@@ -248,6 +434,15 @@
   },
   {
    "id": "privacy-age-rights-safety-and-support:1#neg1",
+   "line": "privacy-age-rights-safety-and-support:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.privacy.dataHandlingDoc": false
+   }
+  },
+  {
+   "id": "privacy-age-rights-safety-and-support:1#neg2",
    "line": "privacy-age-rights-safety-and-support:1",
    "expect": "fail",
    "areas": [],
@@ -274,6 +469,24 @@
   },
   {
    "id": "privacy-age-rights-safety-and-support:2#neg1",
+   "line": "privacy-age-rights-safety-and-support:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.rights.rightsInventory": false
+   }
+  },
+  {
+   "id": "privacy-age-rights-safety-and-support:2#neg2",
+   "line": "privacy-age-rights-safety-and-support:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.rights.qualifiedReviewRecorded": false
+   }
+  },
+  {
+   "id": "privacy-age-rights-safety-and-support:2#neg3",
    "line": "privacy-age-rights-safety-and-support:2",
    "expect": "fail",
    "areas": [],
@@ -314,6 +527,19 @@
     "store-policy"
    ],
    "set": {
+    "metrics.storePolicy.checked": [
+     "other-platform"
+    ]
+   }
+  },
+  {
+   "id": "store-policy#neg2",
+   "line": "store-policy",
+   "expect": "fail",
+   "areas": [
+    "store-policy"
+   ],
+   "set": {
     "metrics.storePolicy.disclosuresPresent": false
    }
   },
@@ -342,7 +568,40 @@
     "contest-rules"
    ],
    "set": {
+    "metrics.contestRules.rulesPublished": false
+   }
+  },
+  {
+   "id": "contest-rules#neg2",
+   "line": "contest-rules",
+   "expect": "fail",
+   "areas": [
+    "contest-rules"
+   ],
+   "set": {
+    "metrics.contestRules.eligibilityStated": false
+   }
+  },
+  {
+   "id": "contest-rules#neg3",
+   "line": "contest-rules",
+   "expect": "fail",
+   "areas": [
+    "contest-rules"
+   ],
+   "set": {
     "metrics.contestRules.judgingDisclosed": false
+   }
+  },
+  {
+   "id": "contest-rules#neg4",
+   "line": "contest-rules",
+   "expect": "fail",
+   "areas": [
+    "contest-rules"
+   ],
+   "set": {
+    "metrics.contestRules.qualifiedReviewRecorded": false
    }
   },
   {
@@ -368,8 +627,8 @@
       "isolated": true,
       "lostPaid": 0,
       "duplicatedPaid": 0,
-      "before": "art-tx",
-      "after": "art-restore"
+      "before": "tx-duplicate-before",
+      "after": "tx-duplicate-after"
      },
      {
       "id": "reorder",
@@ -379,8 +638,19 @@
       "isolated": true,
       "lostPaid": 0,
       "duplicatedPaid": 0,
-      "before": "art-tx",
-      "after": "art-restore"
+      "before": "tx-reorder-before",
+      "after": "tx-reorder-after"
+     },
+     {
+      "id": "forged-receipt",
+      "liveSha": "example-live-sha",
+      "artifact": "sample-transactionOutcomes-forged-receipt",
+      "scenario": "forged-receipt",
+      "isolated": true,
+      "lostPaid": 0,
+      "duplicatedPaid": 0,
+      "before": "tx-forged-receipt-before",
+      "after": "tx-forged-receipt-after"
      }
     ]
    }
@@ -413,7 +683,8 @@
       "artifact": "sample-storageOutcomes-corrupted",
       "scenario": "corrupted",
       "expected": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920",
-      "recovered": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920"
+      "recovered": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920",
+      "stateLost": 0
      },
      {
       "id": "migration",
@@ -421,7 +692,8 @@
       "artifact": "sample-storageOutcomes-migration",
       "scenario": "migration",
       "expected": "8a6cead4385ed4394247b71692fb729b0563f8e1bd4818a8c6c82940e9e099ba",
-      "recovered": "8a6cead4385ed4394247b71692fb729b0563f8e1bd4818a8c6c82940e9e099ba"
+      "recovered": "8a6cead4385ed4394247b71692fb729b0563f8e1bd4818a8c6c82940e9e099ba",
+      "stateLost": 0
      },
      {
       "id": "memory-fallback",
@@ -429,7 +701,8 @@
       "artifact": "sample-storageOutcomes-memory-fallback",
       "scenario": "memory-fallback",
       "expected": "007cec0fae4ac618f7244b9ead90bfd18cef943278c45b842c323c7ec3ac1315",
-      "recovered": "007cec0fae4ac618f7244b9ead90bfd18cef943278c45b842c323c7ec3ac1315"
+      "recovered": "007cec0fae4ac618f7244b9ead90bfd18cef943278c45b842c323c7ec3ac1315",
+      "stateLost": 0
      }
     ]
    }
@@ -462,7 +735,8 @@
       "artifact": "sample-recoveryOutcomes-concurrent-clients",
       "scenario": "concurrent-clients",
       "expected": "e35864cf3e96157268712873f1be5c62f007f683c8b27c71f24216d4d09908f3",
-      "recovered": "e35864cf3e96157268712873f1be5c62f007f683c8b27c71f24216d4d09908f3"
+      "recovered": "e35864cf3e96157268712873f1be5c62f007f683c8b27c71f24216d4d09908f3",
+      "stateLost": 0
      },
      {
       "id": "deploy",
@@ -470,7 +744,8 @@
       "artifact": "sample-recoveryOutcomes-deploy",
       "scenario": "deploy",
       "expected": "b7bd55c11b781b0ccc43aa6e57f9dadf0660e9d1d4e27e0979ee43a407d454ae",
-      "recovered": "b7bd55c11b781b0ccc43aa6e57f9dadf0660e9d1d4e27e0979ee43a407d454ae"
+      "recovered": "b7bd55c11b781b0ccc43aa6e57f9dadf0660e9d1d4e27e0979ee43a407d454ae",
+      "stateLost": 0
      }
     ]
    }
@@ -626,6 +901,22 @@
    }
   },
   {
+   "id": "tx#neg-lost-paid",
+   "expect": "U",
+   "set": {
+    "metrics.tx.lostPaid": -1
+   },
+   "line": "transactions-and-entitlements:1"
+  },
+  {
+   "id": "tx#neg-dup-paid",
+   "expect": "U",
+   "set": {
+    "metrics.tx.duplicatedPaid": -1
+   },
+   "line": "transactions-and-entitlements:1"
+  },
+  {
    "id": "transactionOutcomes#loss",
    "expect": 0,
    "set": {
@@ -642,6 +933,158 @@
    "line": "transactions-and-entitlements:1"
   },
   {
+   "id": "transactionOutcomes#wrong-scenario",
+   "expect": 1,
+   "set": {
+    "receipts.transactionOutcomes.0.scenario": "other"
+   },
+   "line": "transactions-and-entitlements:1"
+  },
+  {
+   "id": "transactionOutcomes#not-isolated",
+   "expect": 1,
+   "set": {
+    "receipts.transactionOutcomes.0.isolated": false
+   },
+   "line": "transactions-and-entitlements:1"
+  },
+  {
+   "id": "restore#neg-lost",
+   "expect": "U",
+   "set": {
+    "metrics.restore.lostOnRestore": -1
+   },
+   "line": "transactions-and-entitlements:2"
+  },
+  {
+   "id": "restore#lost-over-expected",
+   "expect": "U",
+   "set": {
+    "metrics.restore.lostOnRestore": 9
+   },
+   "line": "transactions-and-entitlements:2"
+  },
+  {
+   "id": "restore#neg-restored",
+   "expect": "U",
+   "set": {
+    "metrics.restore.restored": -1
+   },
+   "line": "transactions-and-entitlements:2"
+  },
+  {
+   "id": "restore#neg-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.restore.displayVsAuthoritativeMismatch": -1
+   },
+   "line": "transactions-and-entitlements:2"
+  },
+  {
+   "id": "authz#neg-succeeded",
+   "expect": "U",
+   "set": {
+    "metrics.authz.forbiddenTransitionsSucceeded": -1
+   },
+   "line": "authorization-and-abuse-boundaries:1"
+  },
+  {
+   "id": "authz#succeeded-over-attempted",
+   "expect": "U",
+   "set": {
+    "metrics.authz.forbiddenTransitionsSucceeded": 20
+   },
+   "line": "authorization-and-abuse-boundaries:1"
+  },
+  {
+   "id": "authz#neg-cross-account",
+   "expect": "U",
+   "set": {
+    "metrics.authz.crossAccountReads": -1
+   },
+   "line": "authorization-and-abuse-boundaries:1"
+  },
+  {
+   "id": "authz#cross-over-attempted",
+   "expect": "U",
+   "set": {
+    "metrics.authz.crossAccountReads": 20
+   },
+   "line": "authorization-and-abuse-boundaries:1"
+  },
+  {
+   "id": "authz#bad-min-authz",
+   "expect": "U",
+   "set": {
+    "profile.minAuthzProbes": 0
+   },
+   "line": "authorization-and-abuse-boundaries:1"
+  },
+  {
+   "id": "authz#bad-min-cross",
+   "expect": "U",
+   "set": {
+    "profile.minCrossAccountProbes": 0
+   },
+   "line": "authorization-and-abuse-boundaries:1"
+  },
+  {
+   "id": "replay#neg-accepted",
+   "expect": "U",
+   "set": {
+    "metrics.replay.replaysAccepted": -1
+   },
+   "line": "authorization-and-abuse-boundaries:2"
+  },
+  {
+   "id": "replay#accepted-over-attempted",
+   "expect": "U",
+   "set": {
+    "metrics.replay.replaysAccepted": 20
+   },
+   "line": "authorization-and-abuse-boundaries:2"
+  },
+  {
+   "id": "replay#neg-burst-accepted",
+   "expect": "U",
+   "set": {
+    "metrics.replay.burstAcceptedPerMinute": -1
+   },
+   "line": "authorization-and-abuse-boundaries:2"
+  },
+  {
+   "id": "replay#accepted-over-sent",
+   "expect": "U",
+   "set": {
+    "metrics.replay.burstAcceptedPerMinute": 250
+   },
+   "line": "authorization-and-abuse-boundaries:2"
+  },
+  {
+   "id": "replay#bad-rate-limit",
+   "expect": "U",
+   "set": {
+    "profile.maxRequestsPerMinute": 0
+   },
+   "line": "authorization-and-abuse-boundaries:2"
+  },
+  {
+   "id": "replay#bad-min-replay",
+   "expect": "U",
+   "set": {
+    "profile.minReplayProbes": 0
+   },
+   "line": "authorization-and-abuse-boundaries:2"
+  },
+  {
+   "id": "storage#neg-state-lost",
+   "expect": "U",
+   "set": {
+    "metrics.storage.stateLost": -3
+   },
+   "line": "durability-and-recovery:1"
+  },
+  {
    "id": "storageOutcomes#state-loss",
    "expect": 0,
    "set": {
@@ -650,9 +1093,69 @@
    "line": "durability-and-recovery:1"
   },
   {
+   "id": "storageOutcomes#receipt-loss-count",
+   "expect": 0,
+   "set": {
+    "receipts.storageOutcomes.0.stateLost": 1
+   },
+   "line": "durability-and-recovery:1"
+  },
+  {
+   "id": "storageOutcomes#wrong-scenario",
+   "expect": 1,
+   "set": {
+    "receipts.storageOutcomes.0.scenario": "corrupted",
+    "receipts.storageOutcomes.1.scenario": "storage-failure"
+   },
+   "line": "durability-and-recovery:1"
+  },
+  {
+   "id": "storageOutcomes#wrong-expected",
+   "expect": 1,
+   "set": {
+    "receipts.storageOutcomes.0.expected": "9d6f965ac832e40a5df6c06afe983e3b449c07b843ff51ce76204de05c690d11",
+    "receipts.storageOutcomes.0.recovered": "9d6f965ac832e40a5df6c06afe983e3b449c07b843ff51ce76204de05c690d11"
+   },
+   "line": "durability-and-recovery:1"
+  },
+  {
+   "id": "recovery#neg-unrecovered",
+   "expect": "U",
+   "set": {
+    "metrics.recovery.unrecovered": -1
+   },
+   "line": "durability-and-recovery:2"
+  },
+  {
    "id": "recoveryOutcomes#state-loss",
    "expect": 0,
    "set": {
+    "receipts.recoveryOutcomes.0.recovered": "9d6f965ac832e40a5df6c06afe983e3b449c07b843ff51ce76204de05c690d11"
+   },
+   "line": "durability-and-recovery:2"
+  },
+  {
+   "id": "recoveryOutcomes#receipt-loss-count",
+   "expect": 0,
+   "set": {
+    "receipts.recoveryOutcomes.0.stateLost": 1
+   },
+   "line": "durability-and-recovery:2"
+  },
+  {
+   "id": "recoveryOutcomes#wrong-scenario",
+   "expect": 1,
+   "set": {
+    "receipts.recoveryOutcomes.0.scenario": "concurrent-clients",
+    "receipts.recoveryOutcomes.1.scenario": "crash"
+   },
+   "line": "durability-and-recovery:2"
+  },
+  {
+   "id": "recoveryOutcomes#wrong-expected",
+   "expect": 1,
+   "set": {
+    "receipts.recoveryOutcomes.0.expected": "9d6f965ac832e40a5df6c06afe983e3b449c07b843ff51ce76204de05c690d11",
     "receipts.recoveryOutcomes.0.recovered": "9d6f965ac832e40a5df6c06afe983e3b449c07b843ff51ce76204de05c690d11"
    },
    "line": "durability-and-recovery:2"
@@ -666,10 +1169,58 @@
    "line": "operations:1"
   },
   {
+   "id": "runningBuild#wrong-source",
+   "expect": 1,
+   "set": {
+    "receipts.runningBuild.0.source": "other-git"
+   },
+   "line": "operations:1"
+  },
+  {
+   "id": "ops#neg-detect",
+   "expect": "U",
+   "set": {
+    "metrics.ops.detectMinutes": -1
+   },
+   "line": "operations:2"
+  },
+  {
+   "id": "ops#neg-restore",
+   "expect": "U",
+   "set": {
+    "metrics.ops.restoreMinutes": -1
+   },
+   "line": "operations:2"
+  },
+  {
+   "id": "ops#bad-max-detect",
+   "expect": "U",
+   "set": {
+    "profile.maxDetectMinutes": 0
+   },
+   "line": "operations:2"
+  },
+  {
+   "id": "ops#bad-max-restore",
+   "expect": "U",
+   "set": {
+    "profile.maxRestoreMinutes": 0
+   },
+   "line": "operations:2"
+  },
+  {
    "id": "rollback#wrong-target",
    "expect": 0,
    "set": {
     "receipts.rollback.0.restored": "different"
+   },
+   "line": "operations:2"
+  },
+  {
+   "id": "rollback#not-isolated",
+   "expect": 1,
+   "set": {
+    "receipts.rollback.0.isolated": false
    },
    "line": "operations:2"
   },
@@ -682,10 +1233,26 @@
    "line": "privacy-age-rights-safety-and-support:1"
   },
   {
+   "id": "privacyReview#wrong-topic",
+   "expect": 1,
+   "set": {
+    "receipts.privacyReview.0.topic": "other"
+   },
+   "line": "privacy-age-rights-safety-and-support:1"
+  },
+  {
    "id": "rightsReview#rejected",
    "expect": 0,
    "set": {
     "receipts.rightsReview.0.accepted": false
+   },
+   "line": "privacy-age-rights-safety-and-support:2"
+  },
+  {
+   "id": "rightsReview#wrong-topic",
+   "expect": 1,
+   "set": {
+    "receipts.rightsReview.0.topic": "other"
    },
    "line": "privacy-age-rights-safety-and-support:2"
   },
@@ -710,7 +1277,7 @@
    "line": "transactions-and-entitlements:2",
    "expect": "BLOCKED",
    "set": {
-    "metrics.restore.restored": 0
+    "metrics.restore.lostOnRestore": 1
    }
   },
   {
@@ -719,6 +1286,22 @@
    "expect": "BLOCKED",
    "set": {
     "metrics.replay.replaysAccepted": 1
+   }
+  },
+  {
+   "id": "save-loss",
+   "line": "durability-and-recovery:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.storage.stateLost": 1
+   }
+  },
+  {
+   "id": "recovery-loss",
+   "line": "durability-and-recovery:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.recovery.unrecovered": 1
    }
   }
  ]

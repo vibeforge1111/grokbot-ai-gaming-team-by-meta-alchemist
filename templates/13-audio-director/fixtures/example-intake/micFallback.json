@@ -1,0 +1,11 @@
+{
+  "artifact": "art-lifecycle",
+  "tested": [
+    "denied",
+    "revoked"
+  ],
+  "openTracksAfterStop": 0,
+  "baselineAction": "open",
+  "deniedAction": "open",
+  "revokedAction": "open"
+}

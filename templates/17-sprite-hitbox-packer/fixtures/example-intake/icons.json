@@ -1,0 +1,31 @@
+{
+  "artifact": "art-icons",
+  "devices": [
+    "desktop",
+    "phone"
+  ],
+  "minDisplayedPx": 20,
+  "bleedPixels": 0,
+  "contrastPairs": [
+    [
+      "#f8fafc",
+      "#1e293b"
+    ],
+    [
+      "#fde047",
+      "#1e293b"
+    ],
+    [
+      "#38bdf8",
+      "#0f172a"
+    ],
+    [
+      "#ffffff",
+      "#334155"
+    ],
+    [
+      "#fef08a",
+      "#1f2937"
+    ]
+  ]
+}

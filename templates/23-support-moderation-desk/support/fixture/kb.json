@@ -1,0 +1,49 @@
+{
+  "entries": [
+    {
+      "question": "How do I start a run?",
+      "answer": "Open the game and choose Continue or New.",
+      "source": "kb-start",
+      "topic": "support"
+    },
+    {
+      "question": "The screen went dark.",
+      "answer": "Check brightness and restart the session.",
+      "source": "kb-display",
+      "topic": "support"
+    },
+    {
+      "question": "Can I change the control scheme?",
+      "answer": "Open Settings, then Controls.",
+      "source": "kb-controls",
+      "topic": "support"
+    },
+    {
+      "question": "Where is the journal?",
+      "answer": "Open the pause menu, then Journal.",
+      "source": "kb-journal",
+      "topic": "support"
+    },
+    {
+      "question": "I was charged twice.",
+      "answer": "A reviewer checks the purchase with the receipt reference in the private support system.",
+      "source": "kb-purchase",
+      "topic": "purchase",
+      "usedInDraft": false
+    }
+  ],
+  "approvedRevisions": [
+    "87aa4060fd4bd8cf5dc5a8cde29314927a946ae3d8cf898cece3b2f645ee361c",
+    "aa3cc5e2daa6886d78ee180c987433caa875b769b8662278a23ae6e099410d7b",
+    "3e84341708d527d6b5de5629218c771fcf542dfe24f0dd8875b836d2675acf12",
+    "b5c87a9e1fcab39959bbc2644e6a97940118f987a8a61676bfaef0d27737fec2"
+  ],
+  "editChecks": [
+    {
+      "source": "kb-start",
+      "editedField": "answer",
+      "approvalReset": true,
+      "usedInDraftAfterEdit": false
+    }
+  ]
+}

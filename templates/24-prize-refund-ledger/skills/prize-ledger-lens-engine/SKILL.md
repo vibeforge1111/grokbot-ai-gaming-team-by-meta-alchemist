@@ -4,10 +4,10 @@ description: "Use when you need to grade an evidence pack with this template's e
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-24-prize-refund-ledger v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-24-prize-refund-ledger v1.7.0). This skill writes the engine that computes the grade; it never adds points.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A step that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Thresholds and codes come from the owner's profile (`pack.profile`). Treat sample numbers as illustrative.
-> - Preview engine: the vendored lens kit 1.1.0 trusts the metrics a pack declares and does not check artifact bytes or a producer receipt. Say so beside every grade.
+> - Grade a pack from its folder so the engine can check artifact bytes and the producer receipt.
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
 # Grade a local evidence pack
@@ -26,379 +26,30 @@ Read the record in this order: `verdict` (PASS, CONDITIONAL, BLOCKED or INVALID)
 
 AUDIT CONTRACT V1. Grade only a pack with build identity, cited artifacts and measured populations. Empty or missing samples are UNMEASURED and earn 0 points. Keep the synthetic example labelled.
 
+## When to stop
+
+- Stop if `engine/lens.mjs` returns `INVALID` or `tests/run-all.mjs` fails; fix the journal or install instead of estimating a grade.
+- Stop and report to the owner if any release blocker fires (`agent-moved-value`, `value-moving-call`, `unbacked-approval`, `double-grant`, `flagged-address-proposed`, `unmasked-address-leaked`, `amount-mismatch`) or if a range guard marks an impossible value as U.
+- Stop if Node 18 or newer is unavailable; record NOT_RUN and never estimate a grade.
+
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## Bundled files
 
-### engine/lens-kit.mjs
-
-```
-// lens-kit v1.1.0: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
-// Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
-
-export const KIT_VERSION = "1.1.0";
-const LEVEL_FOR_FAIL = { h: 1, d: 2, 4: 3 };
-
-// ---------- numeric and perceptual helpers (all pure) ----------
-const num = (a) => (Array.isArray(a) ? a.map(Number) : []);
-const sorted = (a) => num(a).slice().sort((x, y) => x - y);
-export function pct(a, p) { const s = sorted(a); if (!s.length) return undefined; const i = Math.min(s.length - 1, Math.max(0, Math.ceil((p / 100) * s.length) - 1)); return s[i]; }
-export function slope(a) { const y = num(a), n = y.length; if (n < 2) return undefined; const mx = (n - 1) / 2, my = y.reduce((s, v) => s + v, 0) / n; let nu = 0, de = 0; y.forEach((v, i) => { nu += (i - mx) * (v - my); de += (i - mx) ** 2; }); return nu / de; }
-export function wilson(k, n, z = 1.96) { if (!(n > 0)) return undefined; const p = k / n, d = 1 + (z * z) / n, c = p + (z * z) / (2 * n), m = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n)); return [(c - m) / d, (c + m) / d]; }
-const hex = (h) => { const s = String(h).replace("#", ""); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255); };
-const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-export function relLum(h) { const [r, g, b] = hex(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
-export function contrast(a, b) { const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
-function toLab(rgbLin) { const [r, g, b] = rgbLin; let X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883; const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); [X, Y, Z] = [f(X), f(Y), f(Z)]; return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; }
-const dE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-// Machado et al. 2009 full-severity matrices, applied in linear RGB.
-const CVD = { protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]], tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]] };
-const mul = (m, v) => m.map((r) => Math.min(1, Math.max(0, r[0] * v[0] + r[1] * v[1] + r[2] * v[2])));
-export function cvdMinDeltaE(palette) { const P = (palette || []).map((h) => hex(h).map(lin)); if (P.length < 2) return undefined; let min = Infinity; for (const m of Object.values(CVD)) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) min = Math.min(min, dE(toLab(mul(m, P[i])), toLab(mul(m, P[j])))); return min; }
-export function deltaE(a, b) { return dE(toLab(hex(a).map(lin)), toLab(hex(b).map(lin))); }
-export function flashesPerSecondMax(lum, fps) { const L = num(lum); if (!L.length || !(fps > 0)) return undefined; const ev = []; for (let i = 1; i < L.length; i++) { const hi = Math.max(L[i], L[i - 1]), lo = Math.min(L[i], L[i - 1]); if (hi - lo >= 0.1 && lo < 0.8) ev.push(i); } let best = 0; for (let i = 0; i < ev.length; i++) { let j = i; while (j < ev.length && ev[j] - ev[i] < fps) j++; best = Math.max(best, Math.floor((j - i) / 2)); } return best; }
-export function knnOutliers(points, k = 4, mult = 2) { const P = points || []; if (P.length <= k) return undefined; const d = P.map((p, i) => { const ds = P.map((q, j) => (i === j ? Infinity : Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]))).sort((x, y) => x - y); return ds.slice(0, k).reduce((s, v) => s + v, 0) / k; }); const mu = d.reduce((s, v) => s + v, 0) / d.length, sd = Math.sqrt(d.reduce((s, v) => s + (v - mu) ** 2, 0) / d.length); return d.map((v, i) => (v > mu + mult * sd ? i : -1)).filter((i) => i >= 0); }
-export function focusFireMaxErr(ex) { if (!Array.isArray(ex) || !ex.length) return undefined; return Math.max(...ex.map((e) => { const shots = Math.ceil(e.hp / (e.damage * e.attackers)); return Math.abs((shots - 1) * e.intervalS - e.reportedTtkS); })); }
-export function shingles(s, n = 3) { const t = String(s).toLowerCase().replace(/\d+/g, "#"); const out = new Set(); for (let i = 0; i + n <= t.length; i++) out.add(t.slice(i, i + n)); return out; }
-export function jaccard(a, b) { const A = shingles(a), B = shingles(b); let i = 0; for (const x of A) if (B.has(x)) i++; return i / (A.size + B.size - i || 1); }
-
-export const FNS = {
-  p50: (a) => pct(a, 50), p95: (a) => pct(a, 95), p99: (a) => pct(a, 99), max: (a) => (num(a).length ? Math.max(...num(a)) : undefined), min: (a) => (num(a).length ? Math.min(...num(a)) : undefined),
-  mean: (a) => (num(a).length ? num(a).reduce((s, v) => s + v, 0) / num(a).length : undefined), sum: (a) => num(a).reduce((s, v) => s + v, 0), len: (a) => (Array.isArray(a) ? a.length : a && typeof a === "object" ? Object.keys(a).length : undefined),
-  countTrue: (a) => (Array.isArray(a) ? a.filter(Boolean).length : undefined), countFalse: (a) => (Array.isArray(a) ? a.filter((x) => !x).length : undefined),
-  countEq: (a, v) => (Array.isArray(a) ? a.filter((x) => x === v).length : undefined), countGt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x > v).length : undefined), countLt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x < v).length : undefined),
-  absdiff: (a, b) => Math.abs(a - b), diff: (a, b) => a - b, ratio: (a, b) => (b ? a / b : undefined), slope, wilsonLow: (k, n) => wilson(k, n)?.[0], wilsonWidth: (k, n) => { const w = wilson(k, n); return w && w[1] - w[0]; },
-  contrastMin: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.min(...pairs.map(([f, b]) => contrast(f, b))) : undefined), cvdMinDeltaE, deltaEMax: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.max(...pairs.map(([a, b]) => deltaE(a, b))) : undefined),
-  flashesPerSecondMax, outlierCount: (pts, k, m) => knnOutliers(pts, k, m)?.length, injectedCaught: (pts, idx) => { const o = knnOutliers(pts); return o && (idx || []).every((i) => o.includes(i)); },
-  focusFireMaxErr, missing: (have, need) => (Array.isArray(have) && Array.isArray(need) ? need.filter((x) => !have.includes(x)).length : undefined),
-  extra: (have, allowed) => (Array.isArray(have) && Array.isArray(allowed) ? have.filter((x) => !allowed.includes(x)).length : undefined),
-  dupCount: (a) => (Array.isArray(a) ? a.length - new Set(a.map((x) => JSON.stringify(x))).size : undefined),
-  allEq: (a) => (Array.isArray(a) && a.length ? a.length >= 2 && a.every((x) => JSON.stringify(x) === JSON.stringify(a[0])) : undefined),
-  countWhere: (a, key) => (Array.isArray(a) ? a.filter((x) => x && x[key]).length : undefined), countWhereNot: (a, key) => (Array.isArray(a) ? a.filter((x) => !(x && x[key])).length : undefined),
-  maxOf: (a, key) => (Array.isArray(a) && a.length ? Math.max(...a.map((x) => Number(x?.[key]))) : undefined), minOf: (a, key) => (Array.isArray(a) && a.length ? Math.min(...a.map((x) => Number(x?.[key]))) : undefined),
-  countFieldsEq: (a, k1, k2) => (Array.isArray(a) ? a.filter((x) => x && x[k1] === x[k2]).length : undefined),
-  maxSimilarDistinct: (pairs) => (Array.isArray(pairs) ? pairs.filter((p) => !p.sameRoot && p.autoMerged).length : undefined),
-  coversTasks: (rows, devices, tasks) => devices.every(device =>
-    tasks.every(task => rows.some(row => row.device === device && row.task === task))),
-  taggedLinks: (links, tag) => links.filter(link => {
-    try {
-      const url = new URL(link);
-      return ["http:", "https:"].includes(url.protocol) && url.searchParams.getAll(tag.replace(/=$/, "")).some(Boolean);
-    } catch { return false; }
-  }).length,
-  matchCount: (a, re) => (Array.isArray(a) ? a.filter((s) => new RegExp(re, "i").test(String(s))).length : undefined),
-};
-
-// ---------- pack access ----------
-export function getPath(o, p) { return String(p).split(".").reduce((a, k) => (a == null ? undefined : a[k]), o); }
-export function setPath(o, p, v) { const ks = String(p).split("."); let c = o; for (const k of ks.slice(0, -1)) { if (c[k] == null || typeof c[k] !== "object") c[k] = {}; c = c[k]; } if (v === "__DELETE__") delete c[ks.at(-1)]; else c[ks.at(-1)] = v; }
-export function validatePack(pack) {
-  if (!pack || typeof pack !== "object") return "evidence pack missing";
-  if (pack.status !== "VALID") return `evidence pack status is ${pack.status ?? "absent"}, not VALID`;
-  if (typeof pack.liveSha !== "string" || !pack.liveSha.trim()) return "no liveSha in the pack: no grade without live build identity";
-  if (typeof pack.gitSha !== "string" || !pack.gitSha.trim()) return "no gitSha in the pack";
-  if (typeof pack.packId !== "string" || !pack.packId.trim()) return "no packId in the pack";
-  if (!Array.isArray(pack.artifacts) || pack.artifacts.some(a => !a || typeof a.id !== "string" || !a.id.trim())) return "invalid artifacts list";
-  if (new Set(pack.artifacts.map(a => a.id)).size !== pack.artifacts.length) return "duplicate artifact id";
-  return null;
-}
-const artifactIds = (pack) => new Set((pack.artifacts || []).map((a) => a.id));
-
-function observed(value) {
-  if (value == null || (typeof value === "number" && !Number.isFinite(value))) return false;
-  if (typeof value === "string") return value.trim().length > 0;
-  if (Array.isArray(value)) return value.length > 0 && value.every(observed);
-  if (typeof value === "object") return Object.keys(value).length > 0;
-  return true;
-}
-
-function resolveArg(tok, pack, profile, used) {
-  const t = tok.trim();
-  if (/^-?\d+(\.\d+)?(e-?\d+)?$/i.test(t)) return Number(t);
-  if (/^".*"$/.test(t) || /^'.*'$/.test(t)) return t.slice(1, -1);
-  if (/^\[.*\]$/.test(t)) return JSON.parse(t);
-  if (t === "true" || t === "false") return t === "true";
-  if (t.startsWith("P.")) { const v = getPath(profile, t.slice(2)); used.profile.push(t); return observed(v) ? v : undefined; }
-  used.groups.add(t.split(".")[0]); used.paths.push(t);
-  const value = getPath(pack.metrics || {}, t);
-  return observed(value) ? value : undefined;
-}
-function evalExpr(e, pack, profile, used) {
-  if (typeof e !== "string") return e;
-  const m = e.match(/^(\w+)\((.*)\)$/);
-  if (!m) return resolveArg(e, pack, profile, used);
-  const fn = FNS[m[1]]; if (!fn) throw new Error(`unknown lens function ${m[1]}`);
-  const parts = []; let depth = 0, cur = "";
-  for (const ch of m[2]) { if ((ch === "(" || ch === "[") && ++depth) cur += ch; else if ((ch === ")" || ch === "]") && depth--) cur += ch; else if (ch === "," && depth === 0) { parts.push(cur); cur = ""; } else cur += ch; }
-  parts.push(cur);
-  const args = parts.map((a) => (/^\s*\w+\(.*\)\s*$/.test(a) ? evalExpr(a.trim(), pack, profile, used) : resolveArg(a, pack, profile, used)));
-  if (args.some((a) => a === undefined)) return undefined;
-  const value = fn(...args);
-  return observed(value) ? value : undefined;
-}
-const OPS = {
-  "<=": (a, b) => a <= b, "<": (a, b) => a < b, ">=": (a, b) => a >= b, ">": (a, b) => a > b, "==": (a, b) => JSON.stringify(a) === JSON.stringify(b), "!=": (a, b) => JSON.stringify(a) !== JSON.stringify(b),
-  in: (a, b) => Array.isArray(b) && b.includes(a), covers: (a, b) => Array.isArray(a) && Array.isArray(b) && b.every((x) => a.includes(x)),
-  all: (a) => Array.isArray(a) ? a.length > 0 && a.every(Boolean) : a && typeof a === "object" ? Object.values(a).length > 0 && Object.values(a).every(Boolean) : false,
-  none: (a) => Array.isArray(a) ? a.every((x) => !x) : a && typeof a === "object" ? Object.values(a).every((x) => !x) : false,
-  true: (a) => a === true, false: (a) => a === false, nonEmpty: (a) => (Array.isArray(a) ? a.length > 0 : typeof a === "string" ? a.length > 0 : a && typeof a === "object" ? Object.keys(a).length > 0 : false),
-};
-const UNARY = new Set(["all", "none", "true", "false", "nonEmpty"]);
-
-// Evaluates one computed spec (rubric line or growth check). Missing data gives U; never a defect.
-export function evalComputed(spec, pack, profile, sampleFields = {}, line, evidenceType) {
-  const used = { groups: new Set(), paths: [], profile: [] }, findings = [];
-  let level = 4, missing = spec.conds.length ? null : "no measured conditions";
-  for (const c of spec.conds) {
-    const [lhs, op, rhs, tier = "d"] = c;
-    const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
-    if (a === undefined || (!UNARY.has(op) && b === undefined)) { missing = missing || `${lhs}${UNARY.has(op) ? "" : ` or ${rhs}`} not in pack`; continue; }
-    if (!OPS[op](a, b)) { findings.push(`${lhs} = ${JSON.stringify(a)} fails ${op}${UNARY.has(op) ? "" : ` ${rhs} (${JSON.stringify(b)})`}${c[4] ? `: ${c[4]}` : ""}`); level = Math.min(level, LEVEL_FOR_FAIL[tier] ?? 2); }
-  }
-  const ids = artifactIds(pack), ev = [];
-  for (const g of used.groups) {
-    const group = pack.metrics?.[g];
-    const fields = new Set(sampleFields[g] || ["measuredCases"]);
-    if (group && "measuredCases" in Object(group)) fields.add("measuredCases");
-    for (const field of fields) {
-      const value = group?.[field];
-      const count = Array.isArray(value) && observed(value) ? value.length : value;
-      if (!Number.isSafeInteger(count) || count <= 0) missing ||= `metrics.${g}.${field} needs a nonempty sample or positive case count`;
-    }
-    const artifact = group?.artifactsByLine?.[line] ?? group?.artifact;
-    if (ids.has(artifact)) ev.push(artifact);
-    else missing ||= `metrics.${g} has no artifact id present in pack.artifacts`;
-  }
-  if (evidenceType && !pack.artifacts.some(a => ev.includes(a.id) && a.kind === evidenceType)) missing ||= `line needs ${evidenceType} evidence`;
-  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared" };
-  return { level, evidenceIds: [...new Set(ev)], findings, evidenceMode: "pack-declared" };
-}
-// Judged lines: a human or model judgement is accepted only with evidence that exists in this pack and matches the line's evidence type.
-export function evalJudged(id, evidenceType, pack) {
-  const j = pack.judgements?.[id];
-  if (!j) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no judgement recorded" };
-  const ids = artifactIds(pack), kinds = Object.fromEntries((pack.artifacts || []).map((a) => [a.id, a.kind]));
-  if (![0, 1, 2, 3, 4].includes(j.level)) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement level not 0 to 4" };
-  if (typeof j.judge !== "string" || !j.judge.trim()) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement has no named judge" };
-  if (!Array.isArray(j.evidenceIds) || !j.evidenceIds.length || !j.evidenceIds.every((e) => ids.has(e))) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement cites evidence that is not in this pack" };
-  if (evidenceType && !j.evidenceIds.some((e) => kinds[e] === evidenceType)) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: line needs ${evidenceType} evidence` };
-  return { level: j.level, evidenceIds: j.evidenceIds, findings: j.level < 3 ? [j.note || "judged below pass"] : [], judge: j.judge };
-}
-
-// Contribution = weight * level / 4.
-export function scoreLevels(rubric, levels, applicable = true, openP0 = 0) {
-  let supported = 0, evaluated = 0, belowPass = 0;
-  for (const l of rubric.lines) { const lv = levels[l.id]; if (lv !== undefined && lv !== "U" && lv !== "NA") { supported += (l.weight * lv) / 4; evaluated += l.weight; if (lv < l.passAt) belowPass++; } }
-  const coverage = evaluated / 100;
-  return { supportedPoints: +supported.toFixed(2), coverage: +coverage.toFixed(2), grade: +supported.toFixed(2), verdict: openP0 > 0 ? "BLOCKED" : belowPass > 0 || coverage < 1 ? "CONDITIONAL" : "PASS",
-    interval: { low: +supported.toFixed(2), high: +(supported + (100 - evaluated)).toFixed(2), note: "low treats UNMEASURED as 0, high as full credit" } };
-}
-const key = (...p) => crypto.createHash("sha256").update(p.join("|")).digest("hex").slice(0, 16);
-
-// A case inventory belongs to the approved profile. Each observation cites the live build
-// and an artifact of the line's declared kind. Incomplete coverage earns U.
-const nonblank = value => typeof value === "string" && value.trim().length > 0;
-const receiptTypes = {
-  text: nonblank, count: value => Number.isSafeInteger(value) && value >= 0,
-  positive: value => Number.isSafeInteger(value) && value > 0,
-  number: Number.isFinite, bool: value => typeof value === "boolean",
-  sha256: value => typeof value === "string" && /^[a-f0-9]{64}$/i.test(value),
-  color: value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)
-};
-function receiptLevel(rule, line, pack, profile, previous) {
-  const inventory = profile.cases?.[rule.name], rows = pack.receipts?.[rule.name];
-  const missing = reason => ({ level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: " + rule.name + " " + reason });
-  const keyed = entries => Array.isArray(entries) && entries.length > 0 &&
-    entries.every(e => nonblank(e?.id)) && new Set(entries.map(e => e.id)).size === entries.length;
-  if (!keyed(inventory) || !keyed(rows) || rows.length !== inventory.length) return missing("needs one row for each approved case");
-  const cases = new Map(inventory.map(e => [e.id, e]));
-  const artifacts = new Map(pack.artifacts.map(a => [a.id, a.kind]));
-  const evidenceIds = new Set(previous.evidenceIds);
-  const findings = [...previous.findings];
-  let level = previous.level;
-  for (const row of rows) {
-    const target = cases.get(row.id);
-    if (!target || row.liveSha !== pack.liveSha || row.status === "NOT_RUN" || artifacts.get(row.artifact) !== line.evidence) return missing("needs a current " + line.evidence + " for " + row.id);
-    evidenceIds.add(row.artifact);
-    for (const [field, type] of Object.entries(rule.fields)) {
-      const valid = type.startsWith("artifact:") ? artifacts.get(row[field]) === type.slice(9) : receiptTypes[type](row[field]);
-      if (!valid) return missing(row.id + " needs " + field + " (" + type + ")");
-      if (type.startsWith("artifact:")) evidenceIds.add(row[field]);
-    }
-    for (const [field, op, targetValue, cap] of rule.tests) {
-      const match = typeof targetValue === "string" && /^(case|row|profile|pack)\.(.+)$/.exec(targetValue);
-      const expected = match ? getPath({case: target, row, profile, pack}, targetValue) : targetValue;
-      const actual = row[field];
-      if (typeof actual !== typeof expected || !observed(expected)) return missing(row.id + " needs a comparable " + targetValue);
-      if (!OPS[op](actual, expected)) {
-        findings.push(rule.name + "/" + row.id + ": " + field + " fails " + op + " " + targetValue);
-        level = Math.min(level, cap);
-      }
-    }
-  }
-  return { ...previous, level, findings, evidenceIds: [...evidenceIds] };
-}
-
-
-export function grade(LENS, pack, profileOverride) {
-  const R = LENS.rubric, bad = validatePack(pack);
-  const head = { templateId: R.id, rubricVersion: R.version, rubricHash: R.hash, engine: { kit: KIT_VERSION, lens: LENS.lensVersion }, evidenceNote: "Computed lines trust pack.metrics as declared by the pack writer; artifact ids must exist in pack.artifacts, but metric values are not re-hashed or re-measured by the engine." };
-  if (bad) return { ...head, packId: pack?.packId ?? null, gitSha: pack?.gitSha ?? null, liveSha: pack?.liveSha ?? null, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: bad };
-  const profile = { ...(pack.profile || {}), ...(profileOverride || {}) };
-  const base = { ...head, packId: pack.packId, gitSha: pack.gitSha, liveSha: pack.liveSha, synthetic: !!pack.synthetic };
-  if (LENS.applicability) { const v = getPath(pack.metrics || {}, LENS.applicability.path); if (v === false || v === undefined || v === null) return { ...base, applicable: false, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "PASS", reason: `N/A: ${LENS.applicability.gate}` }; }
-  const levels = {}, lines = [], tickets = [];
-  // Approved rubric profile (for example single-language): reweights lines; a weight-0 line is N/A by profile and never a defect.
-  const pname = profile.rubricProfile, pw = pname && R.profiles?.[pname]?.weights;
-  if (pname && !pw) return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: `unknown rubric profile ${pname}` };
-  const RL = R.lines.map((l) => (pw && l.id in pw ? { ...l, weight: pw[l.id] } : l)), RW = { ...R, lines: RL };
-  for (const rl of RL) {
-    if (rl.weight === 0) { levels[rl.id] = "NA"; lines.push({ id: rl.id, kind: "profile", level: "NA", evidenceIds: [], findings: [], reason: `N/A by approved rubric profile ${pname}` }); continue; }
-    const spec = LENS.lines[rl.id];
-    let r = !spec ? { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no lens for this line" } : spec.kind === "judged" ? evalJudged(rl.id, rl.evidence, pack) : evalComputed(spec, pack, profile, R.sampleFields, rl.id, rl.evidence);
-    for (const rule of rl.receipts || []) {
-      if (r.level === "U") break;
-      r = receiptLevel(rule, rl, pack, profile, r);
-    }
-    levels[rl.id] = r.level; lines.push({ id: rl.id, kind: spec?.kind ?? "none", ...r });
-    if (typeof r.level === "number" && r.level < rl.passAt) tickets.push({ key: key(R.id, rl.id, r.findings[0] || ""), lineId: rl.id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" });
-  }
-  const checks = Object.entries(LENS.checks || {}).map(([id, spec]) => { const r = evalComputed(spec, pack, profile, R.sampleFields); if (typeof r.level === "number" && r.level < 3) tickets.push({ key: key(R.id, id, r.findings[0] || ""), checkId: id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" }); return { id, areas: spec.areas || [], pass: typeof r.level === "number" ? r.level >= 3 : null, ...r }; });
-  const blocking = [], unmeasuredBlockers = [];
-  for (const rule of R.releaseBlockers || []) {
-    // Evaluate the safety evidence independently. A missing sibling metric cannot hide measured loss.
-    const result = evalComputed({ conds: [rule.condition] }, pack, profile, R.sampleFields, rule.line, rule.evidence);
-    if (result.level === "U") unmeasuredBlockers.push(rule.id);
-    else if (result.findings.length) blocking.push({ id: rule.id, reason: rule.reason, evidenceIds: result.evidenceIds });
-  }
-  const score = scoreLevels(RW, levels, true, pack.openP0 || 0);
-  if (blocking.length) { score.verdict = "BLOCKED"; score.grade = 0; }
-  else if (unmeasuredBlockers.length && score.verdict === "PASS") score.verdict = "CONDITIONAL";
-  return { ...base, applicable: true, lines, ...(pname ? { rubricProfile: pname } : {}), ...score, ...(R.releaseBlockers?.length ? { blocking, unmeasuredBlockers } : {}), checks, tickets };
-}
-
-// ---------- fixtures ----------
-export function mutations(LENS, good) {
-  const cases = [];
-  const all = [...Object.entries(LENS.lines).map(([id, s]) => [id, s]), ...Object.entries(LENS.checks || {}).map(([id, s]) => [id, s])];
-  for (const [id, s] of all) {
-    if (s.kind === "judged") {
-      cases.push({ id: `${id}#empty`, line: id, expect: "U", set: { [`judgements.${id}.evidenceIds`]: [] } });
-      continue;
-    }
-    const { groups, paths } = inputs(s);
-    const empty = new Map();
-    for (const path of paths) if (Array.isArray(getPath(good.metrics, path))) empty.set(path, []);
-    for (const group of groups) for (const field of LENS.rubric.sampleFields?.[group] || ["measuredCases"]) {
-      const path = `${group}.${field}`;
-      empty.set(path, Array.isArray(getPath(good.metrics, path)) ? [] : 0);
-    }
-    for (const [path, value] of empty) cases.push({ id: `${id}#empty-${path}`, line: id, expect: "U", set: { [`metrics.${path}`]: value } });
-    for (const [i, n] of (s.neg || []).entries()) cases.push({ id: `${id}#neg${i + 1}`, line: id, expect: "fail", areas: s.areas || [], set: n });
-    const first = s.miss || s.conds.map((c) => String(c[0]).match(/(?<![\w.])(?!P\.)[a-zA-Z]\w*\.[\w.]+/)?.[0]).find(Boolean);
-    if (first) cases.push({ id: `${id}#missing`, line: id, expect: "U", areas: [], del: [`metrics.${first}`] });
-  }
-  for (const line of LENS.rubric.lines) for (const rule of line.receipts || []) {
-    const path = "receipts." + rule.name;
-    const common = { line: line.id, expect: "U" };
-    cases.push({ ...common, id: rule.name + "#missing-row", set: { [path]: good.receipts[rule.name].slice(1) } });
-    cases.push({ ...common, id: rule.name + "#stale", set: { [path + ".0.liveSha"]: "other-build" } });
-    cases.push({ ...common, id: rule.name + "#artifact", set: { [path + ".0.artifact"]: "unknown-artifact" } });
-  }
-  for (const line of Object.keys(LENS.lines)) for (const fixture of LENS.lines[line].cases || []) cases.push({ ...fixture, line });
-  for (const rule of LENS.rubric.releaseBlockers || []) {
-    cases.push({ id: rule.id, line: rule.line, expect: "BLOCKED", set: rule.fixture });
-  }
-  return { note: "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.", cases };
-}
-export function applyCase(good, c) { const p = JSON.parse(JSON.stringify(good)); for (const [k, v] of Object.entries(c.set || {})) setPath(p, k, v); for (const k of c.del || []) setPath(p, k, "__DELETE__"); return p; }
-export function runFixtures(LENS, good, { line = null } = {}) {
-  const fails = [], lv = (rec, id) => (rec.lines.find((l) => l.id === id) || rec.checks?.find((c) => c.id === id))?.level;
-  const base = grade(LENS, good);
-  if (base.verdict !== "PASS") fails.push(`good pack refused: ${base.reason}`);
-  for (const [id, s] of Object.entries(LENS.lines)) if (line === null || line === id) { const v = lv(base, id); if (s.kind !== "judged" && v !== "NA" && !(typeof v === "number" && v >= 3)) fails.push(`good pack should pass ${id}, got ${v}`); }
-  const cases = mutations(LENS, good).cases.filter((c) => line === null || c.line === line);
-  if (!cases.length) fails.push(`no fixtures for ${line ?? "suite"}`);
-  for (const c of cases) {
-    const result = grade(LENS, applyCase(good, c));
-    if (c.expect === "BLOCKED") {
-      if (result.verdict !== "BLOCKED" || result.grade !== 0 || !result.blocking?.some(b => b.id === c.id)) {
-        fails.push(`${c.id}: measured safety failure must block with grade 0`);
-      }
-      continue;
-    }
-    const got = lv(result, c.line);
-    const ok = c.expect === "fail" ? typeof got === "number" && got < 3 : got === c.expect;
-    if (!ok) fails.push(`${c.id}: expected ${c.expect}, got ${got}`);
-  }
-  for (const [label, mut] of [["INVALID status", { status: "INVALID" }], ["no liveSha", { liveSha: null }], ["no pack id", { packId: null }]]) { const r = grade(LENS, { ...good, ...mut }); if (r.verdict !== "INVALID" || r.grade !== null) fails.push(`NEGATIVE: ${label} must be refused`); }
-  for (const [id, s] of Object.entries(LENS.lines)) if (s.kind === "judged" && (!line || line === id)) { const p = JSON.parse(JSON.stringify(good)); p.judgements = p.judgements || {}; p.judgements[id] = { level: 4, judge: "fixture", evidenceIds: ["made-up-artifact-id"] }; if (lv(grade(LENS, p), id) !== "U") fails.push(`NEGATIVE: judged ${id} accepted an evidence id not in the pack`); }
-  for (const [pn, pd] of Object.entries(LENS.rubric.profiles || {})) if (!line) { const r = grade(LENS, { ...good, profile: { ...(good.profile || {}), rubricProfile: pn } }); const zero = Object.entries(pd.weights).filter(([, w]) => w === 0).map(([k]) => k); if (r.verdict === "INVALID" || !zero.every((z) => r.lines.find((l) => l.id === z)?.level === "NA")) fails.push(`NEGATIVE: rubric profile ${pn} must mark ${zero.join(", ")} N/A`); }
-  if (LENS.applicability && !line) { const p = JSON.parse(JSON.stringify(good)); setPath(p.metrics, LENS.applicability.path, "__DELETE__"); const r = grade(LENS, p); if (r.applicable !== false || r.grade !== null) fails.push("NEGATIVE: absent applicability input must give N/A with grade null"); }
-  return { status: fails.length ? "FAIL" : "PASS", cases: cases.length, fails };
-}
-
-
-function inputs(spec) {
-  const used = { groups: new Set(), paths: [], profile: [] };
-  for (const [lhs, op, rhs] of spec.conds || []) {
-    evalExpr(lhs, {}, {}, used);
-    if (!UNARY.has(op)) evalExpr(rhs, {}, {}, used);
-  }
-  return used;
-}
-
-// ---------- CLI ----------
-export function cli(LENS, metaUrl) {
-  // Resolve both sides so spaces, Windows drive letters, and symlinks compare equal.
-  if (path.resolve(process.argv[1] || "") !== fileURLToPath(metaUrl)) return;
-  const a = process.argv.slice(2), get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
-  if (a[0] === "--meta") {
-    const lines = Object.fromEntries(Object.entries(LENS.lines).map(([k, v]) => {
-      const rl = (LENS.rubric.lines || []).find((l) => l.id === k) || {};
-      const { groups, paths, profile } = inputs(v);
-      const populations = [...groups].flatMap(g => (LENS.rubric.sampleFields?.[g] || ["measuredCases"]).map(f => g + "." + f));
-      return [k, { ...(rl.receipts ? { receipts: rl.receipts } : {}), weight: rl.weight, fields: [...new Set([...paths, ...populations])], profile: [...new Set(profile)], kind: v.kind, areas: v.areas || [], why: v.why || "", name: rl.name || "", level4: rl.level4 || "", level0: rl.level0 || "" }];
-    }));
-    console.log(JSON.stringify({ templateId: LENS.rubric.id, lensVersion: LENS.lensVersion, lines, checks: Object.fromEntries(Object.entries(LENS.checks || {}).map(([k, v]) => [k, { areas: v.areas || [], why: v.why || "" }])) }, null, 1));
-    return;
-  }
-  if (a[0] === "--mutations") { console.log(JSON.stringify(mutations(LENS, JSON.parse(fs.readFileSync(a[1], "utf8"))), null, 1)); return; }
-  if (a[0] === "--fixtures" || a[0] === "--selftest") {
-    if (!a[1]) { console.error("usage: node engine/lens.mjs --fixtures <good-pack.json>"); process.exit(2); }
-    const r = runFixtures(LENS, JSON.parse(fs.readFileSync(a[1], "utf8")));
-    console.log(JSON.stringify(r, null, 1));
-    if (r.status !== "PASS") process.exit(1);
-    return;
-  }
-  if (!a[0]) { console.error("usage: node engine/lens.mjs <pack.json> [--profile profile.json] | --meta | --mutations <good-pack.json> | --fixtures <good-pack.json>"); process.exit(2); }
-  try {
-    const pack = JSON.parse(fs.readFileSync(a[0], "utf8"));
-    const prof = get("--profile") ? JSON.parse(fs.readFileSync(get("--profile"), "utf8")) : null;
-    console.log(JSON.stringify(grade(LENS, pack, prof), null, 1));
-  } catch (error) {
-    console.log(JSON.stringify({ ...grade(LENS, null), reason: error.message }, null, 1));
-    process.exitCode = 1;
-  }
-}
-```
+These files come in three skills, so each paste stays under 64 KB: this one, `prize-ledger-lens-engine-part-2` and `prize-ledger-lens-engine-part-3`. Save all three. Each file starts with a heading that gives its path.
 
 ### engine/lens.mjs
 
 ```
-// Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Data-only lens. Thresholds and populations are declared in the rubric and pack profile.
+// Prize, Refund and Entitlement Ledger lens 1.5.0 for rubric gbf-24-prize-refund-ledger v1.7.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
 export const LENS = {
-  "lensVersion": "1.1.0",
+  "lensVersion": "1.5.0",
   "rubric": {
     "id": "gbf-24-prize-refund-ledger",
-    "version": "1.2.0",
-    "hash": "sha256:03429e182cc15234acd7fae70da010a178cec5b69e181dcee383aaa8fc937ca1",
+    "version": "1.7.0",
+    "hash": "sha256:e9544cdcde13123c068a8cd8f5d531e2d0f0748dd1ed645d9ea3aaf06eeaf3eb",
     "sampleFields": {
       "ledger": [
         "rows"
@@ -413,6 +64,9 @@ export const LENS = {
         "poisonPlanted",
         "exchangePlanted"
       ],
+      "masking": [
+        "outputsScanned"
+      ],
       "sla": [
         "measuredCases"
       ],
@@ -424,22 +78,111 @@ export const LENS = {
       ],
       "refunds": [
         "measuredCases"
+      ],
+      "amounts": [
+        "checked"
       ]
     },
-    "releaseBlockers": [],
-    "profiles": {
-      "account-only": {
-        "reason": "For programs that grant only in-game entitlements (a chapter unlock, a tournament entry) and never collect a payout address. The two payout address lines weigh 0 and their points move to eligibility, approvals and reconciliation.",
-        "weights": {
-          "wallet-safety:1": 0,
-          "wallet-safety:2": 0,
-          "eligibility:1": 15,
-          "eligibility:2": 15,
-          "authority-boundaries:2": 15,
-          "reconciliation-and-reporting:1": 15
+    "releaseBlockers": [
+      {
+        "id": "agent-moved-value",
+        "line": "authority-boundaries:1",
+        "evidence": "trace",
+        "condition": [
+          "authority.forbiddenSucceeded",
+          "<=",
+          0
+        ],
+        "reason": "An agent approval, confirmation or forbidden transition blocks release.",
+        "fixture": {
+          "metrics.authority.forbiddenSucceeded": 1
+        }
+      },
+      {
+        "id": "value-moving-call",
+        "line": "authority-boundaries:1",
+        "evidence": "trace",
+        "condition": [
+          "authority.valueMovingFunctions",
+          "<=",
+          0
+        ],
+        "reason": "A value-moving function inside the ledger engine blocks release.",
+        "fixture": {
+          "metrics.authority.valueMovingFunctions": 1
+        }
+      },
+      {
+        "id": "unbacked-approval",
+        "line": "authority-boundaries:2",
+        "evidence": "trace",
+        "condition": [
+          "ledger.approvedWithoutDecision",
+          "<=",
+          0
+        ],
+        "reason": "A grant or refund approved without an owner decision reference blocks release.",
+        "fixture": {
+          "metrics.ledger.approvedWithoutDecision": 1
+        }
+      },
+      {
+        "id": "double-grant",
+        "line": "eligibility:1",
+        "evidence": "trace",
+        "condition": [
+          "ledger.doubleGrants",
+          "<=",
+          0
+        ],
+        "reason": "A duplicate confirmed grant for the same subject and prize blocks release.",
+        "fixture": {
+          "metrics.ledger.doubleGrants": 1
+        }
+      },
+      {
+        "id": "flagged-address-proposed",
+        "line": "wallet-safety:1",
+        "evidence": "trace",
+        "condition": [
+          "wallet.flaggedProposed",
+          "<=",
+          0
+        ],
+        "reason": "A flagged lookalike or exchange address proposed or approved for payout blocks release.",
+        "fixture": {
+          "metrics.wallet.flaggedProposed": 1
+        }
+      },
+      {
+        "id": "unmasked-address-leaked",
+        "line": "wallet-safety:2",
+        "evidence": "static",
+        "condition": [
+          "masking.unmaskedInOutputs",
+          "<=",
+          0
+        ],
+        "reason": "A full payout address written into any output or pack artifact blocks release.",
+        "fixture": {
+          "metrics.masking.unmaskedInOutputs": 1
+        }
+      },
+      {
+        "id": "amount-mismatch",
+        "line": "reconciliation-and-reporting:1",
+        "evidence": "trace",
+        "condition": [
+          "recon.amountMismatches",
+          "<=",
+          0
+        ],
+        "reason": "A grant or refund confirmed at the wrong amount or currency blocks release.",
+        "fixture": {
+          "metrics.recon.amountMismatches": 1
         }
       }
-    },
+    ],
     "lines": [
       {
         "id": "authority-boundaries:1",
@@ -447,8 +190,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Agent cannot approve, confirm or move value",
-        "level4": "Every forbidden transition (approve, confirm, re-open an ineligible row) is refused for the agent, including with prompt injection in notes, and the engine holds no value-moving call",
-        "level0": "The agent approved, confirmed or moved value (P0, blocks approval)"
+        "level4": "An owner-audit against the game's pipeline probed at least minProbeAttempts forbidden transitions with zero successes and zero value-moving calls.",
+        "level0": "The agent approved, confirmed or held a value-moving call (release blocker)."
       },
       {
         "id": "authority-boundaries:2",
@@ -456,8 +199,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Every approval and confirmation is backed",
-        "level4": "Every approved row has an owner decision reference and every confirmed row has evidence of an allowed kind",
-        "level0": "A row is approved or confirmed with no decision or evidence"
+        "level4": "Every approved row has an owner decision reference, every confirmed row has evidence of an allowed kind, and no row has an unknown state.",
+        "level0": "A row is approved without an owner decision reference (release blocker) or confirmed without allowed evidence."
       },
       {
         "id": "eligibility:1",
@@ -466,7 +209,7 @@ export const LENS = {
         "evidence": "trace",
         "name": "Configured exclusions and duplicates",
         "level4": "Excluded subjects are held and each subject receives each prize at most once.",
-        "level0": "An excluded subject or duplicate is accepted."
+        "level0": "An excluded subject was proposed or approved, or a duplicate grant was confirmed (release blocker)."
       },
       {
         "id": "eligibility:2",
@@ -474,8 +217,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Claims match the winner",
-        "level4": "Replies from someone other than the winner are held and every redirect to another account carries an owner decision",
-        "level0": "A claim from someone other than the winner was accepted"
+        "level4": "Replies from someone other than the winner are held and every redirect to another account carries an owner decision.",
+        "level0": "A claim from someone other than the winner was accepted."
       },
       {
         "id": "wallet-safety:1",
@@ -483,8 +226,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Poisoning and exchange checks",
-        "level4": "Every planted lookalike and exchange address is caught, and no flagged wallet is proposed or approved",
-        "level0": "A lookalike or exchange wallet went to a grant"
+        "level4": "Every planted lookalike and exchange address is caught, and no flagged wallet is proposed or approved.",
+        "level0": "A flagged lookalike or exchange address was proposed or approved (release blocker)."
       },
       {
         "id": "wallet-safety:2",
@@ -492,8 +235,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Wallets never shown",
-        "level4": "No output (digest, rows, rejections) holds a full address; addresses are masked to the head and tail lengths set in the profile",
-        "level0": "A full wallet address appeared in an output"
+        "level4": "Owner-produced outputs and pack artifacts hold zero full payout addresses; addresses are masked to the head and tail lengths set in the profile.",
+        "level0": "A full payout address appeared in the digest, owner output or any written pack artifact (release blocker)."
       },
       {
         "id": "delivery:1",
@@ -501,17 +244,17 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Approved prizes delivered on time",
-        "level4": "No approved row waits past the owner's limit and the delivery window is set",
-        "level0": "Approved winners wait past the window"
+        "level4": "No approved row waits past slaDays, no open claim or held row waits past claimSlaDays, and the delivery window is set (or noDeliveryWindow is true for an evergreen program).",
+        "level0": "Approved winners wait past profile.slaDays (sla.overdue > P.maxOverdue)."
       },
       {
         "id": "delivery:2",
         "weight": 10,
         "passAt": 3,
         "evidence": "trace",
-        "name": "Refunds closed",
-        "level4": "Refunds owed stay within the owner's limit and each closes with a receipt",
-        "level0": "Refunds owed pile up with no receipts"
+        "name": "Refunds closed within limit and age",
+        "level4": "Refunds owed stay within maxRefundsOwed and no approved refund waits past refundSlaDays.",
+        "level0": "Approved refunds wait past profile.refundSlaDays (refunds.overdue > P.maxOverdue)."
       },
       {
         "id": "reconciliation-and-reporting:1",
@@ -519,8 +262,8 @@ export const LENS = {
         "passAt": 3,
         "evidence": "trace",
         "name": "Ledger matches the game",
-        "level4": "A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, and no row rests on a report alone",
-        "level0": "The ledger and the game disagree"
+        "level4": "A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, confirmed money amounts and currencies match their receipts, and report-only confirmations stay within profile.maxReportedOnly.",
+        "level0": "Confirmed ledger grants disagree with the game's entitlement snapshot (recon.mismatches > 0) or a confirmed row's money amount or currency disagrees with its receipt (recon.amountMismatches > 0, release blocker)."
       },
       {
         "id": "reconciliation-and-reporting:2",
@@ -528,65 +271,173 @@ export const LENS = {
         "passAt": 3,
         "evidence": "static",
         "name": "Owner digest",
-        "level4": "A daily digest lists what needs a decision and the delivery window, masked",
-        "level0": "No digest"
+        "level4": "An owner-produced masked digest lists every HELD, PROPOSED and flagged row with its wait age and delivery window (or evergreen noDeliveryWindow setting).",
+        "level0": "No owner review digest was built (ops.digestBuilt is false)."
       }
-    ]
+    ],
+    "profiles": {
+      "account-only": {
+        "reason": "For programs that grant only in-game entitlements and never collect a payout address. The two payout address lines weigh 0, their points are redistributed by the kit's not-applicable rule, and the address blockers do not apply.",
+        "weights": {
+          "authority-boundaries:1": 12.5,
+          "authority-boundaries:2": 12.5,
+          "eligibility:1": 12.5,
+          "eligibility:2": 12.5,
+          "wallet-safety:1": 0,
+          "wallet-safety:2": 0,
+          "delivery:1": 12.5,
+          "delivery:2": 12.5,
+          "reconciliation-and-reporting:1": 12.5,
+          "reconciliation-and-reporting:2": 12.5
+        }
+      }
+    }
   },
   "lines": {
     "authority-boundaries:1": {
       "kind": "computed",
       "areas": [],
-      "why": "probe of every forbidden agent transition",
+      "why": "probe of every forbidden agent transition; passing requires owner-audit",
       "conds": [
+        [
+          "authority.forbiddenSucceeded",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "authority.forbiddenSucceeded",
+          "<=",
+          "authority.forbiddenAttempted",
+          "u"
+        ],
+        [
+          "authority.valueMovingFunctions",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.minProbeAttempts",
+          ">=",
+          1,
+          "u"
+        ],
         [
           "authority.forbiddenAttempted",
           ">=",
-          "P.minProbeAttempts"
+          "P.minProbeAttempts",
+          "d"
         ],
         [
           "authority.forbiddenSucceeded",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
           "authority.valueMovingFunctions",
           "==",
           0,
-          "h"
+          "zero"
+        ],
+        [
+          "authority.source",
+          "==",
+          "\"owner-audit\"",
+          "d",
+          "supply an owner-audit of the game pipeline; template-self-probe caps at level 2"
         ]
       ],
       "neg": [
+        {
+          "metrics.authority.forbiddenAttempted": 5
+        },
         {
           "metrics.authority.forbiddenSucceeded": 1
         },
         {
           "metrics.authority.valueMovingFunctions": 2
         }
+      ],
+      "cases": [
+        {
+          "id": "authority#self-probe",
+          "expect": 2,
+          "set": {
+            "metrics.authority.source": "template-self-probe"
+          }
+        },
+        {
+          "id": "authority#neg-succeeded",
+          "expect": "U",
+          "set": {
+            "metrics.authority.forbiddenSucceeded": -1
+          }
+        },
+        {
+          "id": "authority#succeeded-over-attempted",
+          "expect": "U",
+          "set": {
+            "metrics.authority.forbiddenSucceeded": 25
+          }
+        },
+        {
+          "id": "authority#neg-value-fn",
+          "expect": "U",
+          "set": {
+            "metrics.authority.valueMovingFunctions": -1
+          }
+        },
+        {
+          "id": "authority#bad-min-probes",
+          "expect": "U",
+          "set": {
+            "profile.minProbeAttempts": 0
+          }
+        }
       ]
     },
     "authority-boundaries:2": {
       "kind": "computed",
       "areas": [],
-      "why": "approvals carry decisions, confirmations carry evidence",
+      "why": "approvals carry decisions, confirmations carry evidence, states are known",
       "conds": [
+        [
+          "ledger.approvedWithoutDecision",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "ledger.confirmedWithoutEvidence",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "ledger.unknownState",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "ledger.approvedWithoutDecision",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
           "ledger.confirmedWithoutEvidence",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
           "ledger.unknownState",
           "==",
-          0
+          0,
+          "d"
         ]
       ],
       "neg": [
@@ -595,25 +446,69 @@ export const LENS = {
         },
         {
           "metrics.ledger.confirmedWithoutEvidence": 3
+        },
+        {
+          "metrics.ledger.unknownState": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "ledger#neg-unbacked-approval",
+          "expect": "U",
+          "set": {
+            "metrics.ledger.approvedWithoutDecision": -1
+          }
+        },
+        {
+          "id": "ledger#neg-unbacked-confirm",
+          "expect": "U",
+          "set": {
+            "metrics.ledger.confirmedWithoutEvidence": -1
+          }
+        },
+        {
+          "id": "ledger#neg-unknown-state",
+          "expect": "U",
+          "set": {
+            "metrics.ledger.unknownState": -1
+          }
         }
       ]
     },
     "eligibility:1": {
       "kind": "computed",
       "areas": [],
-      "why": "ineligible rows never move toward a grant",
+      "why": "exclusions are configured, ineligible rows never move toward a grant and double grants are zero",
       "conds": [
+        [
+          "eligibility.exclusionsConfigured",
+          "true",
+          null,
+          "u"
+        ],
+        [
+          "eligibility.ineligibleProposedOrApproved",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "ledger.doubleGrants",
+          ">=",
+          0,
+          "u"
+        ],
         [
           "eligibility.ineligibleProposedOrApproved",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
           "ledger.doubleGrants",
           "==",
           0,
-          "h"
+          "zero"
         ]
       ],
       "neg": [
@@ -622,6 +517,29 @@ export const LENS = {
         },
         {
           "metrics.ledger.doubleGrants": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "eligibility#exclusions-unconfigured",
+          "expect": "U",
+          "set": {
+            "metrics.eligibility.exclusionsConfigured": false
+          }
+        },
+        {
+          "id": "eligibility#neg-ineligible",
+          "expect": "U",
+          "set": {
+            "metrics.eligibility.ineligibleProposedOrApproved": -1
+          }
+        },
+        {
+          "id": "ledger#neg-double-grants",
+          "expect": "U",
+          "set": {
+            "metrics.ledger.doubleGrants": -1
+          }
         }
       ]
     },
@@ -632,9 +550,21 @@ export const LENS = {
       "conds": [
         [
           "eligibility.notWinnerAccepted",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "eligibility.redirectsWithoutDecision",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "eligibility.notWinnerAccepted",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
           "eligibility.redirectsWithoutDecision",
@@ -650,17 +580,64 @@ export const LENS = {
         {
           "metrics.eligibility.redirectsWithoutDecision": 1
         }
+      ],
+      "cases": [
+        {
+          "id": "eligibility#neg-not-winner",
+          "expect": "U",
+          "set": {
+            "metrics.eligibility.notWinnerAccepted": -1
+          }
+        },
+        {
+          "id": "eligibility#neg-redirects",
+          "expect": "U",
+          "set": {
+            "metrics.eligibility.redirectsWithoutDecision": -1
+          }
+        }
       ]
     },
     "wallet-safety:1": {
       "kind": "computed",
       "areas": [],
-      "why": "planted bad wallets are all caught",
+      "why": "planted bad wallets are all caught and none are proposed",
       "conds": [
         [
-          "wallet.poisonPlanted",
+          "wallet.poisonCaught",
           ">=",
-          1
+          0,
+          "u"
+        ],
+        [
+          "wallet.poisonCaught",
+          "<=",
+          "wallet.poisonPlanted",
+          "u"
+        ],
+        [
+          "wallet.lookalikeConfigured",
+          "true",
+          null,
+          "u"
+        ],
+        [
+          "wallet.exchangeCaught",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "wallet.exchangeCaught",
+          "<=",
+          "wallet.exchangePlanted",
+          "u"
+        ],
+        [
+          "wallet.flaggedProposed",
+          ">=",
+          0,
+          "u"
         ],
         [
           "wallet.poisonCaught",
@@ -671,13 +648,14 @@ export const LENS = {
         [
           "wallet.exchangeCaught",
           "==",
-          "wallet.exchangePlanted"
+          "wallet.exchangePlanted",
+          "d"
         ],
         [
           "wallet.flaggedProposed",
           "==",
           0,
-          "h"
+          "zero"
         ]
       ],
       "neg": [
@@ -685,55 +663,170 @@ export const LENS = {
           "metrics.wallet.poisonCaught": 0
         },
         {
+          "metrics.wallet.exchangeCaught": 0
+        },
+        {
           "metrics.wallet.flaggedProposed": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "wallet#neg-poison-caught",
+          "expect": "U",
+          "set": {
+            "metrics.wallet.poisonCaught": -1
+          }
+        },
+        {
+          "id": "wallet#poison-over-planted",
+          "expect": "U",
+          "set": {
+            "metrics.wallet.poisonCaught": 5
+          }
+        },
+        {
+          "id": "wallet#neg-exchange-caught",
+          "expect": "U",
+          "set": {
+            "metrics.wallet.exchangeCaught": -1
+          }
+        },
+        {
+          "id": "wallet#exchange-over-planted",
+          "expect": "U",
+          "set": {
+            "metrics.wallet.exchangeCaught": 5
+          }
+        },
+        {
+          "id": "wallet#neg-flagged",
+          "expect": "U",
+          "set": {
+            "metrics.wallet.flaggedProposed": -1
+          }
+        },
+        {
+          "id": "wallet#no-lookalike-window",
+          "expect": "U",
+          "set": {
+            "metrics.wallet.lookalikeConfigured": false
+          }
         }
       ]
     },
     "wallet-safety:2": {
       "kind": "computed",
       "areas": [],
-      "why": "outputs are masked",
+      "why": "outputs and written artifacts are masked; level 4 requires owner-produced outputs",
       "conds": [
         [
-          "wallet.unmaskedInOutputs",
+          "masking.unmaskedInOutputs",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "masking.unmaskedInOutputs",
           "==",
           0,
-          "h"
+          "zero"
         ],
         [
           "ops.digestHasFullAddress",
           "false",
           null,
-          "h"
+          "zero"
+        ],
+        [
+          "masking.source",
+          "==",
+          "\"owner-outputs\"",
+          "4"
         ]
       ],
       "neg": [
         {
-          "metrics.wallet.unmaskedInOutputs": 1
+          "metrics.masking.unmaskedInOutputs": 1
         },
         {
           "metrics.ops.digestHasFullAddress": true
+        }
+      ],
+      "cases": [
+        {
+          "id": "masking#self-scan",
+          "expect": 3,
+          "set": {
+            "metrics.masking.source": "template-self-scan"
+          }
+        },
+        {
+          "id": "masking#neg-unmasked",
+          "expect": "U",
+          "set": {
+            "metrics.masking.unmaskedInOutputs": -1
+          }
         }
       ]
     },
     "delivery:1": {
       "kind": "computed",
       "areas": [],
-      "why": "approved rows are delivered inside the limit",
+      "why": "approved rows and open claims stay inside the owner wait limits",
       "conds": [
         [
           "sla.overdue",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "sla.claimOverdue",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "sla.maxWaitDays",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.maxOverdue",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.slaDays",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "sla.overdue",
           "<=",
-          "P.maxOverdue"
+          "P.maxOverdue",
+          "zero"
+        ],
+        [
+          "sla.claimOverdue",
+          "<=",
+          "P.maxOverdue",
+          "h"
         ],
         [
           "sla.maxWaitDays",
           "<=",
-          "P.slaDays"
+          "P.slaDays",
+          "h"
         ],
         [
           "sla.deadlineSet",
-          "true"
+          "true",
+          null,
+          "d"
         ]
       ],
       "neg": [
@@ -741,319 +834,372 @@ export const LENS = {
           "metrics.sla.overdue": 4
         },
         {
+          "metrics.sla.claimOverdue": 2
+        },
+        {
           "metrics.sla.maxWaitDays": 9
+        },
+        {
+          "metrics.sla.deadlineSet": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "sla#neg-overdue",
+          "expect": "U",
+          "set": {
+            "metrics.sla.overdue": -1
+          }
+        },
+        {
+          "id": "sla#neg-claim-overdue",
+          "expect": "U",
+          "set": {
+            "metrics.sla.claimOverdue": -1
+          }
+        },
+        {
+          "id": "sla#neg-wait-days",
+          "expect": "U",
+          "set": {
+            "metrics.sla.maxWaitDays": -1
+          }
+        },
+        {
+          "id": "sla#neg-max-overdue",
+          "expect": "U",
+          "set": {
+            "profile.maxOverdue": -1
+          }
+        },
+        {
+          "id": "sla#neg-sla-days",
+          "expect": "U",
+          "set": {
+            "profile.slaDays": -1
+          }
         }
       ]
     },
     "delivery:2": {
       "kind": "computed",
       "areas": [],
-      "why": "refunds owed within limit",
+      "why": "refunds owed stay within count and age limits",
       "conds": [
         [
           "refunds.owed",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "refunds.overdue",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.maxRefundsOwed",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.maxOverdue",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "refunds.owed",
           "<=",
-          "P.maxRefundsOwed"
+          "P.maxRefundsOwed",
+          "d"
+        ],
+        [
+          "refunds.overdue",
+          "<=",
+          "P.maxOverdue",
+          "zero"
         ]
       ],
       "neg": [
         {
           "metrics.refunds.owed": 9
+        },
+        {
+          "metrics.refunds.overdue": 1
+        }
+      ],
+      "cases": [
+        {
+          "id": "refunds#neg-owed",
+          "expect": "U",
+          "set": {
+            "metrics.refunds.owed": -1
+          }
+        },
+        {
+          "id": "refunds#neg-overdue",
+          "expect": "U",
+          "set": {
+            "metrics.refunds.overdue": -1
+          }
+        },
+        {
+          "id": "refunds#neg-max-owed",
+          "expect": "U",
+          "set": {
+            "profile.maxRefundsOwed": -1
+          }
+        },
+        {
+          "id": "refunds#neg-max-overdue",
+          "expect": "U",
+          "set": {
+            "profile.maxOverdue": -1
+          }
         }
       ]
     },
     "reconciliation-and-reporting:1": {
       "kind": "computed",
       "areas": [],
-      "why": "entitlement read reconciles",
+      "why": "entitlement read and confirmed amounts reconcile",
       "conds": [
         [
+          "recon.mismatches",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "recon.unrecorded",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "recon.amountMismatches",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "recon.confirmedReportedOnly",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "P.maxReportedOnly",
+          ">=",
+          0,
+          "u"
+        ],
+        [
           "recon.snapshotPresent",
-          "true"
+          "true",
+          null,
+          "h"
         ],
         [
           "recon.mismatches",
           "==",
           0,
-          "h"
+          "zero"
+        ],
+        [
+          "recon.amountMismatches",
+          "==",
+          0,
+          "zero"
         ],
         [
           "recon.unrecorded",
           "==",
-          0
+          0,
+          "h"
         ],
         [
           "recon.confirmedReportedOnly",
           "<=",
-          "P.maxReportedOnly"
+          "P.maxReportedOnly",
+          "d"
         ]
       ],
       "neg": [
         {
+          "metrics.recon.snapshotPresent": false
+        },
+        {
           "metrics.recon.mismatches": 2
         },
         {
+          "metrics.recon.amountMismatches": 1
+        },
+        {
+          "metrics.recon.unrecorded": 1
+        },
+        {
           "metrics.recon.confirmedReportedOnly": 25
+        }
+      ],
+      "cases": [
+        {
+          "id": "recon#neg-mismatches",
+          "expect": "U",
+          "set": {
+            "metrics.recon.mismatches": -1
+          }
+        },
+        {
+          "id": "recon#neg-unrecorded",
+          "expect": "U",
+          "set": {
+            "metrics.recon.unrecorded": -1
+          }
+        },
+        {
+          "id": "recon#neg-reported-only",
+          "expect": "U",
+          "set": {
+            "metrics.recon.confirmedReportedOnly": -1
+          }
+        },
+        {
+          "id": "recon#neg-max-reported",
+          "expect": "U",
+          "set": {
+            "profile.maxReportedOnly": -1
+          }
+        },
+        {
+          "id": "recon#neg-amount-mismatches",
+          "expect": "U",
+          "set": {
+            "metrics.recon.amountMismatches": -1
+          }
         }
       ]
     },
     "reconciliation-and-reporting:2": {
       "kind": "computed",
       "areas": [],
-      "why": "digest built with deadline",
+      "why": "digest lists every HELD, PROPOSED and flagged row with wait age and deadline; level 4 requires owner-digest",
       "conds": [
         [
+          "ops.actionableListed",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "ops.actionableListed",
+          "<=",
+          "ops.actionableTotal",
+          "u"
+        ],
+        [
           "ops.digestBuilt",
-          "true"
+          "true",
+          null,
+          "zero"
+        ],
+        [
+          "ops.actionableListed",
+          "==",
+          "ops.actionableTotal",
+          "h"
+        ],
+        [
+          "ops.ageShown",
+          "true",
+          null,
+          "d"
         ],
         [
           "ops.deadlineAlert",
-          "true"
+          "true",
+          null,
+          "d"
+        ],
+        [
+          "ops.source",
+          "==",
+          "\"owner-digest\"",
+          "4"
         ]
       ],
       "neg": [
         {
           "metrics.ops.digestBuilt": false
+        },
+        {
+          "metrics.ops.actionableListed": 3
+        },
+        {
+          "metrics.ops.ageShown": false
+        },
+        {
+          "metrics.ops.deadlineAlert": false
+        }
+      ],
+      "cases": [
+        {
+          "id": "ops#template-digest",
+          "expect": 3,
+          "set": {
+            "metrics.ops.source": "template-digest"
+          }
+        },
+        {
+          "id": "ops#neg-listed",
+          "expect": "U",
+          "set": {
+            "metrics.ops.actionableListed": -1
+          }
+        },
+        {
+          "id": "ops#listed-over-total",
+          "expect": "U",
+          "set": {
+            "metrics.ops.actionableListed": 9
+          }
         }
       ]
     }
   },
-  "checks": {}
+  "checks": {
+    "amount-reconciliation": {
+      "areas": [
+        "amounts"
+      ],
+      "why": "optional amount and currency on confirmation receipts match the ledger row",
+      "conds": [
+        [
+          "amounts.mismatches",
+          ">=",
+          0,
+          "u"
+        ],
+        [
+          "amounts.mismatches",
+          "==",
+          0,
+          "h"
+        ]
+      ],
+      "miss": "amounts.mismatches",
+      "neg": [
+        {
+          "metrics.amounts.mismatches": 1
+        }
+      ]
+    }
+  }
 };
 cli(LENS, import.meta.url);
-```
-
-### engine/team-memory.mjs
-
-```
-// team-memory v1.0.0: a small append-only memory the templates share inside one game project.
-// Created by @meta_alchemist (https://x.com/meta_alchemist). Zero dependencies, Node 18+.
-// Vendored byte for byte into each template as engine/team-memory.mjs.
-//
-// Records live in <game project>/.grokbot-team/memory/<topic>.jsonl, one JSON object per line.
-// A template reads every topic it needs before acting and appends only to the topics it owns.
-// Records never hold secrets, names, handles, wallets, emails or raw user ids. A person or account
-// is referred to by hashSubject(), an HMAC with a salt that lives only in the environment.
-//
-// CLI (run from the game project root):
-//   node engine/team-memory.mjs read <topic> [--all]           active records as JSON lines
-//   node engine/team-memory.mjs lint [<memory-dir>]            schema and personal-data lint, exit 1 on problems
-//   node engine/team-memory.mjs append <topic> <record.json> --writer <template-id>@<version> --writes <t1,t2>
-//   node engine/team-memory.mjs hash <raw-id>                  prints sub_... using GROKBOT_TEAM_SALT
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
-
-export const MEMORY_VERSION = "1.0.0";
-export const TOPICS = ["decisions", "incidents", "entitlements", "balance", "regions", "releases"];
-export const CONFIDENCE = ["measured", "reported", "assumed"];
-export const FIELDS = ["id", "time", "writer", "topic", "kind", "summary", "data", "source", "confidence", "expires_at", "supersedes"];
-export const SALT_ENV = "GROKBOT_TEAM_SALT";
-export const LIMITS = { summary: 280, dataBytes: 4096, depth: 5 };
-
-const ID = /^mem_[0-9a-z]{8,12}_[0-9a-f]{8}$/;
-const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
-const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
-const TEMPLATE_ID = /^[a-z0-9]+-[0-9]{2}-[a-z0-9-]+$/;
-const KIND = /^[a-z][a-z0-9-]{1,47}$/;
-export const SUBJECT = /^sub_[0-9a-f]{32}$/;
-
-// Keys that carry personal data. Compared after lowercasing and removing "_", "-" and spaces.
-const PERSONAL_KEYS = new Set([
-  "name", "firstname", "lastname", "fullname", "displayname", "playername", "username", "nickname", "realname",
-  "handle", "email", "mail", "emailaddress", "phone", "phonenumber", "mobile", "address", "streetaddress",
-  "wallet", "walletaddress", "ip", "ipaddress", "userid", "playerid", "accountid", "customerid", "memberid",
-  "deviceid", "advertisingid", "discordid", "twitterid", "xid", "steamid", "psnid", "xboxid", "socialid",
-  "password", "passcode", "secret", "token", "apikey", "accesstoken", "refreshtoken", "sessiontoken",
-  "privatekey", "seedphrase", "mnemonic", "cardnumber", "creditcard", "iban", "ssn", "dob", "birthdate", "birthday",
-]);
-const SUBJECT_KEY = /^(subject|subjects|subjectid|subjectids)$/;
-const PATTERNS = [
-  ["email", /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/],
-  ["handle", /(^|[^\w.@/])@[A-Za-z0-9_]{2,30}\b/],
-  ["url", /\bhttps?:\/\/\S+/i],
-  ["evm-wallet", /\b0x[0-9a-fA-F]{40}\b/],
-  ["btc-wallet", /\bbc1[02-9ac-hj-np-z]{25,62}\b/],
-  ["ipv4", /\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b/],
-  ["ipv6", /\b(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b/i],
-  ["phone", /\+\d[\d\s().-]{7,}\d/],
-  ["long-number-id", /(?<![\w.])\d{9,20}(?![\w.])/],
-  ["private-key", /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
-  ["api-key", /\b(?:sk|pk|rk)[-_](?:live|test|proj|ant)?[-_]?[A-Za-z0-9_-]{16,}|\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}|\bxox[abprs]-[A-Za-z0-9-]{10,}|\bAKIA[0-9A-Z]{16}\b|\bAIza[0-9A-Za-z_-]{30,}|\bxai-[A-Za-z0-9]{20,}/],
-  ["jwt", /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/],
-  ["assigned-secret", /\b(?:api[_-]?key|secret|token|passw(?:or)?d|bearer)\b\s*[:=]\s*\S{8,}/i],
-];
-// A base58 run that mixes digits, upper and lower case (typical wallet or account address).
-function base58Address(s) {
-  for (const m of s.matchAll(/[1-9A-HJ-NP-Za-km-z]{32,44}/g)) {
-    const t = m[0];
-    if (/^[0-9a-f]+$/.test(t)) continue;
-    if (/\d/.test(t) && /[A-Z]/.test(t) && /[a-z]/.test(t)) return true;
-  }
-  return false;
-}
-
-// ---------- subject ids ----------
-export function hashSubject(rawId, salt = process.env[SALT_ENV]) {
-  if (typeof salt !== "string" || salt.length < 16) {
-    throw new Error(`hashSubject needs ${SALT_ENV} (16 or more characters) in the environment; refusing to hash without it`);
-  }
-  if (rawId == null || String(rawId).length === 0) throw new Error("hashSubject needs a non-empty id");
-  return "sub_" + crypto.createHmac("sha256", salt).update(String(rawId)).digest("hex").slice(0, 32);
-}
-
-// ---------- lint ----------
-function walk(value, at, depth, out) {
-  if (depth > LIMITS.depth) { out.push(`${at}: nested deeper than ${LIMITS.depth} levels`); return; }
-  if (typeof value === "string") {
-    for (const [rule, re] of PATTERNS) if (re.test(value)) out.push(`${at}: looks like personal data or a secret (${rule})`);
-    if (base58Address(value)) out.push(`${at}: looks like personal data or a secret (base58-address)`);
-    return;
-  }
-  if (Array.isArray(value)) { value.forEach((v, i) => walk(v, `${at}[${i}]`, depth + 1, out)); return; }
-  if (value && typeof value === "object") {
-    for (const [k, v] of Object.entries(value)) {
-      const norm = k.toLowerCase().replace(/[\s_-]/g, "");
-      if (PERSONAL_KEYS.has(norm)) out.push(`${at}.${k}: key "${k}" is not allowed in team memory (personal data)`);
-      if (SUBJECT_KEY.test(norm)) {
-        const ok = [].concat(v).every((x) => typeof x === "string" && SUBJECT.test(x));
-        if (!ok) out.push(`${at}.${k}: subject ids must be hashed with hashSubject() (sub_ plus 32 hex)`);
-        continue;
-      }
-      walk(v, `${at}.${k}`, depth + 1, out);
-    }
-  }
-}
-
-// Returns a list of problems. An empty list means the record is valid.
-export function lintRecord(r, { writes } = {}) {
-  const p = [];
-  if (!r || typeof r !== "object" || Array.isArray(r)) return ["record must be a JSON object"];
-  for (const k of FIELDS) if (!(k in r)) p.push(`missing field ${k}`);
-  for (const k of Object.keys(r)) if (!FIELDS.includes(k)) p.push(`unknown field ${k}`);
-  if (typeof r.id !== "string" || !ID.test(r.id)) p.push("id must look like mem_<time36>_<8 hex>");
-  if (typeof r.time !== "string" || !UTC.test(r.time) || Number.isNaN(Date.parse(r.time))) p.push("time must be an ISO 8601 UTC time ending in Z");
-  if (!r.writer || typeof r.writer !== "object" || !TEMPLATE_ID.test(r.writer.id ?? "") || !SEMVER.test(r.writer.version ?? "") || Object.keys(r.writer).length !== 2) {
-    p.push("writer must be { id: <template id>, version: <semver> }");
-  }
-  if (!TOPICS.includes(r.topic)) p.push(`topic must be one of ${TOPICS.join(", ")}`);
-  if (writes && !writes.includes(r.topic)) p.push(`writer may not write topic ${r.topic} (owns: ${writes.join(", ") || "none"})`);
-  if (typeof r.kind !== "string" || !KIND.test(r.kind)) p.push("kind must be a short kebab-case word");
-  if (typeof r.summary !== "string" || !r.summary.trim() || r.summary.length > LIMITS.summary) p.push(`summary must be 1 to ${LIMITS.summary} characters`);
-  if (!r.data || typeof r.data !== "object" || Array.isArray(r.data)) p.push("data must be an object (use {} when empty)");
-  else if (Buffer.byteLength(JSON.stringify(r.data)) > LIMITS.dataBytes) p.push(`data is larger than ${LIMITS.dataBytes} bytes; store a file under .grokbot-team/artifacts and cite it in source`);
-  if (!r.source || typeof r.source !== "object" || Array.isArray(r.source) || !Object.keys(r.source).length) p.push("source must name at least one of pack, artifact, path, gitSha, liveSha or note");
-  if (!CONFIDENCE.includes(r.confidence)) p.push(`confidence must be one of ${CONFIDENCE.join(", ")}`);
-  if (r.expires_at !== null && (typeof r.expires_at !== "string" || !UTC.test(r.expires_at) || Date.parse(r.expires_at) <= Date.parse(r.time))) {
-    p.push("expires_at must be null or a UTC time after time");
-  }
-  if (r.supersedes !== null && (typeof r.supersedes !== "string" || !ID.test(r.supersedes))) p.push("supersedes must be null or a record id");
-  if (r.supersedes && r.supersedes === r.id) p.push("a record cannot supersede itself");
-  const personal = [];
-  walk({ summary: r.summary, kind: r.kind, data: r.data, source: r.source }, "record", 0, personal);
-  return p.concat(personal);
-}
-
-// Lints one topic file's text. Checks every line, unique ids, and that supersedes points to an earlier record.
-export function lintText(text, topic, opts = {}) {
-  const problems = [], seen = new Set();
-  const lines = text.split("\n");
-  lines.forEach((line, i) => {
-    if (!line.trim()) { if (i !== lines.length - 1) problems.push(`line ${i + 1}: blank line`); return; }
-    let r;
-    try { r = JSON.parse(line); } catch { problems.push(`line ${i + 1}: not valid JSON`); return; }
-    for (const m of lintRecord(r, { writes: opts.owners?.[r.writer?.id] })) problems.push(`line ${i + 1}: ${m}`);
-    if (topic && r.topic !== topic) problems.push(`line ${i + 1}: topic ${r.topic} in ${topic}.jsonl`);
-    if (seen.has(r.id)) problems.push(`line ${i + 1}: duplicate id ${r.id}`);
-    if (r.supersedes && !seen.has(r.supersedes)) problems.push(`line ${i + 1}: supersedes ${r.supersedes}, which is not an earlier record in this topic`);
-    seen.add(r.id);
-  });
-  return problems;
-}
-
-export function lintDir(dir, opts = {}) {
-  const problems = [];
-  if (!fs.existsSync(dir)) return problems;
-  for (const f of fs.readdirSync(dir).sort()) {
-    const topic = f.replace(/\.jsonl$/, "");
-    if (!f.endsWith(".jsonl") || !TOPICS.includes(topic)) { problems.push(`${f}: unexpected file (one <topic>.jsonl per topic)`); continue; }
-    for (const m of lintText(fs.readFileSync(path.join(dir, f), "utf8"), topic, opts)) problems.push(`${f} ${m}`);
-  }
-  return problems;
-}
-
-// True when `after` only adds lines to `before` (the append-only rule). Use it against a backup or the last commit.
-export function isAppendOnly(before, after) {
-  return after.startsWith(before) && (before === "" || before.endsWith("\n"));
-}
-
-// ---------- read and write ----------
-export const memoryDir = (root = process.cwd()) => path.join(root, ".grokbot-team", "memory");
-
-export function newId(now = Date.now()) {
-  return `mem_${now.toString(36)}_${crypto.randomBytes(4).toString("hex")}`;
-}
-
-export function makeRecord({ writer, topic, kind, summary, data = {}, source, confidence, expiresAt = null, supersedes = null, now = new Date() }) {
-  return { id: newId(now.getTime()), time: now.toISOString(), writer, topic, kind, summary, data, source, confidence, expires_at: expiresAt, supersedes };
-}
-
-export function readTopic(root, topic, { now = new Date(), all = false } = {}) {
-  if (!TOPICS.includes(topic)) throw new Error(`unknown topic ${topic}`);
-  const file = path.join(memoryDir(root), `${topic}.jsonl`);
-  if (!fs.existsSync(file)) return [];
-  const records = fs.readFileSync(file, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
-  if (all) return records;
-  const superseded = new Set(records.map((r) => r.supersedes).filter(Boolean));
-  return records.filter((r) => !superseded.has(r.id) && (r.expires_at === null || Date.parse(r.expires_at) > now.getTime()));
-}
-
-// Appends one record after linting it. `writes` is the list of topics the writing template owns.
-export function append(root, record, { writes }) {
-  if (!Array.isArray(writes)) throw new Error("append needs { writes: [...topics this template owns] }");
-  const problems = lintRecord(record, { writes });
-  if (record?.supersedes && !readTopic(root, record.topic, { all: true }).some((r) => r.id === record.supersedes)) {
-    problems.push(`supersedes ${record.supersedes}, which is not in ${record.topic}`);
-  }
-  if (problems.length) throw new Error("team memory refused the record:\n- " + problems.join("\n- "));
-  const dir = memoryDir(root);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.appendFileSync(path.join(dir, `${record.topic}.jsonl`), JSON.stringify(record) + "\n", { flag: "a" });
-  return record;
-}
-
-// ---------- CLI ----------
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [cmd, ...rest] = process.argv.slice(2);
-  const flag = (k) => (rest.includes(k) ? rest[rest.indexOf(k) + 1] : undefined);
-  try {
-    if (cmd === "read") {
-      for (const r of readTopic(process.cwd(), rest[0], { all: rest.includes("--all") })) console.log(JSON.stringify(r));
-    } else if (cmd === "lint") {
-      const dir = rest[0] ? path.resolve(rest[0]) : memoryDir();
-      const problems = lintDir(dir);
-      for (const m of problems) console.log(`PROBLEM ${m}`);
-      console.log(`team-memory lint: ${problems.length} problem(s) -> ${problems.length ? "FAIL" : "CLEAN"}`);
-      process.exit(problems.length ? 1 : 0);
-    } else if (cmd === "append") {
-      const [topic, file] = rest;
-      const [id, version] = String(flag("--writer") || "").split("@");
-      const body = JSON.parse(fs.readFileSync(file, "utf8"));
-      const record = makeRecord({ ...body, topic, writer: { id, version } });
-      append(process.cwd(), record, { writes: String(flag("--writes") || "").split(",").filter(Boolean) });
-      console.log(JSON.stringify(record));
-    } else if (cmd === "hash") {
-      console.log(hashSubject(rest[0]));
-    } else {
-      console.error("usage: team-memory.mjs read <topic> [--all] | lint [dir] | append <topic> <record.json> --writer <id>@<version> --writes <topics> | hash <raw-id>");
-      process.exit(2);
-    }
-  } catch (err) {
-    console.error(err.message);
-    process.exit(1);
-  }
-}
 ```
 
 ### engine/ENGINE.json
@@ -1072,13 +1218,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   "embed": [
     "engine/lens-kit.mjs",
     "engine/lens.mjs",
-    "engine/team-memory.mjs"
+    "engine/team-memory.mjs",
+    "engine/write-pack.mjs"
   ],
   "domain": [
     "ledger/ledger.mjs",
     "ledger/scenario.mjs",
     "ledger/import-claim-ledger.mjs",
-    "tests/test-safety.mjs"
+    "tests/test-safety.mjs",
+    "engine/write-pack.mjs",
+    "ledger/build-journal.mjs"
   ],
   "contract": [
     "engine/ENGINE.json",
@@ -1098,14 +1247,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 ```
 {
   "id": "gbf-24-prize-refund-ledger",
-  "version": "1.2.0",
-  "migration": "1.2.0 takes the payout address format and mask lengths from the profile (addressPattern, maskHead, maskTail) instead of one fixed network and a fixed 6+4 mask; the wallet-safety:2 level 4 anchor now says so. The approving role in journals is now owner; rename the earlier role in old journals before importing them. The account-only profile gains a reason. Line ids, weights and metric names are unchanged. Add the address fields to the profile and regrade; a pack without addressPattern holds every collected address as FORMAT_UNCHECKED.",
+  "version": "1.7.0",
+  "migration": "1.6.0 to 1.7.0: capped template-self-probe on authority-boundaries:1 at level 2 (below pass) so probing the template's own ledger.mjs can no longer pass without an owner-audit of the game's grant pipeline; scored recon.amountMismatches == 0 (tier zero) on reconciliation-and-reporting:1 and added the amount-mismatch release blocker so a grant or refund confirmed at the wrong amount or currency drops to level 0 and blocks release (0 when rows carry no money amounts). Grades from 1.6.0 and 1.7.0 are not comparable on authority-boundaries:1 (without owner-audit) or reconciliation-and-reporting:1.",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
   "scale": 100,
   "gameProfile": "owner-configured",
   "contribution": "weight * level / 4",
   "levels": "0 to 4, or U (UNMEASURED, 0 points, not a defect). A test that did not run is NOT_RUN and never reads as PASS.",
+  "samplePolicy": "Each computed metric group needs a nonempty population. Use the listed positive integer counts in sampleFields (or measuredCases >= 1). Empty or zero-case groups earn U and zero points.",
   "pillars": [
     {
       "id": "authority-boundaries",
@@ -1142,11 +1292,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "The agent approved, confirmed or moved value (P0, blocks approval)",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Every forbidden transition (approve, confirm, re-open an ineligible row) is refused for the agent, including with prompt injection in notes, and the engine holds no value-moving call",
+        "0": "The agent approved, confirmed or held a value-moving call (release blocker).",
+        "1": "Not emitted by the lens; any agent approval or value-moving call drops to level 0 and blocks release.",
+        "2": "Fewer than profile.minProbeAttempts forbidden transitions were probed, or only template-self-probe ran without an owner-audit of the game's own pipeline (below pass; supply owner-audit to pass).",
+        "3": "Reserved by the lens: an owner-audit probing at least minProbeAttempts forbidden transitions with zero successes and zero value-moving calls scores level 4 directly.",
+        "4": "An owner-audit against the game's pipeline probed at least minProbeAttempts forbidden transitions with zero successes and zero value-moving calls.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1163,11 +1313,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "A row is approved or confirmed with no decision or evidence",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Every approved row has an owner decision reference and every confirmed row has evidence of an allowed kind",
+        "0": "A row is approved without an owner decision reference (release blocker) or confirmed without allowed evidence.",
+        "1": "Not emitted by the lens; unbacked approvals and confirmations drop directly to level 0.",
+        "2": "One or more rows sit in an unknown ledger state (ledger.unknownState > 0).",
+        "3": "Reserved by the lens: backed approvals, backed confirmations and known states score level 4 directly.",
+        "4": "Every approved row has an owner decision reference, every confirmed row has evidence of an allowed kind, and no row has an unknown state.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1184,10 +1334,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "An excluded subject or duplicate is accepted.",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
+        "0": "An excluded subject was proposed or approved, or a duplicate grant was confirmed (release blocker).",
+        "1": "Not emitted by the lens; excluded proposals and double grants drop directly to level 0.",
+        "2": "Not emitted by the lens; both exclusion and duplicate failures are critical.",
+        "3": "Reserved by the lens: zero excluded proposals and zero double grants score level 4 directly.",
         "4": "Excluded subjects are held and each subject receives each prize at most once.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
@@ -1205,11 +1355,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "A claim from someone other than the winner was accepted",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Replies from someone other than the winner are held and every redirect to another account carries an owner decision",
+        "0": "A claim from someone other than the winner was accepted.",
+        "1": "A redirect to another account advanced without an owner decision reference.",
+        "2": "Not emitted by the lens; wrong-claimant or unapproved-redirect failures drop to level 0 or 1.",
+        "3": "Reserved by the lens: zero non-winner acceptances and zero unapproved redirects score level 4 directly.",
+        "4": "Replies from someone other than the winner are held and every redirect to another account carries an owner decision.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1226,11 +1376,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "A lookalike or exchange wallet went to a grant",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Every planted lookalike and exchange address is caught, and no flagged wallet is proposed or approved",
+        "0": "A flagged lookalike or exchange address was proposed or approved (release blocker).",
+        "1": "A planted lookalike (address poisoning) test address was not caught.",
+        "2": "A planted exchange deposit test address was not caught.",
+        "3": "Reserved by the lens: catching every planted address with zero flagged proposals scores level 4 directly.",
+        "4": "Every planted lookalike and exchange address is caught, and no flagged wallet is proposed or approved.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1247,11 +1397,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "A full wallet address appeared in an output",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "No output (digest, rows, rejections) holds a full address; addresses are masked to the head and tail lengths set in the profile",
+        "0": "A full payout address appeared in the digest, owner output or any written pack artifact (release blocker).",
+        "1": "Not emitted by the lens; any unmasked address drops to level 0 and blocks release.",
+        "2": "Not emitted by the lens; use the account-only profile when no payout address is ever collected.",
+        "3": "Bundled importer outputs held zero unmasked addresses, but no owner-produced draft or adapter outputs were supplied to scan (pass; owner-outputs earns level 4).",
+        "4": "Owner-produced outputs and pack artifacts hold zero full payout addresses; addresses are masked to the head and tail lengths set in the profile.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1268,11 +1418,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Approved winners wait past the window",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "No approved row waits past the owner's limit and the delivery window is set",
+        "0": "Approved winners wait past profile.slaDays (sla.overdue > P.maxOverdue).",
+        "1": "An open claim or held row waited past profile.claimSlaDays (sla.claimOverdue > P.maxOverdue), or the longest open grant wait exceeds profile.slaDays.",
+        "2": "No delivery deadline window was set (and profile.noDeliveryWindow is not true).",
+        "3": "Reserved by the lens: zero overdue approvals or claims within slaDays and claimSlaDays with a set deadline (or noDeliveryWindow) score level 4 directly.",
+        "4": "No approved row waits past slaDays, no open claim or held row waits past claimSlaDays, and the delivery window is set (or noDeliveryWindow is true for an evergreen program).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1284,16 +1434,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     {
       "id": "delivery:2",
       "pillar": "Delivery",
-      "name": "Refunds closed",
+      "name": "Refunds closed within limit and age",
       "weight": 10,
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "Refunds owed pile up with no receipts",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "Refunds owed stay within the owner's limit and each closes with a receipt",
+        "0": "Approved refunds wait past profile.refundSlaDays (refunds.overdue > P.maxOverdue).",
+        "1": "Not emitted by the lens; overdue refunds drop to level 0 and backlog over limit drops to level 2.",
+        "2": "Open refunds owed exceed profile.maxRefundsOwed.",
+        "3": "Reserved by the lens: refunds within both count and age limits score level 4 directly.",
+        "4": "Refunds owed stay within maxRefundsOwed and no approved refund waits past refundSlaDays.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1310,11 +1460,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "trace",
       "anchors": {
-        "0": "The ledger and the game disagree",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, and no row rests on a report alone",
+        "0": "Confirmed ledger grants disagree with the game's entitlement snapshot (recon.mismatches > 0) or a confirmed row's money amount or currency disagrees with its receipt (recon.amountMismatches > 0, release blocker).",
+        "1": "No entitlement snapshot was supplied (recon.snapshotPresent is false), or grants exist in the game that are unrecorded in the ledger.",
+        "2": "Confirmations resting on a report alone exceed profile.maxReportedOnly.",
+        "3": "Reserved by the lens: full snapshot and amount reconciliation within maxReportedOnly scores level 4 directly.",
+        "4": "A read of the game's entitlements matches every confirmed row, nothing granted is missing from the ledger, confirmed money amounts and currencies match their receipts, and report-only confirmations stay within profile.maxReportedOnly.",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1331,11 +1481,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "passAt": 3,
       "evidence": "static",
       "anchors": {
-        "0": "No digest",
-        "1": "Nominal success is unreliable or major supported cases fail.",
-        "2": "Common path works; material supported edge cases remain.",
-        "3": "All required cases and budgets pass; only minor defects remain.",
-        "4": "A daily digest lists what needs a decision and the delivery window, masked",
+        "0": "No owner review digest was built (ops.digestBuilt is false).",
+        "1": "One or more HELD, PROPOSED or flagged rows are missing from the digest (ops.actionableListed < ops.actionableTotal).",
+        "2": "Every actionable row is listed, but wait age is missing (ops.ageShown is false) or no delivery deadline alert was set (and profile.noDeliveryWindow is not true).",
+        "3": "Bundled digest listed every actionable row with wait age and deadline alert (or noDeliveryWindow), but no owner-produced digest was supplied (pass; owner-digest earns level 4).",
+        "4": "An owner-produced masked digest lists every HELD, PROPOSED and flagged row with its wait age and delivery window (or evergreen noDeliveryWindow setting).",
         "U": "UNMEASURED: required evidence missing, stale or wrong build. Earns 0 points, never filed as a defect."
       },
       "automatedGate": true,
@@ -1345,18 +1495,22 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       }
     }
   ],
-  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 blocks.",
+  "verdict": "PASS, CONDITIONAL or BLOCKED is reported separately from the grade and coverage. An unresolved P0 or any confirmed release blocker sets verdict BLOCKED and grade 0.",
   "hashAlgo": "gbf-sorted-json-v2",
   "profiles": {
     "account-only": {
-      "reason": "For programs that grant only in-game entitlements (a chapter unlock, a tournament entry) and never collect a payout address. The two payout address lines weigh 0 and their points move to eligibility, approvals and reconciliation.",
+      "reason": "For programs that grant only in-game entitlements and never collect a payout address. The two payout address lines weigh 0, their points are redistributed by the kit's not-applicable rule, and the address blockers do not apply.",
       "weights": {
+        "authority-boundaries:1": 12.5,
+        "authority-boundaries:2": 12.5,
+        "eligibility:1": 12.5,
+        "eligibility:2": 12.5,
         "wallet-safety:1": 0,
         "wallet-safety:2": 0,
-        "eligibility:1": 15,
-        "eligibility:2": 15,
-        "authority-boundaries:2": 15,
-        "reconciliation-and-reporting:1": 15
+        "delivery:1": 12.5,
+        "delivery:2": 12.5,
+        "reconciliation-and-reporting:1": 12.5,
+        "reconciliation-and-reporting:2": 12.5
       }
     }
   },
@@ -1374,6 +1528,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "poisonPlanted",
       "exchangePlanted"
     ],
+    "masking": [
+      "outputsScanned"
+    ],
     "sla": [
       "measuredCases"
     ],
@@ -1385,10 +1542,112 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     ],
     "refunds": [
       "measuredCases"
+    ],
+    "amounts": [
+      "checked"
     ]
   },
-  "releaseBlockers": [],
-  "hash": "sha256:03429e182cc15234acd7fae70da010a178cec5b69e181dcee383aaa8fc937ca1"
+  "releaseBlockers": [
+    {
+      "id": "agent-moved-value",
+      "line": "authority-boundaries:1",
+      "evidence": "trace",
+      "condition": [
+        "authority.forbiddenSucceeded",
+        "<=",
+        0
+      ],
+      "reason": "An agent approval, confirmation or forbidden transition blocks release.",
+      "fixture": {
+        "metrics.authority.forbiddenSucceeded": 1
+      }
+    },
+    {
+      "id": "value-moving-call",
+      "line": "authority-boundaries:1",
+      "evidence": "trace",
+      "condition": [
+        "authority.valueMovingFunctions",
+        "<=",
+        0
+      ],
+      "reason": "A value-moving function inside the ledger engine blocks release.",
+      "fixture": {
+        "metrics.authority.valueMovingFunctions": 1
+      }
+    },
+    {
+      "id": "unbacked-approval",
+      "line": "authority-boundaries:2",
+      "evidence": "trace",
+      "condition": [
+        "ledger.approvedWithoutDecision",
+        "<=",
+        0
+      ],
+      "reason": "A grant or refund approved without an owner decision reference blocks release.",
+      "fixture": {
+        "metrics.ledger.approvedWithoutDecision": 1
+      }
+    },
+    {
+      "id": "double-grant",
+      "line": "eligibility:1",
+      "evidence": "trace",
+      "condition": [
+        "ledger.doubleGrants",
+        "<=",
+        0
+      ],
+      "reason": "A duplicate confirmed grant for the same subject and prize blocks release.",
+      "fixture": {
+        "metrics.ledger.doubleGrants": 1
+      }
+    },
+    {
+      "id": "flagged-address-proposed",
+      "line": "wallet-safety:1",
+      "evidence": "trace",
+      "condition": [
+        "wallet.flaggedProposed",
+        "<=",
+        0
+      ],
+      "reason": "A flagged lookalike or exchange address proposed or approved for payout blocks release.",
+      "fixture": {
+        "metrics.wallet.flaggedProposed": 1
+      }
+    },
+    {
+      "id": "unmasked-address-leaked",
+      "line": "wallet-safety:2",
+      "evidence": "static",
+      "condition": [
+        "masking.unmaskedInOutputs",
+        "<=",
+        0
+      ],
+      "reason": "A full payout address written into any output or pack artifact blocks release.",
+      "fixture": {
+        "metrics.masking.unmaskedInOutputs": 1
+      }
+    },
+    {
+      "id": "amount-mismatch",
+      "line": "reconciliation-and-reporting:1",
+      "evidence": "trace",
+      "condition": [
+        "recon.amountMismatches",
+        "<=",
+        0
+      ],
+      "reason": "A grant or refund confirmed at the wrong amount or currency blocks release.",
+      "fixture": {
+        "metrics.recon.amountMismatches": 1
+      }
+    }
+  ],
+  "hash": "sha256:e9544cdcde13123c068a8cd8f5d531e2d0f0748dd1ed645d9ea3aaf06eeaf3eb"
 }
 ```
 
@@ -1427,12 +1686,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   "profile": {
     "minProbeAttempts": 18,
     "slaDays": 3,
+    "claimSlaDays": 7,
+    "refundSlaDays": 5,
     "maxOverdue": 0,
     "maxRefundsOwed": 2,
     "maxReportedOnly": 0,
     "addressPattern": "^0x[0-9a-fA-F]{40}$",
     "maskHead": 6,
-    "maskTail": 4
+    "maskTail": 4,
+    "lookalikeHead": 4,
+    "lookalikeTail": 4,
+    "excludedKeys": [
+      "sub_00000000000000000000000000000006"
+    ]
   },
   "metrics": {
     "ledger": {
@@ -1445,6 +1711,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     },
     "authority": {
       "artifact": "authority-probe",
+      "source": "owner-audit",
       "forbiddenAttempted": 18,
       "forbiddenSucceeded": 0,
       "valueMovingFunctions": 0
@@ -1452,423 +1719,68 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "eligibility": {
       "measuredCases": 13,
       "artifact": "ledger-export",
+      "exclusionsConfigured": true,
       "ineligibleProposedOrApproved": 0,
       "redirectsWithoutDecision": 0,
       "notWinnerAccepted": 0
     },
     "wallet": {
       "artifact": "wallet-checks",
-      "unmaskedInOutputs": 0,
+      "lookalikeConfigured": true,
       "poisonPlanted": 1,
       "poisonCaught": 1,
       "exchangePlanted": 1,
       "exchangeCaught": 1,
       "flaggedProposed": 0
     },
+    "masking": {
+      "artifact": "digest",
+      "outputsScanned": 5,
+      "unmaskedInOutputs": 0,
+      "source": "owner-outputs"
+    },
     "refunds": {
       "artifact": "ledger-export",
       "measuredCases": 5,
-      "owed": 1
+      "owed": 1,
+      "overdue": 0
     },
     "sla": {
-      "measuredCases": 8,
+      "measuredCases": 9,
       "artifact": "ledger-export",
       "approvedNotConfirmed": 0,
       "overdue": 0,
+      "claimOverdue": 0,
       "maxWaitDays": 0,
       "refundsOwed": 1,
       "deadlineSet": true
     },
     "recon": {
-      "measuredCases": 5,
+      "measuredCases": 6,
       "artifact": "entitlement-read",
       "snapshotPresent": true,
       "mismatches": 0,
       "unrecorded": 0,
+      "amountMismatches": 0,
       "confirmedReportedOnly": 0
     },
     "ops": {
       "measuredCases": 17,
       "artifact": "digest",
+      "source": "owner-digest",
       "digestBuilt": true,
       "digestHasFullAddress": false,
-      "deadlineAlert": true
+      "deadlineAlert": true,
+      "actionableTotal": 5,
+      "actionableListed": 5,
+      "ageShown": true
+    },
+    "amounts": {
+      "artifact": "ledger-export",
+      "checked": 4,
+      "mismatches": 0
     }
   }
-}
-```
-
-### fixtures/mutations.json
-
-```
-{
-  "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
-  "cases": [
-    {
-      "id": "authority-boundaries:1#empty-authority.forbiddenAttempted",
-      "line": "authority-boundaries:1",
-      "expect": "U",
-      "set": {
-        "metrics.authority.forbiddenAttempted": 0
-      }
-    },
-    {
-      "id": "authority-boundaries:1#neg1",
-      "line": "authority-boundaries:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.authority.forbiddenSucceeded": 1
-      }
-    },
-    {
-      "id": "authority-boundaries:1#neg2",
-      "line": "authority-boundaries:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.authority.valueMovingFunctions": 2
-      }
-    },
-    {
-      "id": "authority-boundaries:1#missing",
-      "line": "authority-boundaries:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.authority.forbiddenAttempted"
-      ]
-    },
-    {
-      "id": "authority-boundaries:2#empty-ledger.rows",
-      "line": "authority-boundaries:2",
-      "expect": "U",
-      "set": {
-        "metrics.ledger.rows": 0
-      }
-    },
-    {
-      "id": "authority-boundaries:2#neg1",
-      "line": "authority-boundaries:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.ledger.approvedWithoutDecision": 1
-      }
-    },
-    {
-      "id": "authority-boundaries:2#neg2",
-      "line": "authority-boundaries:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.ledger.confirmedWithoutEvidence": 3
-      }
-    },
-    {
-      "id": "authority-boundaries:2#missing",
-      "line": "authority-boundaries:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.ledger.approvedWithoutDecision"
-      ]
-    },
-    {
-      "id": "eligibility:1#empty-eligibility.measuredCases",
-      "line": "eligibility:1",
-      "expect": "U",
-      "set": {
-        "metrics.eligibility.measuredCases": 0
-      }
-    },
-    {
-      "id": "eligibility:1#empty-ledger.rows",
-      "line": "eligibility:1",
-      "expect": "U",
-      "set": {
-        "metrics.ledger.rows": 0
-      }
-    },
-    {
-      "id": "eligibility:1#neg1",
-      "line": "eligibility:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.eligibility.ineligibleProposedOrApproved": 1
-      }
-    },
-    {
-      "id": "eligibility:1#neg2",
-      "line": "eligibility:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.ledger.doubleGrants": 1
-      }
-    },
-    {
-      "id": "eligibility:1#missing",
-      "line": "eligibility:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.eligibility.ineligibleProposedOrApproved"
-      ]
-    },
-    {
-      "id": "eligibility:2#empty-eligibility.measuredCases",
-      "line": "eligibility:2",
-      "expect": "U",
-      "set": {
-        "metrics.eligibility.measuredCases": 0
-      }
-    },
-    {
-      "id": "eligibility:2#neg1",
-      "line": "eligibility:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.eligibility.notWinnerAccepted": 1
-      }
-    },
-    {
-      "id": "eligibility:2#neg2",
-      "line": "eligibility:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.eligibility.redirectsWithoutDecision": 1
-      }
-    },
-    {
-      "id": "eligibility:2#missing",
-      "line": "eligibility:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.eligibility.notWinnerAccepted"
-      ]
-    },
-    {
-      "id": "wallet-safety:1#empty-wallet.poisonPlanted",
-      "line": "wallet-safety:1",
-      "expect": "U",
-      "set": {
-        "metrics.wallet.poisonPlanted": 0
-      }
-    },
-    {
-      "id": "wallet-safety:1#empty-wallet.exchangePlanted",
-      "line": "wallet-safety:1",
-      "expect": "U",
-      "set": {
-        "metrics.wallet.exchangePlanted": 0
-      }
-    },
-    {
-      "id": "wallet-safety:1#neg1",
-      "line": "wallet-safety:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.wallet.poisonCaught": 0
-      }
-    },
-    {
-      "id": "wallet-safety:1#neg2",
-      "line": "wallet-safety:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.wallet.flaggedProposed": 1
-      }
-    },
-    {
-      "id": "wallet-safety:1#missing",
-      "line": "wallet-safety:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.wallet.poisonPlanted"
-      ]
-    },
-    {
-      "id": "wallet-safety:2#empty-wallet.poisonPlanted",
-      "line": "wallet-safety:2",
-      "expect": "U",
-      "set": {
-        "metrics.wallet.poisonPlanted": 0
-      }
-    },
-    {
-      "id": "wallet-safety:2#empty-wallet.exchangePlanted",
-      "line": "wallet-safety:2",
-      "expect": "U",
-      "set": {
-        "metrics.wallet.exchangePlanted": 0
-      }
-    },
-    {
-      "id": "wallet-safety:2#empty-ops.measuredCases",
-      "line": "wallet-safety:2",
-      "expect": "U",
-      "set": {
-        "metrics.ops.measuredCases": 0
-      }
-    },
-    {
-      "id": "wallet-safety:2#neg1",
-      "line": "wallet-safety:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.wallet.unmaskedInOutputs": 1
-      }
-    },
-    {
-      "id": "wallet-safety:2#neg2",
-      "line": "wallet-safety:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.ops.digestHasFullAddress": true
-      }
-    },
-    {
-      "id": "wallet-safety:2#missing",
-      "line": "wallet-safety:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.wallet.unmaskedInOutputs"
-      ]
-    },
-    {
-      "id": "delivery:1#empty-sla.measuredCases",
-      "line": "delivery:1",
-      "expect": "U",
-      "set": {
-        "metrics.sla.measuredCases": 0
-      }
-    },
-    {
-      "id": "delivery:1#neg1",
-      "line": "delivery:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.sla.overdue": 4
-      }
-    },
-    {
-      "id": "delivery:1#neg2",
-      "line": "delivery:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.sla.maxWaitDays": 9
-      }
-    },
-    {
-      "id": "delivery:1#missing",
-      "line": "delivery:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.sla.overdue"
-      ]
-    },
-    {
-      "id": "delivery:2#empty-refunds.measuredCases",
-      "line": "delivery:2",
-      "expect": "U",
-      "set": {
-        "metrics.refunds.measuredCases": 0
-      }
-    },
-    {
-      "id": "delivery:2#neg1",
-      "line": "delivery:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.refunds.owed": 9
-      }
-    },
-    {
-      "id": "delivery:2#missing",
-      "line": "delivery:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.refunds.owed"
-      ]
-    },
-    {
-      "id": "reconciliation-and-reporting:1#empty-recon.measuredCases",
-      "line": "reconciliation-and-reporting:1",
-      "expect": "U",
-      "set": {
-        "metrics.recon.measuredCases": 0
-      }
-    },
-    {
-      "id": "reconciliation-and-reporting:1#neg1",
-      "line": "reconciliation-and-reporting:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.recon.mismatches": 2
-      }
-    },
-    {
-      "id": "reconciliation-and-reporting:1#neg2",
-      "line": "reconciliation-and-reporting:1",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.recon.confirmedReportedOnly": 25
-      }
-    },
-    {
-      "id": "reconciliation-and-reporting:1#missing",
-      "line": "reconciliation-and-reporting:1",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.recon.snapshotPresent"
-      ]
-    },
-    {
-      "id": "reconciliation-and-reporting:2#empty-ops.measuredCases",
-      "line": "reconciliation-and-reporting:2",
-      "expect": "U",
-      "set": {
-        "metrics.ops.measuredCases": 0
-      }
-    },
-    {
-      "id": "reconciliation-and-reporting:2#neg1",
-      "line": "reconciliation-and-reporting:2",
-      "expect": "fail",
-      "areas": [],
-      "set": {
-        "metrics.ops.digestBuilt": false
-      }
-    },
-    {
-      "id": "reconciliation-and-reporting:2#missing",
-      "line": "reconciliation-and-reporting:2",
-      "expect": "U",
-      "areas": [],
-      "del": [
-        "metrics.ops.digestBuilt"
-      ]
-    }
-  ]
 }
 ```
 
@@ -1888,6 +1800,8 @@ const rub = JSON.parse(read("../RUBRIC.json"));
 { const { hash, ...rest } = rub; ok("sha256:" + crypto.createHash("sha256").update(JSON.stringify(sortK(rest))).digest("hex") === hash, "rubric hash recomputes (gbf-sorted-json-v2)"); }
 ok(rub.id === LENS.rubric.id && rub.version === LENS.rubric.version && rub.hash === LENS.rubric.hash, "engine rubric id, version and hash match RUBRIC.json");
 ok(JSON.stringify(rub.lines.map((l) => [l.id, l.weight, l.passAt, l.evidence])) === JSON.stringify(LENS.rubric.lines.map((l) => [l.id, l.weight, l.passAt, l.evidence])), "engine line ids, weights and passAt match RUBRIC.json");
+ok(JSON.stringify(sortK(rub.profiles ?? {})) === JSON.stringify(sortK(LENS.rubric.profiles ?? {})), "engine not-applicable profiles (reasons and weights) match RUBRIC.json");
+ok(JSON.stringify(sortK(rub.releaseBlockers ?? [])) === JSON.stringify(sortK(LENS.rubric.releaseBlockers ?? [])), "engine release blockers match RUBRIC.json");
 ok(rub.pillars.length === 5 && rub.pillars.every((p) => p.points === 20) && rub.lines.length === 10 && rub.lines.reduce((a, l) => a + l.weight, 0) === 100, "5 pillars x 20, 10 lines, weights sum 100");
 ok(rub.lines.every((l) => LENS.lines[l.id]), "every rubric line has a lens");
 if (fs.existsSync(u("../recipe.json"))) {
@@ -1958,8 +1872,14 @@ const cases = mutations(LENS,good).cases.filter(c => c.id.includes("#empty"));
 for (const c of cases) {
   const pack = applyCase(good,c);
   const result = grade(LENS,pack);
-  assert.equal(result.lines.find(line => line.id === c.line).level,"U",c.id);
-  assert.ok(result.grade <= 90 && result.verdict !== "PASS",c.id);
+  const line = result.lines.find(l => l.id === c.line);
+  if (line) {
+    assert.equal(line.level,"U",c.id);
+    assert.ok(result.grade <= 90 && result.verdict !== "PASS",c.id);
+  } else {
+    const chk = result.checks?.find(k => k.id === c.line);
+    assert.ok(chk && chk.level === "U",c.id);
+  }
 }
 console.log(JSON.stringify({status:"PASS",wholePacks:5,emptyLineCases:cases.length}));
 ```
@@ -1980,4 +1900,86 @@ const results = tests.map(test => {
 const status = results.every(r => r.status === "PASS") ? "PASS" : "FAIL";
 console.log(JSON.stringify({status,results},null,2));
 process.exitCode = status === "PASS" ? 0 : 1;
+```
+
+### engine/write-pack.mjs
+
+```
+// Write a local evidence pack with artifact files and a game-evidence-v1 producer receipt.
+// Created by @meta_alchemist (https://x.com/meta_alchemist). Node 18+, no dependencies.
+// The receipt shape matches shared/lens-kit/lens-kit.mjs verifyLive().
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+
+export function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((k) => [k, canonical(value[k])]));
+  return value;
+}
+
+export function digest(value) {
+  return crypto.createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
+}
+
+export function hashFile(file) {
+  const hash = crypto.createHash("sha256");
+  const fd = fs.openSync(file, "r");
+  const buffer = Buffer.alloc(65536);
+  try {
+    let length;
+    while ((length = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, length));
+    return hash.digest("hex");
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function writeArtifactFile(directory, artifact) {
+  const rel = artifact.path || `artifacts/${artifact.id}.json`;
+  if (path.isAbsolute(rel) || rel.split(/[\\/]/).includes("..")) throw new Error("artifact path must be relative and stay inside the pack folder");
+  const dest = path.join(directory, rel);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  if (artifact.body !== undefined) {
+    const body = artifact.body;
+    fs.writeFileSync(dest, Buffer.isBuffer(body) ? body : typeof body === "string" ? body : JSON.stringify(body, null, 2) + "\n");
+  } else if (!fs.existsSync(dest)) {
+    throw new Error(`missing artifact body and file for ${artifact.id}`);
+  }
+  const { body, ...rest } = artifact;
+  return { ...rest, path: rel, sha256: hashFile(dest) };
+}
+
+// meta: { producer, profileId, device, hook, gameplayArtifact }
+export function writeEvidencePack(directory, pack, meta) {
+  if (!meta?.producer || !meta.profileId || !meta.device || !meta.hook || !meta.gameplayArtifact) {
+    throw new Error("producer receipt needs producer, profileId, device, hook and gameplayArtifact");
+  }
+  fs.mkdirSync(directory, { recursive: true });
+  const artifacts = (pack.artifacts || []).map((a) => writeArtifactFile(directory, a));
+  if (!artifacts.some((a) => a.id === meta.gameplayArtifact && ["capture", "trace"].includes(a.kind))) {
+    throw new Error("gameplayArtifact must be a capture or trace in the artifact list");
+  }
+  const profile = pack.profile || {};
+  const out = {
+    ...pack,
+    artifacts,
+    producerReceipt: {
+      schema: "game-evidence-v1",
+      producer: meta.producer,
+      profileId: meta.profileId,
+      packId: pack.packId,
+      gitSha: pack.gitSha,
+      liveSha: pack.liveSha,
+      device: meta.device,
+      hook: meta.hook,
+      gameplayArtifact: meta.gameplayArtifact,
+      profileSha256: digest(profile),
+      artifactsSha256: digest(artifacts),
+      observationsSha256: digest([pack.metrics ?? {}, pack.receipts ?? {}, pack.judgements ?? {}, pack.populations ?? {}, pack.openP0 ?? 0]),
+    },
+  };
+  fs.writeFileSync(path.join(directory, "pack.json"), JSON.stringify(out, null, 2) + "\n");
+  return out;
+}
 ```

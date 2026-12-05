@@ -1,0 +1,10 @@
+{
+  "artifact": "art-obligations",
+  "rightsRecords": true,
+  "linksToTrustRecords": [
+    "age",
+    "privacy",
+    "support"
+  ],
+  "measuredCases": 1
+}

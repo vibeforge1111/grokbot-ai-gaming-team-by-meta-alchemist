@@ -1,0 +1,5 @@
+{
+  "note": "Synthetic example trace for storage-failure.",
+  "expected": "d47b53ef49172e39e02ff6427a532d10bc7e77d85b60cbb01972896a3fc02bdd",
+  "recovered": "d47b53ef49172e39e02ff6427a532d10bc7e77d85b60cbb01972896a3fc02bdd"
+}

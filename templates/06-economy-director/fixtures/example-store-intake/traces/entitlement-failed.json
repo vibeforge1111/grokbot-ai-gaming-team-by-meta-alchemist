@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "note": "Synthetic sandbox declined-purchase drill.",
+  "buildLiveSha": "example-live-sha",
+  "caseId": "failed",
+  "isolated": true,
+  "expected": 0,
+  "observed": 0,
+  "discrepancy": 0
+}

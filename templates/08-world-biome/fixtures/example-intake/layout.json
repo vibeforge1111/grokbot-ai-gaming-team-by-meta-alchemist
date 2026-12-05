@@ -1,0 +1,13 @@
+{
+  "note": "Synthetic example biome and cover summary. Not a measurement of any game.",
+  "biomesFound": [
+    "forest",
+    "coast",
+    "highlands"
+  ],
+  "worldsMissingRequired": 0,
+  "heldOutInspected": 1,
+  "biomeGaps": 0,
+  "coverGaps": 0,
+  "measuredCases": 4
+}

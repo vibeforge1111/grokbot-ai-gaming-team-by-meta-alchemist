@@ -4,9 +4,9 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Prepare store copy, screenshots and press assets that show what players actually do in your game, then check each destination's requirements.
 
-Rubric: `gbf-19-store-presskit-director` v1.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-19-store-presskit-director` v2.0.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. A confirmed presskit leak (`presskit-and-obligations:1`) sets the grade to 0 and verdict to BLOCKED. Naming note: this template lives in folder `19-presskit-director`, uses rubric id `gbf-19-store-presskit-director`, and prefixes its core skills with `store-presskit-`.
 
-Use a CI run or a manual capture for build evidence. Playtest QA (template 02) is coming later.
+Use a CI run or a manual capture for build evidence. Playtest and Performance (template 02) is a preview if you want a first pass on journeys and frame time. It is not required.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -17,39 +17,53 @@ Keep every message, post, upload, submission and tracker change as a local draft
 
 **When to use it.** Before a store page goes up and before each big update.
 
-**Setup.** The Grok Bot share link is coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into a Grok Bot chat and say: "Save this as a skill." Save `store-presskit-lens-engine` first, then `store-presskit-getting-started`. Then save the rest: `store-art-format-auditor`, `store-copy-and-metadata-checker`, `presskit-zip-zero-leak-compiler`. Paste each fact in [MEMORY.md](MEMORY.md) and say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
+**What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
+
+**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `store-presskit-lens-engine`, `store-presskit-lens-engine-part-2` and `store-presskit-lens-engine-part-3` first, then `store-presskit-getting-started`. Then save the rest: `store-art-format-auditor`, `store-copy-and-metadata-checker`, `presskit-assembly-and-leak-scan`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
 ```
-Run the store-presskit-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `no-own-web-page` rubric profile applies.
+Run the store-presskit-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `no-own-web-page` or `no-store-icons` rubric profiles apply.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/19-presskit-director`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
 ```
 
-The synthetic worked example prints verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
+The synthetic worked example prints a long record. Near the end it shows verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
 <!-- start:end -->
 
 ## Quick start
 
 ```
-node engine/lens.mjs fixtures/good-pack.json      # grade the worked example (synthetic, not a measurement)
-node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                 # rubric match, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # grade your own evidence pack
+node engine/lens.mjs fixtures/good-pack.json                           # grade the worked example (synthetic, not a measurement)
+node engine/build-pack.mjs fixtures/example-intake --out /tmp/pack-19  # build from the synthetic example intake
+node engine/lens.mjs /tmp/pack-19/pack.json                            # grade the built example pack (PASS, 100/100)
+node presskit/scan.mjs <presskit-folder-or-zip>                        # read-only leak and metadata scan for archiveReview
+node tests/lens-negative-fixtures.mjs                                  # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                                      # rubric match, recipe embed and text checks
+node tests/test-scan.mjs                                               # presskit leak scanner tests
+node tests/test-build-pack.mjs                                         # producer round trip and missing-file refusal
+node engine/build-pack.mjs <intake-folder> --out pack-dir              # assemble your real pack and producer receipt
+node engine/lens.mjs pack-dir/pack.json                                # grade your own evidence pack
 ```
 
 The engine prints one grade record: per-line level, evidence ids, findings, supported points, coverage, verdict (PASS, CONDITIONAL, BLOCKED or INVALID), growth checks and deduplicated ticket candidates. It refuses (verdict INVALID, grade null) a pack that is missing, not VALID, or has no liveSha, gitSha or packId.
 
+## Words used here
+
+- **P0:** an open release-stopping bug. Any unresolved P0 sets the grade to 0 and verdict to BLOCKED.
+- **gitSha and liveSha:** the source commit under review (`gitSha`) and the running build players or testers see (`liveSha`). If there is no live deployment yet, use the commit id for both and note that live-page checks stay unmeasured.
+- **U (UNMEASURED) and NOT_RUN:** U means required evidence is missing, stale or out of range (0 points, not a defect). NOT_RUN means a capture or check did not run.
+
 ## How the engine decides a level
 
 - Computed lines read `metrics.<group>` from the pack. Each group must name an `artifact` id that exists in `pack.artifacts`; otherwise the line is U.
-- A failed condition caps the level: hard conditions at 1, normal ones at 2, level-4-only ones at 3. Receipt checks have the caps shown in the rubric (a receipt is one result row for one test case you agreed in `profile.cases`, such as one store image format checked at its expected size). All conditions passing gives 4.
-- Judged lines (perception calls a script cannot make) accept `pack.judgements[lineId] = { level, judge, evidenceIds, note }` only when every evidence id is in the pack and at least one matches the line's evidence type. A made-up id gives U.
+- A failed condition caps the level: zero-tier conditions at 0, hard conditions at 1, normal ones at 2, level-4-only ones at 3. Impossible out-of-range values (such as negative counts or more passing items than total items) read U. Receipt checks have the caps shown in the rubric (a receipt is one result row for one test case you agreed in `profile.cases`, such as one store image format checked at its expected size). All conditions passing gives 4.
+- Every line in this rubric is computed from `metrics.<group>` and `pack.receipts` (there are no judged lines).
 - Thresholds come from `pack.profile` (your game profile). Missing thresholds give U, never a default.
 
 See `node engine/lens.mjs --meta` for the sample population required by each line (the list or count of things measured, such as image formats or media items). Single-number summaries without a listed population require a positive `measuredCases`. Missing or empty evidence earns U. Each computed line requires an artifact of its declared type.
@@ -60,16 +74,16 @@ For real packs, supply the producer receipt and local artifact files described i
 
 | Line | Name | Kind | Reads | Passes when |
 |---|---|---|---|---|
-| `entrance-and-copy:1` | Store page first screen | computed | `firstScreen.viewports`, `firstScreen.freshBuild`, `firstScreen.hookVisibleByViewport`, `receipts.hookPreviews` | `firstScreen.viewports covers P.viewports`, `firstScreen.freshBuild true `, `firstScreen.hookVisibleByViewport all `, `len(firstScreen.hookVisibleByViewport) == len(firstScreen.viewports)`, approved receipt cases pass |
-| `entrance-and-copy:2` | Storefront hook copy | computed | `copy.featuresWithEvidence`, `copy.features` | copy.featuresWithEvidence == copy.features (hard: level 1 on failure) |
-| `share-metadata:1` | Page metadata on pages you control | computed | `meta.present` | missing(meta.present,P.requiredMeta) == 0 |
-| `share-metadata:2` | Link preview cards | computed | `linkPreviews.destinationsPreviewed`, `linkPreviews.renderedOk` | linkPreviews.destinationsPreviewed >= 1; linkPreviews.renderedOk == linkPreviews.destinationsPreviewed |
-| `icons-and-install:1` | Required icons load and decode | computed | `icons.decodedLive`, `icons.urls` | icons.decodedLive == icons.urls (hard: level 1 on failure) |
-| `icons-and-install:2` | Contrast and legibility | computed | `storeArt.textPairs` | contrastMin(storeArt.textPairs) >= P.minStoreArtContrast |
-| `media:1` | Screenshot and GIF readiness | computed | `media.decodedCurrentBuild`, `media.items`, `receipts.decodedMedia` | `media.decodedCurrentBuild == media.items`, approved receipt cases pass |
-| `media:2` | Store art and logo formats | computed | `storeArtFormats.formatsPassing`, `storeArtFormats.formatsChecked`, `receipts.destinationFormats` | `storeArtFormats.formatsPassing == storeArtFormats.formatsChecked`, approved receipt cases pass |
-| `presskit-and-obligations:1` | Presskit completeness | computed | `presskit.has`, `presskit.archiveScanClean`, `receipts.archiveReview` | `presskit.has covers ["press-page","factsheet","logo-pack"]`, `presskit.archiveScanClean true `, approved receipt cases pass |
-| `presskit-and-obligations:2` | Rights, age, privacy and support links | computed | `obligations.rightsRecords`, `obligations.linksToTrustRecords` | obligations.rightsRecords is true (hard: level 1 on failure); obligations.linksToTrustRecords covers ["age","privacy","support"] |
+| `entrance-and-copy:1` | Store page first screen | computed | `firstScreen.viewports`, `firstScreen.freshBuild`, `firstScreen.hookVisibleByViewport`, `receipts.hookPreviews` | all `P.viewports` captured (level 2 if a viewport is omitted; list length mismatch reads U), `firstScreen.freshBuild true` (level 0 if stale), `firstScreen.hookVisibleByViewport all`, approved receipt cases pass |
+| `entrance-and-copy:2` | Storefront hook copy | computed | `copy.features`, `copy.featuresWithEvidence`, `receipts.featureEvidence` | `copy.featuresWithEvidence == len(copy.features)` (level 0 on unverified claim), approved `featureEvidence` receipt cases pass |
+| `share-metadata:1` | Page metadata on pages you control | computed | `meta.present` | missing(meta.present,P.requiredMeta) == 0 (level 2 if some missing; level 0 if none present) |
+| `share-metadata:2` | Link preview cards | computed | `linkPreviews.destinationsPreviewed`, `linkPreviews.renderedOk` | linkPreviews.destinationsPreviewed >= P.minPreviewDestinations; linkPreviews.renderedOk == linkPreviews.destinationsPreviewed (level 0 on broken card) |
+| `icons-and-install:1` | Required icons load and decode | computed | `icons.urls`, `icons.decodedLive` | `icons.decodedLive == len(icons.urls)` (level 2 if partial; level 0 if zero decode) |
+| `icons-and-install:2` | Screenshot and GIF readiness | computed | `media.items`, `media.decodedCurrentBuild`, `receipts.decodedMedia` | `media.decodedCurrentBuild == len(media.items)` (level 2 if partial; level 0 if zero decoded), approved receipt cases pass |
+| `media:1` | Contrast and legibility | computed | `storeArt.smallTextPairs`, `storeArt.largeTextPairs` | `contrastMin(storeArt.smallTextPairs) >= P.minStoreArtContrastSmall` and `contrastMin(storeArt.largeTextPairs) >= P.minStoreArtContrastLarge` (level 2 on miss; level 0 if small text fails large-text floor) |
+| `media:2` | Store art and logo formats | computed | `storeArtFormats.formatsPassing`, `storeArtFormats.formatsChecked`, `receipts.destinationFormats` | `storeArtFormats.formatsPassing == storeArtFormats.formatsChecked` (level 2 if partial; level 0 if zero pass), approved receipt cases pass |
+| `presskit-and-obligations:1` | Presskit completeness | computed | `presskit.has`, `presskit.archiveScanClean`, `receipts.archiveReview` | `presskit.has covers P.requiredPresskit`, `presskit.archiveScanClean true` (level 0 and release blocker on leak), approved receipt cases pass |
+| `presskit-and-obligations:2` | Rights, age, privacy and support links | computed | `obligations.rightsRecords`, `obligations.linksToTrustRecords` | obligations.rightsRecords is true (level 0 on missing rights); obligations.linksToTrustRecords covers P.requiredObligations |
 
 ## Growth checks (reported beside the grade, not scored)
 
@@ -87,17 +101,22 @@ Choose destinations that will actually carry the game. Each has different asset 
 - Mobile app stores: app icons in several sizes, a feature graphic, and phone and tablet screenshots.
 - The game's own website: a press page, page metadata, a share preview image and site icons.
 
-Some rubric lines apply only to some destinations: "Page metadata on pages you control" and "Link preview cards" apply only to pages you control, "Required icons load and decode" covers whatever icons your destinations take, and "Store art and logo formats" covers every store image format, not only Steam capsules. If the game has no web page you control, the owner approves the `no-own-web-page` profile before scoring and sets it in the game profile (`"rubricProfile": ["no-own-web-page"]` in `pack.profile`). Both `share-metadata` lines then read N/A (not U, not a defect), the pillar's 20 points are shared over the other eight lines (12.5 each), the `meta` and `linkPreviews` groups can be left out, and the verdict can reach PASS. Name the profile next to the grade. Any other line that cannot apply to your destinations (for example `icons-and-install:1` when no destination takes icons from you) has no profile: it stays U, lowers coverage, is never a defect, and keeps the verdict CONDITIONAL.
+Some rubric lines apply only to some destinations: "Page metadata on pages you control" and "Link preview cards" apply only to pages you control, "Required icons load and decode" covers whatever separate install or site icons your destinations take, and "Store art and logo formats" covers every store image format, not only Steam capsules. Two approved profiles handle destinations without those features, set by the owner before scoring in `pack.profile.rubricProfile`:
+
+- `no-own-web-page`: both `share-metadata` lines read N/A, their 20 points are shared over the remaining lines, and `meta` and `linkPreviews` can be left out.
+- `no-store-icons`: `icons-and-install:1` reads N/A, Screenshot and GIF readiness (`icons-and-install:2`) takes the pillar's 20 points, and `icons` can be left out.
+
+Profiles can be combined (for example `["no-own-web-page", "no-store-icons"]`). Name the profiles next to the grade, and the verdict can reach PASS.
 
 - Record the destination spec version you checked each image format against, from the store's current documentation.
 - Attach the evidence id for every advertised feature (a controller badge needs a real pad capture).
-- Copy `fixtures/good-pack.json`, keep its shape, and replace every value with numbers from your own build. Keep `synthetic` false (or remove it) for real packs.
+- Build a real pack with the producer that ships in `engine/`. Put your files in an intake folder (`fixtures/example-intake/` is a complete synthetic intake folder you can copy and replace): `profile.json`, one `<group>.json` per metric group (`node engine/build-pack.mjs --groups` prints every group, field, population, threshold and receipt), `case-receipts.json` (required for `entrance-and-copy:1`, `entrance-and-copy:2`, `icons-and-install:2`, `media:2` and `presskit-and-obligations:1`), and your evidence files under `captures/`, `traces/`, `static/` or `config/`. Every capture or trace group file names its evidence file id in `"artifact"`. Use `node presskit/scan.mjs <presskit-folder-or-zip>` to generate the read-only leak and metadata scan artifact for `archiveReview`. Then run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>` and grade `<pack-folder>/pack.json`. The producer writes the artifact files, their SHA-256 digests and the producer receipt, and it refuses a real pack whose evidence files are missing. `fixtures/good-pack.json` shows the assembled pack shape. A pack you copy and edit by hand, without a receipt, grades INVALID.
 - Never edit thresholds inside the engine; put them in `pack.profile`.
 
 ## Owner calls
 
 - Which destinations the game will be listed on (for example a PC store such as Steam, itch.io, a console store, a mobile app store or your own website), and which spec version of each destination's asset guidelines applies.
-- Whether the `no-own-web-page` profile applies, approved before scoring and set as `rubricProfile` in the game profile.
+- Whether `no-own-web-page` or `no-store-icons` applies, approved before scoring and set as `rubricProfile` in the game profile.
 
 ## Blockers
 
@@ -105,7 +124,8 @@ Some rubric lines apply only to some destinations: "Page metadata on pages you c
 
 ## Files
 
-- `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine source so a new owner gets it without this folder.
-- `engine/lens-kit.mjs`, `engine/lens.mjs`: the engine (no dependencies, Node 18+).
-- `fixtures/good-pack.json`, `fixtures/mutations.json`: worked example and its negative and missing-input cases.
-- `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.
+- `recipe.json`: the importable bot template. The `*-lens-engine` skill carries the engine source and `presskit-assembly-and-leak-scan` carries `presskit/scan.mjs`, so a new owner gets them without this folder.
+- `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/build-pack.mjs`, `engine/write-pack.mjs`: the engine and pack producer (no dependencies, Node 18+).
+- `presskit/scan.mjs`: read-only presskit archive and folder leak scanner.
+- `fixtures/good-pack.json`, `fixtures/example-intake/`, `fixtures/mutations.json`: worked example, synthetic intake folder, and negative and missing-input cases.
+- `tests/`: portable tests (`test-lens-contract.mjs`, `lens-negative-fixtures.mjs`, `test-scan.mjs`, `test-build-pack.mjs`). `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.

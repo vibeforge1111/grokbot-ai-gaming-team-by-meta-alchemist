@@ -5,7 +5,7 @@
   "slug": "20-streamer-hype",
   "name": "Streamer Scout, Patch Notes & Update Hype Director",
   "shortName": "Patch Notes",
-  "version": "1.0.1",
+  "version": "2.5.0",
   "status": "shipping",
   "summary": "Match creators to your intended audience and turn verified build changes into patch notes and updates for players.",
   "stage": "Ship, Live",
@@ -21,7 +21,9 @@
     "creator-shortlist-scout",
     "git-diff-patch-notes-hype-compiler",
     "stream-and-replay-features-review",
-    "streamer-hype-lens-engine"
+    "streamer-hype-lens-engine",
+    "streamer-hype-lens-engine-part-2",
+    "streamer-hype-lens-engine-part-3"
   ],
   "routines": [
     "streamer-hype-weekly-grade"
@@ -29,21 +31,16 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-20-streamer-hype-director",
-    "version": "1.4.0",
-    "hash": "sha256:fdc88981a6561afc9abeaba8f148fdaeb64950463794d0271511cb08686530f4"
+    "version": "1.9.0",
+    "hash": "sha256:ca901ccb80a6970d8c37f594f76ba0139e6abe2a668369cf8917be635f4cd721"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
-  "evidence": {
-    "legacyGrade": 68.5,
-    "externalReviewMin": 4,
-    "externalReadiness": "after-fixes"
-  },
   "handoffs": {
-    "takesFrom": "Economy Director, Trailer Director.",
-    "handsTo": "The owner (every post and DM stays a draft)."
+    "takesFrom": "A verified change list (owner, 16 Splat Cleaner or 18 Bug Desk), Economy Director (06), Balance Patch Director (26), Trailer Director (10), Clipmaker (30), Studio Director (29), Store Page (19, press kit link), Server Fairness (15) and Producer (12).",
+    "handsTo": "The owner (every post, DM and creator shortlist stays a local draft), Support Desk (23, reads patch-notes-draft), Producer (12, reads grade-record and ticket-draft) and Bug Desk (18, reads ticket-draft)."
   },
   "teamSpec": "1.0.0",
   "compat": {

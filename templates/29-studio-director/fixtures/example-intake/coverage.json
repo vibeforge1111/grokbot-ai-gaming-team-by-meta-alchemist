@@ -1,0 +1,13 @@
+{
+  "note": "Synthetic example coverage counts from fixtures/board.example.md (11 rows, 5 required beats). Not a measurement of any game.",
+  "beatsCovered": [
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B5"
+  ],
+  "rows": 11,
+  "rowsWithoutSource": 0,
+  "measuredCases": 5
+}

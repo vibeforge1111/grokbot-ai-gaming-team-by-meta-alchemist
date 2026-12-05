@@ -1,0 +1,1207 @@
+{
+ "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
+ "cases": [
+  {
+   "id": "compile:1#empty-compile.backendsCompiled",
+   "line": "compile:1",
+   "expect": "U",
+   "set": {
+    "metrics.compile.backendsCompiled": []
+   }
+  },
+  {
+   "id": "compile:1#empty-compile.measuredCases",
+   "line": "compile:1",
+   "expect": "U",
+   "set": {
+    "metrics.compile.measuredCases": 0
+   }
+  },
+  {
+   "id": "compile:1#neg1",
+   "line": "compile:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.compile.failures": 1
+   }
+  },
+  {
+   "id": "compile:1#neg2",
+   "line": "compile:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.compile.backendsCompiled": [
+     "webgpu"
+    ]
+   }
+  },
+  {
+   "id": "compile:1#missing",
+   "line": "compile:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.compile.failures"
+   ]
+  },
+  {
+   "id": "compile:2#empty-compile.measuredCases",
+   "line": "compile:2",
+   "expect": "U",
+   "set": {
+    "metrics.compile.measuredCases": 0
+   }
+  },
+  {
+   "id": "compile:2#neg1",
+   "line": "compile:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.compile.firstUseHitches": 2
+   }
+  },
+  {
+   "id": "compile:2#neg2",
+   "line": "compile:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.compile.prewarmMs": 8000
+   }
+  },
+  {
+   "id": "compile:2#missing",
+   "line": "compile:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.compile.prewarmMs"
+   ]
+  },
+  {
+   "id": "parity:1#empty-parity.backendsCompared",
+   "line": "parity:1",
+   "expect": "U",
+   "set": {
+    "metrics.parity.backendsCompared": []
+   }
+  },
+  {
+   "id": "parity:1#empty-parity.measuredCases",
+   "line": "parity:1",
+   "expect": "U",
+   "set": {
+    "metrics.parity.measuredCases": 0
+   }
+  },
+  {
+   "id": "parity:1#neg1",
+   "line": "parity:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.parity.backendsCompared": [
+     "webgpu"
+    ]
+   }
+  },
+  {
+   "id": "parity:1#missing",
+   "line": "parity:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.parity.backendsCompared"
+   ]
+  },
+  {
+   "id": "parity:2#empty-parity.maxDiff",
+   "line": "parity:2",
+   "expect": "U",
+   "set": {
+    "metrics.parity.maxDiff": []
+   }
+  },
+  {
+   "id": "parity:2#empty-parity.measuredCases",
+   "line": "parity:2",
+   "expect": "U",
+   "set": {
+    "metrics.parity.measuredCases": 0
+   }
+  },
+  {
+   "id": "parity:2#neg1",
+   "line": "parity:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.parity.silentFallbacks": 1
+   }
+  },
+  {
+   "id": "parity:2#neg2",
+   "line": "parity:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.parity.maxDiff": [
+     0.012,
+     0.14
+    ]
+   }
+  },
+  {
+   "id": "parity:2#neg3",
+   "line": "parity:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.parity.acceptedViews": 2
+   }
+  },
+  {
+   "id": "parity:2#missing",
+   "line": "parity:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.parity.maxDiff"
+   ]
+  },
+  {
+   "id": "budget:1#empty-budget.gpuMs",
+   "line": "budget:1",
+   "expect": "U",
+   "set": {
+    "metrics.budget.gpuMs": []
+   }
+  },
+  {
+   "id": "budget:1#empty-budget.measuredCases",
+   "line": "budget:1",
+   "expect": "U",
+   "set": {
+    "metrics.budget.measuredCases": 0
+   }
+  },
+  {
+   "id": "budget:1#neg1",
+   "line": "budget:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.gpuMs": [
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8
+    ]
+   }
+  },
+  {
+   "id": "budget:1#neg2",
+   "line": "budget:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.gpuMs": [
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5
+    ]
+   }
+  },
+  {
+   "id": "budget:1#neg3",
+   "line": "budget:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.gpuMs": [
+     0.8,
+     0.9
+    ]
+   }
+  },
+  {
+   "id": "budget:1#missing",
+   "line": "budget:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.budget.gpuMs"
+   ]
+  },
+  {
+   "id": "budget:2#empty-budget.measuredCases",
+   "line": "budget:2",
+   "expect": "U",
+   "set": {
+    "metrics.budget.measuredCases": 0
+   }
+  },
+  {
+   "id": "budget:2#neg1",
+   "line": "budget:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.memoryMb": 700
+   }
+  },
+  {
+   "id": "budget:2#neg2",
+   "line": "budget:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.memoryMb": 320
+   }
+  },
+  {
+   "id": "budget:2#missing",
+   "line": "budget:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.budget.memoryMb"
+   ]
+  },
+  {
+   "id": "variants:1#empty-variants.measuredCases",
+   "line": "variants:1",
+   "expect": "U",
+   "set": {
+    "metrics.variants.measuredCases": 0
+   }
+  },
+  {
+   "id": "variants:1#neg1",
+   "line": "variants:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.variants.built": 1
+   }
+  },
+  {
+   "id": "variants:1#neg2",
+   "line": "variants:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.variants.total": 900
+   }
+  },
+  {
+   "id": "variants:1#neg3",
+   "line": "variants:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.variants.buildMinutes": 12
+   }
+  },
+  {
+   "id": "variants:1#missing",
+   "line": "variants:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.variants.built"
+   ]
+  },
+  {
+   "id": "variants:2#empty-variants.measuredCases",
+   "line": "variants:2",
+   "expect": "U",
+   "set": {
+    "metrics.variants.measuredCases": 0
+   }
+  },
+  {
+   "id": "variants:2#neg1",
+   "line": "variants:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.variants.debugShipped": 2
+   }
+  },
+  {
+   "id": "variants:2#missing",
+   "line": "variants:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.variants.debugShipped"
+   ]
+  },
+  {
+   "id": "safety:1#empty-safety.measuredCases",
+   "line": "safety:1",
+   "expect": "U",
+   "set": {
+    "metrics.safety.measuredCases": 0
+   }
+  },
+  {
+   "id": "safety:1#neg1",
+   "line": "safety:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.secretLeaks": 1
+   }
+  },
+  {
+   "id": "safety:1#missing",
+   "line": "safety:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.safety.secretLeaks"
+   ]
+  },
+  {
+   "id": "safety:2#empty-safety.measuredCases",
+   "line": "safety:2",
+   "expect": "U",
+   "set": {
+    "metrics.safety.measuredCases": 0
+   }
+  },
+  {
+   "id": "safety:2#neg1",
+   "line": "safety:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.logMatchesLiveSha": false
+   }
+  },
+  {
+   "id": "safety:2#neg2",
+   "line": "safety:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.unboundedLoops": 1
+   }
+  },
+  {
+   "id": "safety:2#neg3",
+   "line": "safety:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.nanInfFrames": 1
+   }
+  },
+  {
+   "id": "safety:2#neg4",
+   "line": "safety:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.precisionArtifacts": 1
+   }
+  },
+  {
+   "id": "safety:2#missing",
+   "line": "safety:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.safety.logMatchesLiveSha"
+   ]
+  },
+  {
+   "id": "compile:1#neg-failures",
+   "expect": "U",
+   "set": {
+    "metrics.compile.failures": -1
+   },
+   "line": "compile:1"
+  },
+  {
+   "id": "compile:1#missing-backend",
+   "expect": 1,
+   "set": {
+    "metrics.compile.backendsCompiled": [
+     "webgpu"
+    ]
+   },
+   "line": "compile:1"
+  },
+  {
+   "id": "compile:2#hitchThreshold-nonpos",
+   "expect": "U",
+   "set": {
+    "profile.hitchMsThreshold": 0
+   },
+   "line": "compile:2"
+  },
+  {
+   "id": "compile:2#neg-hitches",
+   "expect": "U",
+   "set": {
+    "metrics.compile.firstUseHitches": -1
+   },
+   "line": "compile:2"
+  },
+  {
+   "id": "compile:2#neg-prewarm",
+   "expect": "U",
+   "set": {
+    "metrics.compile.prewarmMs": -10
+   },
+   "line": "compile:2"
+  },
+  {
+   "id": "parity:1#single-required-backend",
+   "expect": "U",
+   "set": {
+    "profile.requiredBackends": [
+     "webgpu"
+    ]
+   },
+   "line": "parity:1"
+  },
+  {
+   "id": "parity:2#missing-method",
+   "expect": "U",
+   "set": {
+    "profile.parityMethod": ""
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "parity:2#neg-accepted-max",
+   "expect": "U",
+   "set": {
+    "profile.acceptedViewsMax": -1
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "parity:2#diff-count-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.parity.maxDiff": [
+     0.012
+    ]
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "parity:2#neg-diff",
+   "expect": "U",
+   "set": {
+    "metrics.parity.maxDiff": [
+     -0.01,
+     0.012
+    ]
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "parity:2#neg-fallbacks",
+   "expect": "U",
+   "set": {
+    "metrics.parity.silentFallbacks": -1
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "parity:2#neg-accepted",
+   "expect": "U",
+   "set": {
+    "metrics.parity.acceptedViews": -1
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "parity:2#accepted-gt-measured",
+   "expect": "U",
+   "set": {
+    "metrics.parity.acceptedViews": 3
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "parity:2#accepted-over-cap",
+   "expect": 2,
+   "set": {
+    "metrics.parity.acceptedViews": 2
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "parity:2#all-views-accepted-real-diff",
+   "expect": 4,
+   "set": {
+    "metrics.parity.measuredCases": 1,
+    "metrics.parity.maxDiff": [
+     0.062
+    ],
+    "metrics.parity.acceptedViews": 1
+   },
+   "line": "parity:2"
+  },
+  {
+   "id": "budget:1#missing-device",
+   "expect": "U",
+   "set": {
+    "profile.budgetDevice": ""
+   },
+   "line": "budget:1"
+  },
+  {
+   "id": "budget:1#missing-scene",
+   "expect": "U",
+   "set": {
+    "profile.budgetScene": ""
+   },
+   "line": "budget:1"
+  },
+  {
+   "id": "budget:1#nonpos-gpu",
+   "expect": "U",
+   "set": {
+    "metrics.budget.gpuMs": [
+     -1,
+     0.8,
+     0.9
+    ]
+   },
+   "line": "budget:1"
+  },
+  {
+   "id": "budget:1#severe-zero",
+   "expect": 0,
+   "set": {
+    "metrics.budget.gpuMs": [
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8,
+     5.8
+    ]
+   },
+   "line": "budget:1"
+  },
+  {
+   "id": "budget:1#over-budget-cap1",
+   "expect": 1,
+   "set": {
+    "metrics.budget.gpuMs": [
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5
+    ]
+   },
+   "line": "budget:1"
+  },
+  {
+   "id": "budget:1#few-samples-cap2",
+   "expect": 2,
+   "set": {
+    "metrics.budget.gpuMs": [
+     0.8,
+     0.9
+    ]
+   },
+   "line": "budget:1"
+  },
+  {
+   "id": "budget:2#neg-memory",
+   "expect": "U",
+   "set": {
+    "metrics.budget.memoryMb": -5
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "budget:2#severe-zero",
+   "expect": 0,
+   "set": {
+    "metrics.budget.memoryMb": 700
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "budget:2#over-budget-cap1",
+   "expect": 1,
+   "set": {
+    "metrics.budget.memoryMb": 320
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "variants:1#neg-built",
+   "expect": "U",
+   "set": {
+    "metrics.variants.built": -1
+   },
+   "line": "variants:1"
+  },
+  {
+   "id": "variants:1#total-below-built",
+   "expect": "U",
+   "set": {
+    "metrics.variants.total": 2
+   },
+   "line": "variants:1"
+  },
+  {
+   "id": "variants:1#neg-minutes",
+   "expect": "U",
+   "set": {
+    "metrics.variants.buildMinutes": -1
+   },
+   "line": "variants:1"
+  },
+  {
+   "id": "variants:2#neg-debug",
+   "expect": "U",
+   "set": {
+    "metrics.variants.debugShipped": -1
+   },
+   "line": "variants:2"
+  },
+  {
+   "id": "safety:1#neg-secrets",
+   "expect": "U",
+   "set": {
+    "metrics.safety.secretLeaks": -1
+   },
+   "line": "safety:1"
+  },
+  {
+   "id": "safety:2#empty-reported-sha",
+   "expect": "U",
+   "set": {
+    "metrics.safety.logReportedSha": ""
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "safety:2#neg-loops",
+   "expect": "U",
+   "set": {
+    "metrics.safety.unboundedLoops": -1
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "safety:2#neg-naninf",
+   "expect": "U",
+   "set": {
+    "metrics.safety.nanInfFrames": -1
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "safety:2#neg-precision",
+   "expect": "U",
+   "set": {
+    "metrics.safety.precisionArtifacts": -1
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "compile-failure",
+   "line": "compile:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.compile.failures": 1
+   }
+  },
+  {
+   "id": "secret-leak",
+   "line": "safety:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.safety.secretLeaks": 1
+   }
+  },
+  {
+   "id": "wrong-build-log",
+   "line": "safety:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.safety.logMatchesLiveSha": false
+   }
+  }
+ ]
+}

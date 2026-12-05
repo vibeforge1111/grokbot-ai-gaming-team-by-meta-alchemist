@@ -1,0 +1,13 @@
+{
+  "note": "Synthetic example trace file. Not a measurement of any game.",
+  "synthetic": true,
+  "artifactId": "sample-authorityCases-invalid-action",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "caseId": "invalid-action",
+  "scenario": "invalid-action",
+  "isolated": true,
+  "decision": "reject",
+  "rewardBefore": 1,
+  "rewardAfter": 1
+}

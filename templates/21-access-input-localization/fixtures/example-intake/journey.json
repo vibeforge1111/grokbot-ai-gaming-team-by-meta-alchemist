@@ -1,0 +1,75 @@
+{
+  "artifact": "art-journey",
+  "devicesTested": [
+    "gamepad",
+    "touch",
+    "keyboard-mouse"
+  ],
+  "tasksTested": [
+    "title-screen",
+    "core-play",
+    "results",
+    "play-again"
+  ],
+  "devicesPassed": [
+    "gamepad",
+    "touch",
+    "keyboard-mouse"
+  ],
+  "tasksPassed": [
+    "title-screen",
+    "core-play",
+    "results",
+    "play-again"
+  ],
+  "passedByDevice": [
+    {
+      "device": "gamepad",
+      "task": "title-screen"
+    },
+    {
+      "device": "gamepad",
+      "task": "core-play"
+    },
+    {
+      "device": "gamepad",
+      "task": "results"
+    },
+    {
+      "device": "gamepad",
+      "task": "play-again"
+    },
+    {
+      "device": "touch",
+      "task": "title-screen"
+    },
+    {
+      "device": "touch",
+      "task": "core-play"
+    },
+    {
+      "device": "touch",
+      "task": "results"
+    },
+    {
+      "device": "touch",
+      "task": "play-again"
+    },
+    {
+      "device": "keyboard-mouse",
+      "task": "title-screen"
+    },
+    {
+      "device": "keyboard-mouse",
+      "task": "core-play"
+    },
+    {
+      "device": "keyboard-mouse",
+      "task": "results"
+    },
+    {
+      "device": "keyboard-mouse",
+      "task": "play-again"
+    }
+  ]
+}

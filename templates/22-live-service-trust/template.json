@@ -5,7 +5,7 @@
   "slug": "22-live-service-trust",
   "name": "Live Service, Payments and Trust",
   "shortName": "Live Service",
-  "version": "1.0.1",
+  "version": "3.0.0",
   "status": "shipping",
   "summary": "Review progress saves, entitlements and recovery after service failures. Include payment checks when your game sells items or access.",
   "stage": "Ship, Live",
@@ -19,11 +19,14 @@
   "skills": [
     "live-service-trust-getting-started",
     "transaction-idempotency-and-entitlement-audit",
+    "authorization-and-abuse-boundary-audit",
     "persistence-fault-injection",
     "live-ops-incident-drill-and-build-identity",
     "rights-privacy-and-safety-review",
-    "file-to-shared-ledger",
-    "live-service-trust-lens-engine"
+    "live-service-trust-file-to-shared-ledger",
+    "live-service-trust-lens-engine",
+    "live-service-trust-lens-engine-part-2",
+    "live-service-trust-lens-engine-part-3"
   ],
   "routines": [
     "live-service-trust-weekly-grade"
@@ -31,21 +34,16 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-22-live-service-trust",
-    "version": "1.2.0",
-    "hash": "sha256:b4a123e8d9ff1a8ea88e7986fd3acb84a488bbb86fc8aeff214d55364db1bc34"
+    "version": "1.7.0",
+    "hash": "sha256:6f5a2771a77f628e790a05db768b0543189d1316076df06ef62d9bb5d069f300"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
-  "evidence": {
-    "legacyGrade": null,
-    "externalReviewMin": 4.5,
-    "externalReadiness": "after-fixes"
-  },
   "handoffs": {
-    "takesFrom": "Anti-Cheat, Economy Director.",
-    "handsTo": "Bug Desk (local ticket drafts), the owner (every money decision)."
+    "takesFrom": "Economy Director (06), Server Fairness (15), Ledger (24) and the owner's tracker export.",
+    "handsTo": "Bug Desk (local ticket drafts and the incident report), Server Fairness, Support Desk, Store Page and App Store (records they read), the owner (every money and legal decision)."
   },
   "teamSpec": "1.0.0",
   "compat": {

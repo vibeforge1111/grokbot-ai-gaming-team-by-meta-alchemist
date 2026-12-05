@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "note": "Synthetic example trace behind storage.json. Not a measurement of any game.",
+  "group": "storage",
+  "build": { "gitSha": "example-git-sha", "liveSha": "example-live-sha" },
+  "runs": [
+    { "caseId": "storage-failure", "slot": "slot-1", "fault": "disk-full-during-write", "startingDigest": "d47b53ef49172e39e02ff6427a532d10bc7e77d85b60cbb01972896a3fc02bdd", "recoveredDigest": "d47b53ef49172e39e02ff6427a532d10bc7e77d85b60cbb01972896a3fc02bdd", "stateLost": 0, "playerMessage": "Save could not complete; previous save preserved." },
+    { "caseId": "storage-failure", "slot": "slot-2", "fault": "read-only-folder", "startingDigest": "d47b53ef49172e39e02ff6427a532d10bc7e77d85b60cbb01972896a3fc02bdd", "recoveredDigest": "d47b53ef49172e39e02ff6427a532d10bc7e77d85b60cbb01972896a3fc02bdd", "stateLost": 0, "playerMessage": "Storage unavailable; previous save preserved." },
+    { "caseId": "corrupted", "slot": "slot-1", "fault": "truncated-primary-file", "startingDigest": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920", "recoveredDigest": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920", "stateLost": 0, "playerMessage": "Restored from backup save." },
+    { "caseId": "corrupted", "slot": "slot-2", "fault": "invalid-json-header", "startingDigest": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920", "recoveredDigest": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920", "stateLost": 0, "playerMessage": "Restored from backup save." },
+    { "caseId": "corrupted", "slot": "slot-3", "fault": "bad-checksum-tail", "startingDigest": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920", "recoveredDigest": "3dbb3963d11aa418de8b61f846c3dbd5af43b40d252842adb823f90936fe6920", "stateLost": 0, "playerMessage": "Restored from backup save." }
+  ]
+}

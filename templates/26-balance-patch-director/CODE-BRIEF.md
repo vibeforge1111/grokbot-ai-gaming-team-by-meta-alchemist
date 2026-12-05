@@ -4,12 +4,12 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 What this file is for: hand it to a coding agent that will write a local adapter, a small script that turns your own exports into input for this template. It states the target and the rules only; the input format is in HOW-TO-USE.md (Local input and review output) and the field list comes from `node engine/lens.mjs --meta`.
 
-- Target: the input file for `node balance/run.mjs input.json` (the shape in `balance/data/fixture-ledger.json`).
+- Target: the input file for `node balance/run.mjs input.json --out <dir>` (the shape in `balance/data/fixture-ledger.json`).
 - Read parameter values from the build's own data files and `referenceValues` from a separate export, so a mismatch shows.
 - Observations need a case count and an age in days per parameter; keep the windows comparable between builds.
 - Record build identity (packId, gitSha, liveSha), source references and observed populations. Print only redacted evidence or review drafts.
 - Verify the adapter with a measured fixture, a failing fixture and an empty capture. The empty capture must grade U, never a pass.
-- Preview gap: the vendored lens kit 1.1.0 has no producer receipt or artifact digests. Keep the exported files beside the pack so a later engine can hash them.
+- Packs are written with `engine/write-pack.mjs` (lens-kit receipts). Grade a pack from its folder so artifact bytes and the producer receipt are checked.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 

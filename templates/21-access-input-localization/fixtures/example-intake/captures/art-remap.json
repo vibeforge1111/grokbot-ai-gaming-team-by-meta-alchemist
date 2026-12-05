@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "note": "Synthetic worked-example remapping and recovery capture log. Replace with real build captures.",
+  "group": "remap",
+  "liveSha": "example-live-sha",
+  "observations": [
+    { "device": "gamepad", "action": "jump", "remapped": "pass", "promptsSwitched": true, "disconnectRecovered": "pass", "focusRestored": true },
+    { "device": "gamepad", "action": "pause", "remapped": "pass", "promptsSwitched": true, "disconnectRecovered": "pass", "focusRestored": true },
+    { "device": "keyboard-mouse", "action": "jump", "remapped": "pass", "promptsSwitched": true, "disconnectRecovered": "pass", "focusRestored": true },
+    { "device": "keyboard-mouse", "action": "interact", "remapped": "pass", "promptsSwitched": true, "disconnectRecovered": "pass", "focusRestored": true },
+    { "device": "touch", "action": "pause-dialog", "remapped": "na", "promptsSwitched": true, "disconnectRecovered": "na", "focusRestored": true }
+  ]
+}

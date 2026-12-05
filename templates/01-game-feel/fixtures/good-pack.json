@@ -11,14 +11,20 @@
    "touch",
    "pad"
   ],
+  "targetingDevices": [
+   "touch",
+   "pad"
+  ],
   "viewports": [
    "desktop",
    "phone"
   ],
-  "inputLatencyP95Ms": 100,
+  "minLatencySamples": 20,
   "heldInputMaxDeltaPct": 5,
   "feedbackCueMaxMs": 50,
-  "targetingErrorP95Deg": 2,
+  "secondCueMinDevices": 3,
+  "targetingErrorUnit": "deg",
+  "targetingErrorP95Max": 2,
   "assistParityTolerance": 0.05,
   "edgeHazardVisibleMin": 0.95,
   "reducedMotionShakeMaxPx": 0,
@@ -28,55 +34,64 @@
      "id": "mouse-0",
      "device": "mouse",
      "run": "run-0",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 85
     },
     {
      "id": "mouse-1",
      "device": "mouse",
      "run": "run-1",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 85
     },
     {
      "id": "mouse-2",
      "device": "mouse",
      "run": "run-2",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 85
     },
     {
      "id": "touch-0",
      "device": "touch",
      "run": "run-0",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 115
     },
     {
      "id": "touch-1",
      "device": "touch",
      "run": "run-1",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 115
     },
     {
      "id": "touch-2",
      "device": "touch",
      "run": "run-2",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 115
     },
     {
      "id": "pad-0",
      "device": "pad",
      "run": "run-0",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 100
     },
     {
      "id": "pad-1",
      "device": "pad",
      "run": "run-1",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 100
     },
     {
      "id": "pad-2",
      "device": "pad",
      "run": "run-2",
-     "seed": "sample"
+     "seed": "sample",
+     "maxP95Ms": 100
     }
    ],
    "inputTasks": [
@@ -118,13 +133,13 @@
    ],
    "pairedTiming": [
     {
-     "id": "offline",
-     "device": "desktop",
+     "id": "online",
+     "device": "mouse",
      "seed": "sample-seed"
     },
     {
      "id": "predicted",
-     "device": "desktop",
+     "device": "mouse",
      "seed": "sample-seed"
     }
    ]
@@ -195,8 +210,8 @@
   },
   {
    "id": "art-style",
-   "kind": "static",
-   "path": "static/style.json",
+   "kind": "capture",
+   "path": "captures/style.json",
    "sha256": null
   },
   {
@@ -308,9 +323,9 @@
    "sha256": null
   },
   {
-   "id": "sample-pairedTiming-offline",
+   "id": "sample-pairedTiming-online",
    "kind": "trace",
-   "path": "receipts/pairedTiming/offline.json",
+   "path": "receipts/pairedTiming/online.json",
    "sha256": null
   },
   {
@@ -352,7 +367,7 @@
     true,
     true
    ],
-   "audioByDevice": [
+   "secondCueByDevice": [
     true,
     true,
     true
@@ -385,14 +400,24 @@
   },
   "targeting": {
    "artifact": "art-aim",
-   "errorDegP95": [
+   "errorP95": [
     0.9,
     1.4,
     1.6
    ],
    "assistDocumented": true,
-   "touchAssist": 0.2,
-   "padAssist": 0.2
+   "devices": [
+    "touch",
+    "pad"
+   ],
+   "hitRates": [
+    0.84,
+    0.81
+   ],
+   "assistStrengthNotes": {
+    "touch": 0.35,
+    "pad": 0.2
+   }
   },
   "camera": {
    "artifact": "art-camera",
@@ -400,7 +425,7 @@
     "desktop",
     "phone"
    ],
-   "hazardsOffscreen": 0,
+   "unwarnedOffscreenHazards": 0,
    "edgeHazardVisibleRatio": 0.98
   },
   "reducedMotion": {
@@ -419,17 +444,26 @@
   },
   "simTiming": {
    "artifact": "art-simTiming",
-   "offlineWithFx": "sha:a1",
-   "offlineNoFx": "sha:a1",
    "predictedWithFx": "sha:b2",
    "predictedNoFx": "sha:b2",
    "measuredCases": 1
   },
   "style": {
    "artifact": "art-style",
+   "offlineWithFx": "sha:a1",
+   "offlineNoFx": "sha:a1",
    "designContractPresent": true,
-   "deductionsAgainstOwnerChoices": 0,
-   "measuredCases": 1
+   "contractEffects": [
+    "hitstop-3f",
+    "impact-flash",
+    "coyote-time"
+   ],
+   "observedEffects": [
+    "hitstop-3f",
+    "impact-flash",
+    "coyote-time"
+   ],
+   "outOfContractEffects": 0
   }
  },
  "receipts": {
@@ -441,13 +475,28 @@
     "device": "mouse",
     "run": "run-0",
     "seed": "sample",
-    "samples": 5,
+    "samples": 20,
     "latencyMs": [
-     40,
-     20,
-     30,
-     35,
-     45
+     62,
+     64,
+     65,
+     66,
+     66,
+     67,
+     68,
+     68,
+     69,
+     70,
+     70,
+     71,
+     71,
+     72,
+     72,
+     73,
+     74,
+     75,
+     76,
+     78
     ]
    },
    {
@@ -457,13 +506,28 @@
     "device": "mouse",
     "run": "run-1",
     "seed": "sample",
-    "samples": 5,
+    "samples": 20,
     "latencyMs": [
-     43,
-     20,
-     30,
-     35,
-     45
+     60,
+     61,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     70,
+     71,
+     72,
+     73,
+     73,
+     74,
+     75,
+     76,
+     77,
+     79
     ]
    },
    {
@@ -473,13 +537,28 @@
     "device": "mouse",
     "run": "run-2",
     "seed": "sample",
-    "samples": 5,
+    "samples": 20,
     "latencyMs": [
-     46,
-     20,
-     30,
-     35,
-     45
+     61,
+     63,
+     64,
+     65,
+     66,
+     66,
+     67,
+     68,
+     68,
+     69,
+     69,
+     70,
+     71,
+     72,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77
     ]
    },
    {
@@ -489,13 +568,28 @@
     "device": "touch",
     "run": "run-0",
     "seed": "sample",
-    "samples": 5,
+    "samples": 20,
     "latencyMs": [
-     59,
-     20,
-     30,
-     35,
-     45
+     74,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     84,
+     85,
+     86,
+     87,
+     88,
+     88,
+     89,
+     90,
+     91,
+     93
     ]
    },
    {
@@ -505,13 +599,28 @@
     "device": "touch",
     "run": "run-1",
     "seed": "sample",
-    "samples": 5,
+    "samples": 20,
     "latencyMs": [
-     64,
-     20,
-     30,
-     35,
-     45
+     73,
+     75,
+     77,
+     78,
+     79,
+     80,
+     80,
+     81,
+     82,
+     82,
+     83,
+     84,
+     85,
+     85,
+     86,
+     87,
+     88,
+     89,
+     90,
+     92
     ]
    },
    {
@@ -521,13 +630,28 @@
     "device": "touch",
     "run": "run-2",
     "seed": "sample",
-    "samples": 5,
+    "samples": 20,
     "latencyMs": [
-     68,
-     20,
-     30,
-     35,
-     45
+     71,
+     74,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86,
+     86,
+     87,
+     88,
+     89,
+     90,
+     92,
+     94
     ]
    },
    {
@@ -537,13 +661,28 @@
     "device": "pad",
     "run": "run-0",
     "seed": "sample",
-    "samples": 5,
+    "samples": 20,
     "latencyMs": [
-     48,
-     20,
-     30,
-     35,
-     45
+     64,
+     66,
+     68,
+     69,
+     70,
+     70,
+     71,
+     72,
+     73,
+     73,
+     74,
+     75,
+     76,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     83
     ]
    },
    {
@@ -553,13 +692,28 @@
     "device": "pad",
     "run": "run-1",
     "seed": "sample",
-    "samples": 5,
+    "samples": 20,
     "latencyMs": [
-     51,
-     20,
-     30,
-     35,
-     45
+     65,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     74,
+     75,
+     76,
+     77,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     84
     ]
    },
    {
@@ -569,13 +723,28 @@
     "device": "pad",
     "run": "run-2",
     "seed": "sample",
-    "samples": 5,
+    "samples": 20,
     "latencyMs": [
-     53,
-     20,
-     30,
-     35,
-     45
+     62,
+     64,
+     66,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     74,
+     75,
+     76,
+     77,
+     78,
+     78,
+     79,
+     80,
+     81,
+     82
     ]
    }
   ],
@@ -657,14 +826,14 @@
   ],
   "pairedTiming": [
    {
-    "id": "offline",
+    "id": "online",
     "liveSha": "example-live-sha",
-    "artifact": "sample-pairedTiming-offline",
-    "device": "desktop",
+    "artifact": "sample-pairedTiming-online",
+    "device": "mouse",
     "onSeed": "sample-seed",
     "offSeed": "sample-seed",
-    "onRun": "offline",
-    "offRun": "offline",
+    "onRun": "online",
+    "offRun": "online",
     "onTicks": 60,
     "offTicks": 60,
     "offArtifact": "art-simTiming",
@@ -675,7 +844,7 @@
     "id": "predicted",
     "liveSha": "example-live-sha",
     "artifact": "sample-pairedTiming-predicted",
-    "device": "desktop",
+    "device": "mouse",
     "onSeed": "sample-seed",
     "offSeed": "sample-seed",
     "onRun": "predicted",

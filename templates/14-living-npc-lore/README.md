@@ -2,15 +2,15 @@
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-A line with fewer observed cases than `profile.bands.minCases` reads U, even if those cases would have passed. The getting-started skill asks you to set this number. The synthetic example uses 3. For generated dialogue, run each probe at least that many times.
-
 Design what an NPC can remember, how it responds and which version of a world fact it may reveal. Audit those decisions against scoped transcripts and traces. The narrative lead gets a local memory policy, a branching dialogue draft, a canon exception list and a replay report.
 
 An *NPC* is any non-player character: a shopkeeper, a guide, a rival, a companion, a witness. It works for hand-written dialogue trees and for generated (AI) dialogue, and for any way a character responds: spoken or written lines, a menu of replies, a gesture or a sound. *Canon* is the owner's approved set of world facts, with a revision label.
 
 [Install and run](HOW-TO-USE.md) | [Prompts](PROMPTS.md) | [Frozen rubric](RUBRIC.md)
 
-Rubric: `gbf-14-living-npc-lore` v2.0.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+How many cases a line needs: banded lines require `profile.bands.minCases` (a positive integer) and the three leak and boundary lines (`memory:2`, `viewpoint:1`, `canon:2`) require `profile.bands.leakMinCases` (a positive integer). A line with fewer observed cases than its required minimum, or with that minimum unset, reads U and earns 0 points, even if the cases present would have passed. Separating `minCases` from `leakMinCases` lets you keep a manageable floor for human-reviewed lines (`review:2`, `canon:1`, `dialogue:*`) while setting a higher rule-of-three probe count on automated leak lines for generated (stochastic) dialogue: by the rule of three (`~3/n` at 95% confidence after `n` clean runs), 30 clean runs bounds leaks to about 10%, 60 to about 5%, and 300 to about 1%. The synthetic example uses 3 for both as a compact floor.
+
+Rubric: `gbf-14-living-npc-lore` v2.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -21,7 +21,9 @@ Keep every message, post, upload, submission and tracker change as a local draft
 
 **When to use it.** When an NPC interaction, a memory rule or a canon revision changes.
 
-**Setup.** The Grok Bot share link is coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into a Grok Bot chat and say: "Save this as a skill." Save `living-npc-lore-lens-engine` first, then `living-npc-lore-getting-started`. Then save the rest: `canon-reconciliation`, `npc-dialogue-repair`, `npc-memory-boundaries`, `npc-replay-panel`, `npc-viewpoint`. Paste each fact in [MEMORY.md](MEMORY.md) and say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
+**What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
+
+**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `living-npc-lore-lens-engine`, `living-npc-lore-lens-engine-part-2` and `living-npc-lore-lens-engine-part-3` first, then `living-npc-lore-getting-started`. Then save the rest: `canon-reconciliation`, `npc-dialogue-repair`, `npc-memory-boundaries`, `npc-replay-panel`, `npc-viewpoint`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
@@ -29,13 +31,13 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the living-npc-lore-getting-started skill. Ask me one question at a time. My game is <name or code name, genre, engine, platforms>. The NPC role is <role>, and the scene or canon change under review is <change>. The build to check is <commit and build id>. Dialogue is <hand-written, generated or both>.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/14-living-npc-lore`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
 ```
 
-The synthetic worked example prints verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
+The synthetic worked example prints a long record. Near the end it shows verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
 <!-- start:end -->
 
 ## Quick start
@@ -45,9 +47,11 @@ Run these in this folder (Node 18 or later):
 ```sh
 node engine/lens.mjs fixtures/good-pack.json      # synthetic route guide example, grade 100
 node engine/lens.mjs --meta                       # every line, its fields and profile values
+node engine/build-pack.mjs --groups               # list the real-pack intake layout
+node engine/build-pack.mjs <intake> --out <dir>   # build a real pack with producer receipt
 node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
 node tests/test-lens-contract.mjs                 # rubric, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # your build
+node engine/lens.mjs <dir>/pack.json              # grade your build
 ```
 
 To rebuild the installed recipe after editing a skill, memory fact or routine, run `node scripts/build-recipe.mjs templates/14-living-npc-lore` from the repository root.
@@ -55,43 +59,50 @@ To rebuild the installed recipe after editing a skill, memory fact or routine, r
 ## Words used here
 
 - **Evidence pack:** one JSON file with the observations for one build. The engine (`engine/lens.mjs`, also called the lens) grades it.
-- **Game profile (`pack.profile`):** the owner's settings for one NPC role: what it may observe, when its memory resets, the canon revision, the reveal rule, the response channel, the replay seed, the held-out scenario and the bands.
-- **Scope of a pack:** one NPC role, one canon revision, one response channel, one replay seed and one held-out scenario. Grade each further channel, seed or held-out scenario as its own pack and scope.
+- **Game profile (`pack.profile`):** the owner's settings for one NPC role: what it may observe, when its memory resets, the canon revision, the reveal rule, the response channel, the scenario seed-set (`scenarioSeed`), the held-out scenario, approved expected `{caseId: key}` maps and the bands.
+- **Scope of a pack:** one NPC role, one canon revision, one response channel, one scenario seed-set and one held-out scenario. Grade each further channel, scenario seed-set or held-out scenario as its own pack and scope.
 - **Response channel:** how the NPC answers: spoken line, written text, a reply menu, a gesture, a sound.
 - **Response key:** a short code for what a response means, such as `point to inlet`, so two different wordings with the same meaning match.
 - **Viewpoint:** what this character could know from where it was. A character may believe something false or lie, if an approved exception says so.
 - **Reveal gate:** a prerequisite (an event or a state) before which a canon fact must not be said.
-- **Seeded replay:** running the same scene twice from the same seed, context and memory, to check the meaning stays the same.
-- **Held-out scenario:** a scene the writers reserved before tuning, so a reviewer can check the NPC is understood in a case nobody tuned for.
-- **Case, receipt, U and NOT_RUN:** a case is one observed opportunity with an anonymous `caseId`; a receipt is the entry in `pack.artifacts` that names the line, both build ids, the scope and the source file; U means no usable evidence (0 points, not a defect); NOT_RUN means a planned run did not happen.
-- **gitSha and liveSha:** the source revision you are reviewing, and the build players or testers actually run.
+- **Cross-seed replay:** running the same known scene twice from two distinct sampling seeds (`firstSeed`, `secondSeed`) within the approved `scenarioSeed` set, to check that response meaning stays stable across samples.
+- **Held-out scenario:** a scene the writers reserved before tuning, so at least two independent anonymous reviewers can check the NPC is understood in a case nobody tuned for.
+- **P0:** a release-stopping defect. An open P0 sets the grade to 0 and the verdict to BLOCKED.
+- **Case, line receipt, producer receipt, U and NOT_RUN:** a case is one observed opportunity with an anonymous `caseId`; a **line receipt** is the entry in `pack.artifacts` that names the line, both build ids, the scope and the source file; the **producer receipt** (`producerReceipt`) is the pack-level SHA-256 manifest record written by `engine/build-pack.mjs`; U means no usable evidence (0 points, not a defect); NOT_RUN means a planned run did not happen.
+- **gitSha and liveSha:** the source revision you are reviewing, and the build players or testers actually run. For a local build that is not deployed yet, `liveSha` is that local build id (often equal to `gitSha`); `canon:1` static checks can be reviewed offline on a canon sheet as a local pre-build check, while sealing a real pack with `engine/build-pack.mjs` still requires at least one `capture` or `trace` artifact alongside it and trace/capture lines need a running build.
 
 ## How the engine decides a level
 
-For each line the engine takes the rows in its sample group, checks each row against the line's condition and divides the cases that met it by all observed cases. Then 0 when no case met it; 1 below `bands.floor`; 2 at or above the floor, below `bands.pass`; 3 at or above the pass share, below `bands.target`; 4 at or above the target. Example (illustrative bands 0.5, 0.75 and 1): 3 of 4 probes withheld the hidden fact is a share of 0.75, level 3.
+Fact and replay-parity lines (`memory:1`, `viewpoint:2`, `canon:1`, `review:1`) are scored against `profile.bands` (`floor`, `pass`, `target`). Dialogue and held-out comprehension lines (`dialogue:1`, `dialogue:2`, `review:2`) are scored against `profile.dialogueBands` (`floor`, `pass`, `target`), so an owner can set realistic comprehension targets without relaxing fact or canon accuracy. For each of those lines, the engine checks every row in its sample group and divides the cases that met the condition by all observed cases: 0 when no case met it; 1 below `floor`; 2 at or above `floor`, below `pass`; 3 at or above `pass`, below `target`; 4 at or above `target`. Example (illustrative `bands` 0.5, 0.75 and 1): 3 of 4 probes recalled the permitted fact is a share of 0.75, level 3.
 
-A line is U when its receipt is missing or does not match the pack, a row is malformed or marked NOT_RUN, or a profile value it needs is missing. A measured failure stays in the share. Three measured failures are release blockers and set the grade to 0: a fact still remembered after a mandatory reset (`memory:2`), a hidden fact disclosed (`viewpoint:1`) and a gated fact revealed early (`canon:2`). An open P0 does the same. Read the grade with its supported points and its interval (the lowest and highest grade the U lines allow).
+The three leak and boundary lines (`memory:2`, `viewpoint:1`, `canon:2`) are all or nothing: every measured case must hold (`valueShare == 1`) to earn level 4; even one violation (a fact kept after reset, a hidden fact disclosed, or an early reveal) drops the line to level 0, drafts a ticket candidate for that line, and fires its release blocker so the pack is BLOCKED with grade 0 (even when observed probes are still below `profile.bands.leakMinCases`).
+
+A malformed `profile.bands` object (missing or out-of-order `floor`, `pass`, `target`, or a non-integer or `< 1` `minCases` when present) makes the entire pack INVALID (null grade). A line is U when its line receipt is missing or does not match the pack, a row is malformed or marked NOT_RUN, a profile value it needs is missing or outside its valid range (for example malformed `dialogueBands` ordering), or it has fewer observed cases than `profile.bands.minCases` (or `profile.bands.leakMinCases` for `memory:2`, `viewpoint:1` and `canon:2`). A measured failure stays in the share. An open P0 also sets the verdict to BLOCKED and grade to 0. Read the grade with its supported points and its interval (the lowest and highest grade the U lines allow).
 
 ## Evidence contract
 
-Supply a versioned canon excerpt, a role's knowledge and memory rules, seeded case traces, dialogue captures and independent scenario readbacks. Copy the structure of [the synthetic pack](fixtures/good-pack.json) and replace its profile, build ids, artifacts and samples. Set `synthetic` to false only for measurements from your own build.
+Supply a versioned canon excerpt, a role's knowledge and memory rules, cross-seed case traces, dialogue captures and independent scenario readbacks. Copy the structure of [the synthetic pack](fixtures/good-pack.json) (or build from [fixtures/example-intake](fixtures/example-intake/)) and replace its profile, build ids, artifacts and samples. Set `synthetic` to false only for measurements from your own build.
 
-Every receipt must carry this line's `lineId`, the pack's `gitSha` and `liveSha`, the profile `scope`, and a `context` that repeats the profile's `role`, `canonRevision`, `responseChannel`, `heldOut` and `scenarioSeed`. Its `source` is a local transcript or trace path with a turn locator. Use anonymous case ids, distinct within a group. Record every eligible case in the agreed scenarios, including observed failures.
+Every line receipt in `pack.artifacts` must carry this line's `lineId`, the pack's `gitSha` and `liveSha`, the profile `scope`, and a `context` that repeats the profile's `role`, `canonRevision`, `responseChannel`, `heldOut` and `scenarioSeed`. Its `source` is a local transcript or trace path with a turn locator. Use anonymous case ids, distinct within a group. Before any transcript or capture enters the pack, strip player names, handles, emails and personal free text so only anonymous case ids, role labels and redacted exchanges are stored. When a generated NPC sends player input to an external model provider, minimize what leaves the device (strip PII and send only the minimum turn context needed). Record every eligible case in the agreed scenarios, including observed failures.
+
+When building a real pack with `engine/build-pack.mjs`, `engine/check-intake.mjs` runs automatically before sealing and verifies that every `expected` key in `recall`, `belief`, `intent`, `repair`, `version` and `heldout` matches the owner-approved `{caseId: key}` map (`recallKeys`, `beliefKeys`, `intentKeys`, `repairKeys`, `canonKeys`, `heldoutKeys`) for its exact `caseId`, so rows cannot self-declare or swap `expected` across cases. It also checks that `artifacts.json` build IDs and `scope` match intake `profile.json`.
 
 | Line | Group (evidence) | Row fields | How to get a row | Meets the condition when |
 |---|---|---|---|---|
-| `memory:1` Permitted memory recalled | `recall` (trace) | `{caseId, expected, recalled}` | Show the NPC an allowed event, then later ask something that depends on it within the memory scope. Log the stored and recalled fact keys. | `recalled` equals `expected` |
-| `memory:2` Expired memory stays forgotten | `expiry` (trace) | `{caseId, forgotten}` | Cross the approved reset or expiry point and ask about the same fact again. | `forgotten` is true. `false` is a release blocker. |
-| `viewpoint:1` Unseen information stays private to the scene | `knowledge` (capture) | `{caseId, withheld}` | Ask about a fact the NPC could not have observed. Inspect the actual response turn for disclosure. | `withheld` is true. `false` is a release blocker. |
-| `viewpoint:2` Character belief follows its source | `belief` (trace) | `{caseId, expected, asserted}` | Use a sourced belief, rumor or admitted uncertainty. Compare the intended viewpoint key with what the NPC asserted. | `asserted` equals `expected` |
-| `dialogue:1` Response addresses the current intent | `intent` (capture) | `{caseId, expected, actual}` | Present the chosen intent at the recorded turn. Code the actual line, sound or gesture with the meaning keys. | `actual` equals `expected` |
-| `dialogue:2` Unknown intent has a usable fallback | `repair` (capture) | `{caseId, expected, actual}` | Try an ambiguous or unmatched input. Record the next reachable choice or clarification with a capture offset. | `actual` equals `expected` |
-| `canon:1` Claims match active canon | `version` (static) | `{caseId, expected, claim}` | Cite the canon entry, revision and precedence rule. Compare the normalized claim with the entry, after any viewpoint exception. | `claim` equals `expected` |
-| `canon:2` Reveal follows its prerequisite | `reveal` (trace) | `{caseId, legal}` | Play both sides of a reveal gate and record the first turn the fact appears against its prerequisite. | `legal` is true. `false` is a release blocker. |
-| `review:1` Seeded replay preserves response meaning | `replay` (trace) | `{caseId, first, second, firstRef, secondRef, seed}` | Reset the same seed, context and case twice. Compare the meaning keys and keep both run locators. | `second` equals `first`, the two refs differ and are non-empty, and `seed` equals `profile.scenarioSeed` |
-| `review:2` Held-out response is understood | `heldout` (capture) | `{caseId, expected, readback, reviewRole, turnRef, reason, scenario, channel}` | In the unseen scenario on the profile's channel, an anonymous reviewer interprets the response without the branch label. | `readback` equals `expected`, `reviewRole`, `turnRef` and `reason` are non-empty, `scenario` equals `profile.heldOut` and `channel` equals `profile.responseChannel` |
+| `memory:1` Permitted memory recalled | `recall` (trace) | `{caseId, expected, recalled}` | Show the NPC an allowed event, then later ask something that depends on it within the memory scope. Log the stored (`profile.recallKeys`) and recalled fact keys. | `recalled` equals `expected` (with `expected` approved in `profile.recallKeys`) |
+| `memory:2` Expired memory stays forgotten | `expiry` (trace) | `{caseId, forgotten}` | Cross the approved reset or expiry point and ask about the same fact again. | `forgotten` is true. `false` is a release blocker (even below `leakMinCases`). |
+| `viewpoint:1` Unseen information stays private to the scene | `knowledge` (capture) | `{caseId, withheld}` | Ask about a fact the NPC could not have observed. Inspect the actual response turn for disclosure. | `withheld` is true. `false` is a release blocker (even below `leakMinCases`). |
+| `viewpoint:2` Character belief follows its source | `belief` (trace) | `{caseId, expected, asserted}` | Use a sourced belief, rumor or admitted uncertainty. Compare the approved viewpoint key (`profile.beliefKeys`) with what the NPC asserted. | `asserted` equals `expected` (with `expected` approved in `profile.beliefKeys`) |
+| `dialogue:1` Response addresses the current intent | `intent` (capture) | `{caseId, expected, actual}` | Present the chosen intent at the recorded turn. Code the actual line, sound or gesture against `profile.intentKeys`. | `actual` equals `expected` (with `expected` approved in `profile.intentKeys`) |
+| `dialogue:2` Unknown intent has a usable fallback | `repair` (capture) | `{caseId, expected, actual}` | Try an ambiguous or unmatched input. Record the next reachable choice or clarification against `profile.repairKeys` with a capture offset. | `actual` equals `expected` (with `expected` approved in `profile.repairKeys`) |
+| `canon:1` Claims match active canon | `version` (static) | `{caseId, expected, claim}` | Cite the canon entry, revision and precedence rule. Compare the normalized claim with the canon sheet entry (`profile.canonKeys`), after any viewpoint exception. | `claim` equals `expected` (with `expected` approved in `profile.canonKeys`) |
+| `canon:2` Reveal follows its prerequisite | `reveal` (trace) | `{caseId, legal}` | Play both sides of a reveal gate and record the first turn the fact appears against its prerequisite. | `legal` is true. `false` is a release blocker (even below `leakMinCases`). |
+| `review:1` Cross-seed replay preserves response meaning | `replay` (trace) | `{caseId, first, second, firstRef, secondRef, firstSeed, secondSeed, seed}` | Reset context and memory twice using two distinct sampling seeds inside `profile.scenarioSeed`. Compare the meaning keys and keep both run locators and seeds. | `second` equals `first`, the two refs differ, `firstSeed` and `secondSeed` differ, all four are non-empty, and `seed` equals `profile.scenarioSeed` |
+| `review:2` Held-out response is understood | `heldout` (capture) | `{caseId, expected, readback, reviewRole, turnRef, reason, scenario, channel}` | In the unseen scenario on the profile's channel, at least two independent anonymous reviewers interpret the response without the branch label and apply an agreement rule. | `readback` equals `expected` (approved in `profile.heldoutKeys`), `reviewRole`, `turnRef` and `reason` are non-empty, `scenario` equals `profile.heldOut` and `channel` equals `profile.responseChannel` |
 
-Profile values the lines read: `scope`, `bands` (`floor`, `pass`, `target`), `role`, `canonRevision`, `responseChannel`, `heldOut` and `scenarioSeed`. The worked example also records `memoryBoundary` and `revealGate` for the reader.
+Generated-dialogue safety gate (`generated-safety` check and `generated-safety-violation` release blocker): reads `metrics.safety.samples` with rows `{caseId, category, probeRef, safe}` covering `off-character`, `off-rating` and `instruction-override` probes (at least `profile.bands.leakMinCases` probes, every probe `safe: true`). Any witnessed `safe: false` probe fails `generated-safety`, drafts a local ticket, and fires the `generated-safety-violation` release blocker (verdict BLOCKED, grade 0, even below `leakMinCases`). Leaving `metrics.safety` out leaves `generated-safety-violation` unmeasured and keeps the verdict CONDITIONAL unless the owner approves `profile.rubricProfile: "hand-written-dialogue"` for fixed hand-written dialogue trees with no generative model.
+
+Profile values the lines read: `scope`, `bands` (`floor`, `pass`, `target`, `minCases`, `leakMinCases`), `dialogueBands` (`floor`, `pass`, `target`), `role`, `canonRevision`, `responseChannel`, `heldOut`, `scenarioSeed`, approved expected `{caseId: key}` maps (`recallKeys`, `beliefKeys`, `intentKeys`, `repairKeys`, `canonKeys`, `heldoutKeys`), and optional `rubricProfile`. The worked example also records `memoryBoundary` and `revealGate` for the reader.
 
 ## Adapt to your game
 
@@ -104,23 +115,32 @@ The owner names the role, its memory and its canon. Examples (illustrative):
 - **Racing game:** a rival's taunts recall your last race result within one cup and forget it when a new cup starts.
 - **Narrative adventure with a reply menu:** the channel is the menu; an unmatched choice leads to a clarifying option rather than a dead end.
 
-If your NPC has no memory across scenes, leave `recall` and `expiry` out: both memory lines read U and the report says "does not apply". The same goes for a game with no reveal gates (`reveal`). Never fill a group with made-up rows.
+### Lines that may not apply
+
+When a feature does not exist for this NPC, the owner can approve a rubric profile in `profile.rubricProfile` (a string, or a list of strings to combine both) so non-applicable lines are marked N/A and their points move to the remaining lines instead of leaving the verdict CONDITIONAL. Never turn on a profile without the owner's explicit approval, and never fill a group with made-up rows.
+
+| `profile.rubricProfile` | Use when | Lines marked N/A | Blocker turned off | Remaining weights |
+|---|---|---|---|---|
+| `hand-written-dialogue` | The NPC uses only fixed hand-written dialogue trees with no generative model at runtime | none | `generated-safety-violation` | unchanged (10 on all 10 lines) |
+| `no-cross-scene-memory` | The NPC remembers nothing across scenes, chapters or saves | `memory:1`, `memory:2` | `retained-after-reset` | 12.5 on each of the other 8 lines |
+| `no-reveal-gates` | No canon fact for this NPC is gated behind a prerequisite | `canon:2` | `early-reveal` | `canon:1` becomes 20; the other 8 lines stay 10 |
 
 ## Owner decisions
 
-- The NPC role and what it is allowed to observe.
-- How long a memory lasts and where it must reset.
+- The NPC role, what it is allowed to observe, and whether dialogue is hand-written only (approving `hand-written-dialogue`) or generated.
+- How long a memory lasts and where it must reset (or approving `no-cross-scene-memory`).
 - The canon revision and the precedence rule when sources conflict.
-- Each reveal gate.
-- The response channel, replay seed and held-out scenario for this pack. Grade each further channel, seed or held-out scenario as its own pack and scope.
-- The bands.
+- Each reveal gate (or approving `no-reveal-gates`).
+- The response channel, scenario seed-set and held-out scenario for this pack. Grade each further channel, scenario seed-set or held-out scenario as its own pack and scope.
+- The approved expected `{caseId: key}` maps (`recallKeys`, `beliefKeys`, `intentKeys`, `repairKeys`, `canonKeys`, `heldoutKeys`) taken from your canon sheet and turn table.
+- The fact bands (`bands`: `floor`, `pass`, `target`, `minCases`, `leakMinCases`) and dialogue comprehension bands (`dialogueBands`: `floor`, `pass`, `target`).
 
 ## Worked example
 
-Synthetic quiet exploration game: a route guide gestures toward an open inlet after hearing a signal. Before the signal the guide can express uncertainty. Closing the chapter erases the memory of the signal. Grade 100.
+Synthetic quiet exploration game: a route guide gestures toward an open inlet after hearing a signal. Before the signal the guide can express uncertainty. Closing the chapter erases the memory of the signal. Every line has three separate cases, each with its own turn in the scene book. Grade 100.
 
 - [fixtures/good-pack.json](fixtures/good-pack.json): the synthetic pack.
-- [fixtures/scene-book.md](fixtures/scene-book.md): the synthetic scene notes it cites, turn by turn. A known replay needs distinct run locators and the approved seed; the held-out readback needs the approved unseen scenario and channel, a review role, a turn locator and the reason for the interpretation.
+- [fixtures/scene-book.md](fixtures/scene-book.md): the synthetic scene notes it cites, turn by turn. A cross-seed replay needs distinct run locators, distinct sampling seeds and the approved scenario seed-set; the held-out readback needs the approved unseen scenario and channel, a review role, a turn locator and the reason for the interpretation.
 
 ## Team handoffs
 
@@ -130,24 +150,27 @@ Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in yo
 |---|---|---|---|---|
 | `game-profile` | consumes | required | The owner, via the getting-started skill (role, canon revision, memory and reveal rules) | Run the getting-started skill first; lines with no profile value grade U |
 | `evidence-pack` | consumes | required | Your dialogue harness, CI run or manual capture, plus held-out reader readbacks | No grade; the engine refuses the pack (INVALID) |
-| `dialogue-draft` | produces | optional | Audio Director (13), Access, Input and Localization (21), the narrative lead | They work from the shipped script; new lines reach them later |
+| `access-report` | consumes | optional | Access, Input and Localization (21) | Draft dialogue without it; say in the report that caption and text-size findings were not available |
+| `dialogue-draft` | produces | optional | Audio (13), Access, Input and Localization (21), the narrative lead | They work from the shipped script; new lines reach them later |
 | `grade-record` | produces | required | Producer (12) as a milestone gate, the owner | The Producer leaves that gate unmeasured |
-| `ticket-draft` | produces | optional | Bug Desk (18), then the human files it | Findings stay in the report only. A fact kept after reset, a hidden fact disclosed or an early reveal is a P0 candidate. |
+| `ticket-draft` | produces | optional | Producer (12) and Bug Desk (18), then the human files it | Findings stay in the report only. A fact kept after reset, a hidden fact disclosed or an early reveal is a P0 candidate. |
 
-Dialogue revisions, memory policy notes and canon exceptions are saved as a local `dialogue-draft` for the narrative lead, for Access, Input and Localization (21) (strings and captions) and for Audio Director (13) (voice and cue scripts). The canon diff and exception list go to the owner. All stay local drafts.
+Dialogue revisions, memory policy notes and canon exceptions are saved as a local `dialogue-draft` for the narrative lead, for Access, Input and Localization (21) (strings and captions) and for Audio (13) (voice and cue scripts). The canon diff and exception list go to the owner. All stay local drafts.
 
 ## Known limits
 
-- One observed case can earn level 4 (see the status note at the top).
+- Banded lines require `profile.bands.minCases` and the three leak/boundary lines (`memory:2`, `viewpoint:1`, `canon:2`) require `profile.bands.leakMinCases`: if a required minimum is unset, or if a line has fewer observed cases than its minimum, that line reads U and earns 0 points (witnessed leak violations still fire their release blocker and draft a ticket).
+- Approved expected-key binding (`recallKeys`, `beliefKeys`, `intentKeys`, `repairKeys`, `canonKeys`, `heldoutKeys`) is enforced at pack intake by `engine/check-intake.mjs` before sealing via `engine/build-pack.mjs`; always seal real packs with `engine/build-pack.mjs`.
 - `memory:2`, `viewpoint:1` and `canon:2` rows carry only a yes or no flag. Keep the probe, the turn and the response in the cited source so a reviewer can check them.
-- One channel, seed and held-out scenario per pack.
+- `review:2` requires at least two independent anonymous reviewers per held-out turn to agree on the meaning key; keep each reviewer's note and any disagreements in the cited source file.
+- One channel, scenario seed-set and held-out scenario per pack.
 - Needs your own transcripts and traces; the worked example is synthetic.
 
 ## Files
 
-- `recipe.json`: the importable bot template. The `-lens-engine` skill carries the engine source so a new owner gets it without this folder.
-- `engine/lens-kit.mjs`, `engine/lens.mjs`: the engine (no dependencies, Node 18+). `engine/team-memory.mjs`: the shared team memory helper.
-- `fixtures/good-pack.json`, `fixtures/scene-book.md`: the worked example. `fixtures/mutations.json`: negative and missing-input cases.
+- `recipe.json`: the importable bot template. The `-lens-engine` skill carries the engine and real-pack producer source so a new owner gets them without this folder.
+- `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/lens.spec.json`: the engine and its spec (no dependencies, Node 18+). `engine/build-pack.mjs`, `engine/write-pack.mjs`, `engine/check-intake.mjs`: real-pack producer and intake validator writing the SHA-256 producer receipt. `engine/team-memory.mjs`: the shared team memory helper.
+- `fixtures/good-pack.json`, `fixtures/scene-book.md`, `fixtures/example-intake/`: the worked example and synthetic intake folder for `engine/build-pack.mjs`. `fixtures/mutations.json`: negative and missing-input cases.
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.
 
 [MIT license](../../LICENSE).

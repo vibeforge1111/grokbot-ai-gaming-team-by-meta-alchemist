@@ -4,8 +4,6 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Measure queue fill, wait times and bot representation and draft alternatives for a human queue owner.
 
-**Status: preview, not shipping.** The template works and its tests pass, but it is not held to the release standard. It still uses lens-kit 1.1.0, it has no pack producer with receipts, averages can ignore silent hours, and some lines probe this template's own code. Use it to draft queue options. Do not treat the grade as a release gate. The template README lists the remaining ship blockers.
-
 Template folder: [templates/25-matchmaking-lobby-fill](../../templates/25-matchmaking-lobby-fill/). Install and prompts: [HOW-TO-USE.md](../../templates/25-matchmaking-lobby-fill/HOW-TO-USE.md), [PROMPTS.md](../../templates/25-matchmaking-lobby-fill/PROMPTS.md).
 
 ## When to use it
@@ -27,8 +25,8 @@ Template folder: [templates/25-matchmaking-lobby-fill](../../templates/25-matchm
 ## Recommended process
 
 1. **Set up once:** run `lobby-fill-getting-started` and answer its questions one at a time, including the observation window and any bot-labelling rules.
-2. **Capture:** run `lobby-fill-count-snapshots` on the captures you have. Prefer a full window. Until the engine counts silent hours as zero, say so in the report if a region was quiet for most of the window.
-3. **Review:** run `lobby-fill-bot-honesty-check` and `lobby-fill-weekly-proposals`. Keep proposals as drafts for the queue owner.
-4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). For a real pack, run `node engine/lens.mjs <pack.json>`.
+2. **Capture:** run `lobby-fill-count-snapshots` when only aggregate counts exist, or prepare `input.json` (start from `node mm/scenario.mjs --print-input > input.json`) from your de-identified seat export. Set `windowStartHour` and `windowEndHour` so silent hours inside the window count as zero.
+3. **Review:** run `lobby-fill-bot-honesty-check` and `lobby-fill-weekly-proposals`. Keep proposals as drafts for the queue owner, and write the `lobby-fill-proposal` and `grade-record` team artifacts with `node mm/scenario.mjs <input.json> --team-artifact <proposal.json> --out <dir> --grade-artifact <grade-record.json>`.
+4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). For a real pack, write it with `node mm/scenario.mjs <input.json> --out <dir>` and run `node engine/lens.mjs <dir>/pack.json`.
 5. **File locally:** you decide what is sent or filed.
 

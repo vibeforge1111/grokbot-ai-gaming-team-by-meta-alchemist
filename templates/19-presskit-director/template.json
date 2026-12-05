@@ -5,7 +5,7 @@
   "slug": "19-presskit-director",
   "name": "Store Page & Presskit Director",
   "shortName": "Store Page",
-  "version": "1.0.1",
+  "version": "2.1.0",
   "status": "shipping",
   "summary": "Prepare store copy, screenshots and press assets that show what players actually do in your game, then check each destination's requirements.",
   "stage": "Ship",
@@ -20,8 +20,10 @@
     "store-presskit-getting-started",
     "store-art-format-auditor",
     "store-copy-and-metadata-checker",
-    "presskit-zip-zero-leak-compiler",
-    "store-presskit-lens-engine"
+    "presskit-assembly-and-leak-scan",
+    "store-presskit-lens-engine",
+    "store-presskit-lens-engine-part-2",
+    "store-presskit-lens-engine-part-3"
   ],
   "routines": [
     "store-presskit-weekly-grade"
@@ -29,21 +31,16 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-19-store-presskit-director",
-    "version": "1.3.0",
-    "hash": "sha256:1fe127411d0378a34102114652b4f71d4142390674aea70be8d2256c7517083a"
+    "version": "2.0.0",
+    "hash": "sha256:c638b8fb39876219762f66ae992fe7b049b05312601d979579000cc2faefab49"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
-  "evidence": {
-    "legacyGrade": 65,
-    "externalReviewMin": 4.5,
-    "externalReadiness": "after-fixes"
-  },
   "handoffs": {
-    "takesFrom": "Trailer Director, HUD (screenshots).",
-    "handsTo": "Streamer and Patch Notes (outreach)."
+    "takesFrom": "Trailer (10) and Studio (29) for media exports, Trailer (10) and Clipmaker (30) for clip lists, HUD (09) for screenshots, Producer (12) for reviewed pitch drafts, Sprites (17) for atlas manifests, Access (21) for accessibility reports, and Live Service (22) for trust records.",
+    "handsTo": "Streamer and Patch Notes (outreach). App Store also reads the store asset manifest."
   },
   "teamSpec": "1.0.0",
   "compat": {
@@ -95,17 +92,19 @@
       "artifact": "media-export-manifest",
       "required": false,
       "schema": "spec/artifacts/media-export-manifest.schema.json",
-      "whenMissing": "Continue: decode media from the current build yourself; media:1 stays unmeasured until you do. Never reuse unreviewed exports."
+      "whenMissing": "Continue: decode media from the current build yourself; icons-and-install:2 stays unmeasured until you do. Never reuse unreviewed exports."
     },
     {
       "artifact": "clip-list",
       "required": false,
-      "schema": "spec/artifacts/clip-list.schema.json"
+      "schema": "spec/artifacts/clip-list.schema.json",
+      "whenMissing": "Continue: select and decode clips from the current build yourself; note \"ASSUMPTION: no clip-list available\" in the report."
     },
     {
       "artifact": "hud-capture-set",
       "required": false,
-      "schema": "spec/artifacts/hud-capture-set.schema.json"
+      "schema": "spec/artifacts/hud-capture-set.schema.json",
+      "whenMissing": "Continue: capture current-build screenshots yourself; note \"ASSUMPTION: no hud-capture-set available\" in the report."
     },
     {
       "artifact": "access-report",
@@ -122,12 +121,14 @@
     {
       "artifact": "pitch-draft",
       "required": false,
-      "schema": "spec/artifacts/pitch-draft.schema.json"
+      "schema": "spec/artifacts/pitch-draft.schema.json",
+      "whenMissing": "Continue: draft store copy from the owner's approved feature list directly; note \"ASSUMPTION: no pitch-draft available\" in the report."
     },
     {
       "artifact": "atlas-manifest",
       "required": false,
-      "schema": "spec/artifacts/atlas-manifest.schema.json"
+      "schema": "spec/artifacts/atlas-manifest.schema.json",
+      "whenMissing": "Continue: inspect the destination art and icon files directly; note \"ASSUMPTION: no atlas-manifest available\" in the report."
     }
   ],
   "memory": {

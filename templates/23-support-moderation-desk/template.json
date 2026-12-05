@@ -4,8 +4,8 @@
   "slug": "23-support-moderation-desk",
   "name": "Community Support and Moderation Desk",
   "shortName": "Support Desk",
-  "version": "0.1.0",
-  "status": "preview",
+  "version": "3.0.0",
+  "status": "shipping",
   "summary": "Prepare support replies, moderation reviews and case digests from redacted local intake.",
   "stage": "Community operations",
   "credit": "@meta_alchemist",
@@ -17,13 +17,17 @@
   "gettingStarted": "support-desk-getting-started",
   "skills": [
     "support-desk-getting-started",
+    "support-desk-guard-probes",
     "support-desk-ticket-intake",
     "support-desk-scam-moderation",
     "support-desk-kb-approval-batch",
     "support-desk-daily-digest",
-    "file-to-shared-ledger",
+    "support-desk-file-to-shared-ledger",
     "support-desk-lens-engine",
-    "support-desk-domain-engine"
+    "support-desk-lens-engine-part-2",
+    "support-desk-lens-engine-part-3",
+    "support-desk-domain-engine",
+    "support-desk-domain-engine-part-2"
   ],
   "routines": [
     "support-desk-daily-digest",
@@ -33,8 +37,8 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-23-support-moderation-desk",
-    "version": "1.2.0",
-    "hash": "sha256:38a1235c220cd9d55ec09ccbdf809ed19d25a690f1ee1d1e56b4861dad029a7c"
+    "version": "2.1.0",
+    "hash": "sha256:74c33f2c6fb93ac5b0a528de044395f5ac59942503859f1a9293dbbc29a964f8"
   },
   "engine": {
     "cmd": [
@@ -51,7 +55,8 @@
       "evidence-pack": "^1.0.0",
       "incident-report": "^1.0.0",
       "entitlement-ledger": "^1.0.0",
-      "patch-notes-draft": "^1.0.0"
+      "patch-notes-draft": "^1.0.0",
+      "tracker-export": "^1.0.0"
     }
   },
   "produces": [
@@ -99,6 +104,11 @@
       "artifact": "patch-notes-draft",
       "required": false,
       "schema": "spec/artifacts/patch-notes-draft.schema.json"
+    },
+    {
+      "artifact": "tracker-export",
+      "required": false,
+      "schema": "spec/artifacts/tracker-export.schema.json"
     }
   ],
   "memory": {

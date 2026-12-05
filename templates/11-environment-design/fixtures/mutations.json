@@ -10,12 +10,11 @@
    }
   },
   {
-   "id": "visual-navigation:1#neg1",
+   "id": "visual-navigation:1#empty-landmarks.decisionPointsChecked",
    "line": "visual-navigation:1",
-   "expect": "fail",
-   "areas": [],
+   "expect": "U",
    "set": {
-    "metrics.landmarks.minOnScreenPx": 9
+    "metrics.landmarks.decisionPointsChecked": 0
    }
   },
   {
@@ -33,23 +32,6 @@
    "expect": "U",
    "set": {
     "metrics.locationOverlays.statesObserved": []
-   }
-  },
-  {
-   "id": "visual-navigation:2#empty-locationOverlays.measuredCases",
-   "line": "visual-navigation:2",
-   "expect": "U",
-   "set": {
-    "metrics.locationOverlays.measuredCases": 0
-   }
-  },
-  {
-   "id": "visual-navigation:2#neg1",
-   "line": "visual-navigation:2",
-   "expect": "fail",
-   "areas": [],
-   "set": {
-    "metrics.locationOverlays.unexpectedOverlays": 1
    }
   },
   {
@@ -91,7 +73,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.occlusionProbe.probesRun"
+    "metrics.occlusionProbe.failedProbes"
    ]
   },
   {
@@ -103,23 +85,12 @@
    }
   },
   {
-   "id": "camera-occlusion:2#neg1",
-   "line": "camera-occlusion:2",
-   "expect": "fail",
-   "areas": [
-    "camera-occlusion"
-   ],
-   "set": {
-    "metrics.occlusion.occludedCueFrames": 14
-   }
-  },
-  {
    "id": "camera-occlusion:2#missing",
    "line": "camera-occlusion:2",
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.occlusion.routes"
+    "metrics.occlusion.occludedCueFrames"
    ]
   },
   {
@@ -163,28 +134,40 @@
    }
   },
   {
-   "id": "environment-consistency:2#neg1",
-   "line": "environment-consistency:2",
-   "expect": "fail",
-   "areas": [
-    "art-direction"
-   ],
-   "set": {
-    "metrics.consistency.pairs": [
-     [
-      "#5b7f4a",
-      "#a04a4a"
-     ]
-    ]
-   }
-  },
-  {
    "id": "environment-consistency:2#missing",
    "line": "environment-consistency:2",
    "expect": "U",
    "areas": [],
    "del": [
     "metrics.consistency.devices"
+   ]
+  },
+  {
+   "id": "grounding#empty-grounding.objectsChecked",
+   "line": "grounding",
+   "expect": "U",
+   "set": {
+    "metrics.grounding.objectsChecked": 0
+   }
+  },
+  {
+   "id": "grounding#neg1",
+   "line": "grounding",
+   "expect": "fail",
+   "areas": [
+    "placement-and-grounding"
+   ],
+   "set": {
+    "metrics.grounding.rejected": 2
+   }
+  },
+  {
+   "id": "grounding#missing",
+   "line": "grounding",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.grounding.rejected"
    ]
   },
   {
@@ -200,7 +183,8 @@
       "schema": "sightline-v1",
       "seed": "sample-seed",
       "route": "exit",
-      "camera": "overview",
+      "camera": "player-follow",
+      "captureFps": 60,
       "expectedVisible": true,
       "rayVisible": true,
       "cueOccludedFrames": 0
@@ -225,6 +209,223 @@
    }
   },
   {
+   "line": "environment-consistency:2",
+   "expect": "U",
+   "id": "colourSamples#missing-row",
+   "set": {
+    "receipts.colourSamples": [
+     {
+      "id": "phone-stone",
+      "liveSha": "example-live-sha",
+      "artifact": "art-consistency",
+      "device": "phone",
+      "baseline": "desktop",
+      "material": "sandstone-trim",
+      "hex": "#c0af7d",
+      "baselineHex": "#c2b280"
+     },
+     {
+      "id": "tablet-moss",
+      "liveSha": "example-live-sha",
+      "artifact": "art-consistency",
+      "device": "tablet",
+      "baseline": "desktop",
+      "material": "foliage-moss",
+      "hex": "#5c804b",
+      "baselineHex": "#5b7f4a"
+     },
+     {
+      "id": "tablet-stone",
+      "liveSha": "example-live-sha",
+      "artifact": "art-consistency",
+      "device": "tablet",
+      "baseline": "desktop",
+      "material": "sandstone-trim",
+      "hex": "#c1b17f",
+      "baselineHex": "#c2b280"
+     }
+    ]
+   }
+  },
+  {
+   "line": "environment-consistency:2",
+   "expect": "U",
+   "id": "colourSamples#stale",
+   "set": {
+    "receipts.colourSamples.0.liveSha": "other-build"
+   }
+  },
+  {
+   "line": "environment-consistency:2",
+   "expect": "U",
+   "id": "colourSamples#artifact",
+   "set": {
+    "receipts.colourSamples.0.artifact": "unknown-artifact"
+   }
+  },
+  {
+   "id": "visual-navigation:1#bad-min-px",
+   "expect": "U",
+   "set": {
+    "profile.minLandmarkPx": 0
+   },
+   "line": "visual-navigation:1"
+  },
+  {
+   "id": "visual-navigation:1#neg-px",
+   "expect": "U",
+   "set": {
+    "metrics.landmarks.minOnScreenPx": -2
+   },
+   "line": "visual-navigation:1"
+  },
+  {
+   "id": "visual-navigation:1#neg-visible",
+   "expect": "U",
+   "set": {
+    "metrics.landmarks.decisionPointsWithVisibleLandmark": -1
+   },
+   "line": "visual-navigation:1"
+  },
+  {
+   "id": "visual-navigation:1#visible-over-checked",
+   "expect": "U",
+   "set": {
+    "metrics.landmarks.decisionPointsWithVisibleLandmark": 9
+   },
+   "line": "visual-navigation:1"
+  },
+  {
+   "id": "visual-navigation:1#vis-threshold-low",
+   "expect": "U",
+   "set": {
+    "profile.minLandmarkRouteVisibility": 0
+   },
+   "line": "visual-navigation:1"
+  },
+  {
+   "id": "visual-navigation:1#vis-threshold-high",
+   "expect": "U",
+   "set": {
+    "profile.minLandmarkRouteVisibility": 1.2
+   },
+   "line": "visual-navigation:1"
+  },
+  {
+   "id": "visual-navigation:1#wrong-device",
+   "expect": "U",
+   "set": {
+    "metrics.landmarks.device": "desktop"
+   },
+   "line": "visual-navigation:1"
+  },
+  {
+   "id": "visual-navigation:1#zero-px",
+   "expect": 0,
+   "set": {
+    "metrics.landmarks.minOnScreenPx": 0
+   },
+   "line": "visual-navigation:1"
+  },
+  {
+   "id": "visual-navigation:1#zero-visible",
+   "expect": 0,
+   "set": {
+    "metrics.landmarks.decisionPointsWithVisibleLandmark": 0
+   },
+   "line": "visual-navigation:1"
+  },
+  {
+   "id": "visual-navigation:1#too-small",
+   "expect": 2,
+   "set": {
+    "metrics.landmarks.minOnScreenPx": 9
+   },
+   "line": "visual-navigation:1"
+  },
+  {
+   "id": "visual-navigation:1#low-route-visibility",
+   "expect": 2,
+   "set": {
+    "metrics.landmarks.decisionPointsWithVisibleLandmark": 3
+   },
+   "line": "visual-navigation:1"
+  },
+  {
+   "id": "visual-navigation:2#neg-overlays",
+   "expect": "U",
+   "set": {
+    "metrics.locationOverlays.unexpectedOverlays": -1
+   },
+   "line": "visual-navigation:2"
+  },
+  {
+   "id": "visual-navigation:2#missing-state",
+   "expect": 1,
+   "set": {
+    "metrics.locationOverlays.statesObserved": [
+     "boss-fight"
+    ]
+   },
+   "line": "visual-navigation:2"
+  },
+  {
+   "id": "visual-navigation:2#unexpected-overlay",
+   "expect": 0,
+   "set": {
+    "metrics.locationOverlays.unexpectedOverlays": 1
+   },
+   "line": "visual-navigation:2"
+  },
+  {
+   "id": "camera-occlusion:1#neg-max-failed",
+   "expect": "U",
+   "set": {
+    "profile.maxFailedProbes": -1
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
+   "id": "camera-occlusion:1#hard-below-max",
+   "expect": "U",
+   "set": {
+    "profile.maxFailedProbes": 6
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
+   "id": "camera-occlusion:1#neg-failed",
+   "expect": "U",
+   "set": {
+    "metrics.occlusionProbe.failedProbes": -1
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
+   "id": "camera-occlusion:1#failed-over-run",
+   "expect": "U",
+   "set": {
+    "metrics.occlusionProbe.failedProbes": 300
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
+   "id": "camera-occlusion:1#minor-failed-probes",
+   "expect": 2,
+   "set": {
+    "metrics.occlusionProbe.failedProbes": 2
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
+   "id": "camera-occlusion:1#severe-failed-probes",
+   "expect": 0,
+   "set": {
+    "metrics.occlusionProbe.failedProbes": 8
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
    "id": "sightlines#incompatible",
    "expect": 1,
    "set": {
@@ -233,12 +434,266 @@
    "line": "camera-occlusion:1"
   },
   {
-   "id": "sightlines#hidden-cue",
+   "id": "sightlines#wrong-seed",
    "expect": 1,
+   "set": {
+    "receipts.sightlines.0.seed": "other-seed"
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
+   "id": "sightlines#wrong-route",
+   "expect": 1,
+   "set": {
+    "receipts.sightlines.0.route": "other-route"
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
+   "id": "sightlines#wrong-camera",
+   "expect": 1,
+   "set": {
+    "receipts.sightlines.0.camera": "free-cam"
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
+   "id": "sightlines#wrong-fps",
+   "expect": 1,
+   "set": {
+    "receipts.sightlines.0.captureFps": 30
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
+   "id": "sightlines#wrong-expected",
+   "expect": 1,
+   "set": {
+    "receipts.sightlines.0.expectedVisible": false
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
+   "id": "sightlines#hidden-cue",
+   "expect": 2,
    "set": {
     "receipts.sightlines.0.cueOccludedFrames": 2
    },
    "line": "camera-occlusion:1"
+  },
+  {
+   "id": "sightlines#hidden-cue-severe",
+   "expect": 0,
+   "set": {
+    "receipts.sightlines.0.cueOccludedFrames": 6
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
+   "id": "sightlines#ray-mismatch",
+   "expect": 2,
+   "set": {
+    "receipts.sightlines.0.rayVisible": false
+   },
+   "line": "camera-occlusion:1"
+  },
+  {
+   "id": "camera-occlusion:2#neg-frames",
+   "expect": "U",
+   "set": {
+    "metrics.occlusion.occludedCueFrames": -1
+   },
+   "line": "camera-occlusion:2"
+  },
+  {
+   "id": "camera-occlusion:2#neg-budget",
+   "expect": "U",
+   "set": {
+    "profile.maxOccludedCueFrames": -1
+   },
+   "line": "camera-occlusion:2"
+  },
+  {
+   "id": "camera-occlusion:2#hard-below-max",
+   "expect": "U",
+   "set": {
+    "profile.maxOccludedCueFrames": 6
+   },
+   "line": "camera-occlusion:2"
+  },
+  {
+   "id": "camera-occlusion:2#bad-fps-profile",
+   "expect": "U",
+   "set": {
+    "profile.captureFps": 0,
+    "metrics.occlusion.captureFps": 0
+   },
+   "line": "camera-occlusion:2"
+  },
+  {
+   "id": "camera-occlusion:2#wrong-fps",
+   "expect": "U",
+   "set": {
+    "metrics.occlusion.captureFps": 30
+   },
+   "line": "camera-occlusion:2"
+  },
+  {
+   "id": "camera-occlusion:2#minor-occlusion",
+   "expect": 2,
+   "set": {
+    "metrics.occlusion.occludedCueFrames": 2
+   },
+   "line": "camera-occlusion:2"
+  },
+  {
+   "id": "camera-occlusion:2#hidden-cue",
+   "expect": 0,
+   "set": {
+    "metrics.occlusion.occludedCueFrames": 14
+   },
+   "line": "camera-occlusion:2"
+  },
+  {
+   "id": "environment-consistency:2#neg-budget",
+   "expect": "U",
+   "set": {
+    "profile.maxArtDeltaE": -1
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "environment-consistency:2#hard-below-max",
+   "expect": "U",
+   "set": {
+    "profile.hardArtDeltaE": 4
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "environment-consistency:2#missing-device",
+   "expect": 1,
+   "set": {
+    "metrics.consistency.devices": [
+     "desktop"
+    ]
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "environment-consistency:2#compare-outside-devices",
+   "expect": "U",
+   "set": {
+    "profile.devices": [
+     "desktop",
+     "phone"
+    ],
+    "metrics.consistency.devices": [
+     "desktop",
+     "phone"
+    ]
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "environment-consistency:2#baseline-outside-devices",
+   "expect": "U",
+   "set": {
+    "profile.baselineDevice": "console"
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "environment-consistency:2#deltae-exceeded",
+   "expect": 2,
+   "set": {
+    "metrics.consistency.pairs": [
+     [
+      "#5b7f4a",
+      "#749658"
+     ]
+    ]
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "environment-consistency:2#deltae-severe",
+   "expect": 0,
+   "set": {
+    "metrics.consistency.pairs": [
+     [
+      "#5b7f4a",
+      "#a04a4a"
+     ]
+    ]
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "colourSamples#wrong-device-axis",
+   "expect": "U",
+   "set": {
+    "receipts.colourSamples.0.device": "console"
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "colourSamples#wrong-material-axis",
+   "expect": "U",
+   "set": {
+    "receipts.colourSamples.0.material": "unknown-material"
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "colourSamples#swapped-device",
+   "expect": 1,
+   "set": {
+    "receipts.colourSamples.0.device": "tablet",
+    "receipts.colourSamples.2.device": "phone"
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "colourSamples#wrong-baseline",
+   "expect": 1,
+   "set": {
+    "receipts.colourSamples.0.baseline": "console"
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "colourSamples#same-device-baseline",
+   "expect": 1,
+   "set": {
+    "receipts.colourSamples.0.baseline": "phone"
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "colourSamples#swapped-material",
+   "expect": 1,
+   "set": {
+    "receipts.colourSamples.0.material": "sandstone-trim",
+    "receipts.colourSamples.1.material": "foliage-moss"
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "colourSamples#deltae-exceeded",
+   "expect": 2,
+   "set": {
+    "receipts.colourSamples.0.hex": "#749658"
+   },
+   "line": "environment-consistency:2"
+  },
+  {
+   "id": "colourSamples#deltae-severe",
+   "expect": 0,
+   "set": {
+    "receipts.colourSamples.0.hex": "#a04a4a"
+   },
+   "line": "environment-consistency:2"
   }
  ]
 }

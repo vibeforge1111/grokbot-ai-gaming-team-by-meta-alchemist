@@ -1,0 +1,33 @@
+{
+  "id": "art-meta",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic live page metadata trace.",
+  "rows": [
+    {
+      "tag": "title",
+      "present": true,
+      "value": "Synthetic Game Title"
+    },
+    {
+      "tag": "description",
+      "present": true,
+      "value": "Short plain-English hook sentence."
+    },
+    {
+      "tag": "og:title",
+      "present": true,
+      "value": "Synthetic Game Title"
+    },
+    {
+      "tag": "og:image",
+      "present": true,
+      "value": "/share/og-card.png"
+    },
+    {
+      "tag": "twitter:card",
+      "present": true,
+      "value": "summary_large_image"
+    }
+  ]
+}

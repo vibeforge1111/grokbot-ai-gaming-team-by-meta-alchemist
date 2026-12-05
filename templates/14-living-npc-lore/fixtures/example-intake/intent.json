@@ -1,0 +1,20 @@
+{
+  "artifact": "receipt-intent",
+  "samples": [
+    {
+      "caseId": "intent-1",
+      "expected": "point to inlet",
+      "actual": "point to inlet"
+    },
+    {
+      "caseId": "intent-2",
+      "expected": "wave to follow",
+      "actual": "wave to follow"
+    },
+    {
+      "caseId": "intent-3",
+      "expected": "shake head",
+      "actual": "shake head"
+    }
+  ]
+}

@@ -43,6 +43,21 @@ const cases = [
   ["placeholder skill description", (t) => { const p = path.join(t, "skills", "duplicate-report-grouping", "SKILL.md"); fs.writeFileSync(p, fs.readFileSync(p, "utf8").replace(/^description: .*$/m, 'description: "Workflow skill duplicate-report-grouping"')); }, /frontmatter name and real description/],
   ["engine lens-kit drifts from the shared copy", (t) => fs.appendFileSync(path.join(t, "engine", "lens-kit.mjs"), "\n// drift\n"), /equals shared\/lens-kit/],
   ["HOW-TO-USE without option C", (t) => { const p = path.join(t, "HOW-TO-USE.md"); fs.writeFileSync(p, fs.readFileSync(p, "utf8").replace(/Option C/g, "Option X")); }, /options A, B and C/],
+  ["a skill too big for one paste", (t) => fs.appendFileSync(path.join(t, "skills", "duplicate-report-grouping", "SKILL.md"), "\n" + "x".repeat(70000) + "\n"), /duplicate-report-grouping: SKILL\.md fits one paste/],
+  ["engine parts out of order", (t) => {
+    for (const f of ["recipe.json", "template.json"]) {
+      const p = path.join(t, f), j = JSON.parse(fs.readFileSync(p)), list = f === "recipe.json" ? j.skills : j.skills;
+      const key = (x) => (typeof x === "string" ? x : x.name);
+      const i = list.findIndex((x) => key(x) === "bug-desk-triage-lens-engine-part-2");
+      [list[i], list[i + 1]] = [list[i + 1], list[i]];
+      fs.writeFileSync(p, JSON.stringify(j, null, 2));
+    }
+  }, /engine parts follow their engine skill/],
+  ["an engine part missing", (t) => {
+    const p = path.join(t, "recipe.json"), r = JSON.parse(fs.readFileSync(p));
+    r.skills = r.skills.filter((k) => k.name !== "bug-desk-triage-lens-engine-part-2");
+    fs.writeFileSync(p, JSON.stringify(r));
+  }, /a -lens-engine skill embeds the engine byte for byte/],
   ["share link with a wrong scheme", (t) => { const p = path.join(t, "template.json"), m = JSON.parse(fs.readFileSync(p)); m.install.grokBotShareLink = "https://example.com/x"; fs.writeFileSync(p, JSON.stringify(m)); }, /template\.json matches/],
 ];
 for (const [name, mutate, expect] of cases) {
@@ -78,4 +93,30 @@ test("Node skill frontmatter rejects malformed mappings and preserves scalar con
     ["description: a plain\n  continuation", "a plain continuation"]
   ];
   for (const [input, result] of valid) assert.equal(skillHeaders([header(input)])[0].description, result);
+});
+
+test("fails on: a bundled file that is newer than the copy inside the lens-engine skill", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "kit-"));
+  for (const d of ["spec", "scripts", "shared"]) fs.cpSync(path.join(ROOT, d), path.join(tmp, d), { recursive: true });
+  const t = path.join(tmp, "templates", "29-studio-director");
+  fs.cpSync(path.join(ROOT, "templates", "29-studio-director"), t, { recursive: true });
+  fs.appendFileSync(path.join(t, "tests", "lens-negative-fixtures.mjs"), "\n// drift\n");
+  const r = run(["--root", tmp, t]);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  assert.equal(r.status, 1, `expected failure\n${r.stdout}`);
+  assert.match(r.stdout, /bundled files in the engine skills match the files on disk[^\n]*tests\/lens-negative-fixtures\.mjs/);
+});
+
+test("fails on: two templates that ship a skill with the same name", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "kit-"));
+  for (const d of ["spec", "scripts", "shared"]) fs.cpSync(path.join(ROOT, d), path.join(tmp, d), { recursive: true });
+  for (const slug of ["01-game-feel", "18-bug-desk-triage"]) fs.cpSync(path.join(ROOT, "templates", slug), path.join(tmp, "templates", slug), { recursive: true });
+  // Give Game Feel a skill named like one of Bug Desk's.
+  const p = path.join(tmp, "templates", "01-game-feel", "template.json"), m = JSON.parse(fs.readFileSync(p));
+  m.skills = [...m.skills, "duplicate-report-grouping"];
+  fs.writeFileSync(p, JSON.stringify(m, null, 2));
+  const r = run(["--root", tmp]);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  assert.equal(r.status, 1, `expected failure\n${r.stdout}`);
+  assert.match(r.stdout, /skill names are unique across the kit: duplicate-report-grouping \(01-game-feel, 18-bug-desk-triage\)/);
 });

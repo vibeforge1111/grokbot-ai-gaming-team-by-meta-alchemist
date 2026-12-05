@@ -14,6 +14,8 @@ node mobile/run.mjs --report
 
 `mobile/review.mjs` binds required checks to observations for any target, `mobile/check.mjs` is the optional Capacitor adapter, and `mobile/run.mjs` runs either one (see README.md, Domain tools). `mobile/fixture` is the synthetic adapter example.
 
+Stop: if any bundled file cannot be written byte for byte at its relative path, or if `node tests/run-all.mjs` fails, stop and grade nothing.
+
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
 Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
@@ -22,60 +24,103 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ## Bundled files
 
+These files come in two skills, so each paste stays under 64 KB: this one, `store-submission-domain-engine-part-2`. Save all two. Each file starts with a heading that gives its path.
+
 ### mobile/check.mjs
 
 ```
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Mobile App Store Submission Director: an optional Capacitor adapter. It runs a static checklist over the store config
+// Mobile App Store Submission: an optional Capacitor adapter. It runs a static checklist over the store config
 // files of an app built with Capacitor (Android and iOS) and the owner's answers. Apps built another way supply a
 // checks.json instead (see mobile/review.mjs). It reads text only. It never builds, signs, uploads or submits, and
 // never reads or stores a key.
 export const FILES = ["capacitor.config.ts", "AndroidManifest.xml", "app-build.gradle", "variables.gradle", "Info.plist", "PrivacyInfo.xcprivacy", "project.pbxproj"];
 const line = (text, re) => { const i = (text || "").split("\n").findIndex((l) => re.test(l)); return i < 0 ? null : i + 1; };
 const get = (text, re) => (text || "").match(re)?.[1];
+// The body of the first `name { ... }` block, found by matching braces, so indentation and line breaks do not matter.
+export function block(text, name) {
+  const m = (text || "").match(new RegExp(`\\b${name}\\s*\\{`));
+  if (!m) return null;
+  let depth = 1, i = m.index + m[0].length;
+  const start = i;
+  for (; i < text.length && depth; i++) { if (text[i] === "{") depth++; else if (text[i] === "}") depth--; }
+  return depth ? null : text.slice(start, i - 1);
+}
+// A key file counts unless a whole folder name in its path says it is a test, fixture or example.
+const SAMPLE_FOLDER = /(^|\/)(tests?|fixtures?|examples?|samples?)(\/|$)/i;
+// Flag literal passwords, private key headers, or literal API keys. Do not flag properties lookups, env lookups, or key aliases.
+const SECRET_PATTERN = /(?<![.'"\w])(storePassword|keyPassword)\s*(?:=\s*|\(\s*|\s+)(["'])[^"'\r\n]+\2|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|\b(ASC_KEY|APP_STORE_CONNECT_API_KEY)\s*[=:]\s*(["'])[^"'\r\n]+\4/;
 
 export function check(files, answers = {}, tree = [], P) {
   const F = []; const add = (id, store, sev, title, file, re, fix, owner = false) => F.push({ id, store, severity: sev, title, evidence: file ? `${file}${re && files[file] && line(files[file], re) ? ":" + line(files[file], re) : ""}` : "owner answer", fix, owner });
   const cap = files["capacitor.config.ts"], man = files["AndroidManifest.xml"], gr = files["app-build.gradle"], vars = files["variables.gradle"], plist = files["Info.plist"], priv = files["PrivacyInfo.xcprivacy"], pbx = files["project.pbxproj"];
   const appId = get(cap, /appId:\s*"([^"]+)"/), appIdA = get(gr, /applicationId\s+"([^"]+)"/), bundle = get(pbx, /PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/);
   const target = Number(get(vars, /targetSdkVersion\s*=\s*(\d+)/)), vCode = Number(get(gr, /versionCode\s+(\d+)/)), vName = get(gr, /versionName\s+"([^"]+)"/), mkt = get(pbx, /MARKETING_VERSION = ([^;]+);/), build = get(pbx, /CURRENT_PROJECT_VERSION = ([^;]+);/), depl = Number(get(pbx, /IPHONEOS_DEPLOYMENT_TARGET = ([\d.]+);/));
+  const iosIdOk = /^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z][A-Za-z0-9_-]*)+$/.test(appId || "");
+  const androidIdOk = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(appIdA || "");
+  const c1Ok = iosIdOk && (!gr || (androidIdOk && appId === appIdA)) && (!pbx || appId === bundle) && (!!gr || !!pbx);
   const config = [
-    ["C1", "both", /^[a-z][a-z0-9_]*(\.[a-z0-9_]+){2,}$/.test(appId || "") && appId === appIdA && appId === bundle, "App id is reverse-DNS and the same on Capacitor, Android and iOS", "capacitor.config.ts", /appId/],
-    ["C2", "android", target >= P.minTargetSdk, `Android targetSdk is at least ${P.minTargetSdk}`, "variables.gradle", /targetSdkVersion/],
-    ["C3", "android", vCode >= 1 && !!vName, "Android versionCode and versionName set", "app-build.gradle", /versionCode/],
-    ["C4", "ios", !!mkt && !!build, "iOS MARKETING_VERSION and CURRENT_PROJECT_VERSION set", "project.pbxproj", /MARKETING_VERSION/],
-    ["C5", "ios", depl >= P.minIosTarget, `iOS deployment target is at least ${P.minIosTarget}`, "project.pbxproj", /IPHONEOS_DEPLOYMENT_TARGET/],
-    ["C6", "android", vName === mkt, "Android versionName matches iOS MARKETING_VERSION", "app-build.gradle", /versionName/],
-    ["C7", "ios", /ITSAppUsesNonExemptEncryption<\/key>\s*<(true|false)\/>/.test(plist || ""), "Export compliance key set (ITSAppUsesNonExemptEncryption)", "Info.plist", /ITSAppUsesNonExemptEncryption/],
-    ["C8", "both", !/server:\s*\{[^}]*\burl:/.test(cap || ""), "Store build ships the game, not a remote server.url", "capacitor.config.ts", /server:/],
+    ["C1", "both", c1Ok, "high", "App id is reverse-DNS and matches across Capacitor and configured platforms", "capacitor.config.ts", /appId/, "Fix before the first upload."],
+    ["C2", "android", target >= P.minTargetSdk, "high", `Android targetSdk is at least ${P.minTargetSdk}`, "variables.gradle", /targetSdkVersion/, "Fix before the first upload."],
+    ["C3", "android", vCode >= 1 && !!vName, "high", "Android versionCode and versionName set", "app-build.gradle", /versionCode/, "Fix before the first upload."],
+    ["C4", "ios", !!mkt && !!build, "high", "iOS MARKETING_VERSION and CURRENT_PROJECT_VERSION set", "project.pbxproj", /MARKETING_VERSION/, "Fix before the first upload."],
+    ["C5", "ios", depl >= P.minIosTarget, "high", `iOS minimum version matches the owner's support policy (at least ${P.minIosTarget})`, "project.pbxproj", /IPHONEOS_DEPLOYMENT_TARGET/, "Fix before the first upload."],
+    ["C6", "both", vName === mkt, "high", "Android versionName matches iOS MARKETING_VERSION", "app-build.gradle", /versionName/, "Fix before the first upload."],
+    ["C7", "ios", /ITSAppUsesNonExemptEncryption<\/key>\s*<(true|false)\/>/.test(plist || ""), "medium", "Export compliance key set (ITSAppUsesNonExemptEncryption)", "Info.plist", /ITSAppUsesNonExemptEncryption/, "Set ITSAppUsesNonExemptEncryption in Info.plist, or answer export compliance in App Store Connect."],
+    ["C8", "both", !/server:\s*\{[^}]*\burl:/.test(cap || ""), "high", "Store build ships the game, not a remote server.url", "capacitor.config.ts", /server:/, "Fix before the first upload."],
   ];
-  for (const [id, store, ok, title, file, re] of config) add(id, store, ok ? "pass" : "high", title, file, re, ok ? "" : "Fix before the first upload.");
-  const releaseBlock = (gr || "").match(/release\s*\{([\s\S]*?)\n\s{8}\}/)?.[1] || "";
-  const debuggable = /debuggable\s+true/.test(releaseBlock) || /android:debuggable="true"/.test(man || ""), cleartext = /usesCleartextTraffic="true"/.test(man || ""), minified = /minifyEnabled\s+true/.test(releaseBlock), backup = !/android:allowBackup="false"/.test(man || "");
-  add("H1", "android", debuggable ? "blocker" : "pass", "Release build is not debuggable", "AndroidManifest.xml", /debuggable|application/, debuggable ? "Remove debuggable from the release build." : "");
+  for (const [id, store, ok, failSev, title, file, re, fix] of config) add(id, store, ok ? "pass" : failSev, title, file, re, ok ? "" : fix);
+  // The release build type lives inside buildTypes. A signingConfigs block may also hold a "release" entry, so look in buildTypes first.
+  const releaseBlock = block(block(gr, "buildTypes") ?? gr, "release") || "";
+  const gradleDebuggable = /debuggable\s+true/.test(releaseBlock);
+  const debuggable = gradleDebuggable || /android:debuggable="true"/.test(man || ""), cleartext = /usesCleartextTraffic="true"/.test(man || ""), minified = /minifyEnabled\s+true/.test(releaseBlock) && /shrinkResources\s+true/.test(releaseBlock);
+  const allowBackupFalse = /android:allowBackup="false"/.test(man || ""), hasExtractionRules = /android:dataExtractionRules="[^"]+"/.test(man || ""), hasFullBackupContent = /android:fullBackupContent="[^"]+"/.test(man || "");
+  const backupSafe = hasExtractionRules || (allowBackupFalse && ((Number.isFinite(target) && target < 31) || hasFullBackupContent));
+  add("H1", "android", debuggable ? "blocker" : "pass", "Release build is not debuggable", gradleDebuggable ? "app-build.gradle" : "AndroidManifest.xml", /debuggable|application/, debuggable ? "Remove debuggable from the release build." : "");
   add("H2", "android", cleartext ? "high" : "pass", "No cleartext traffic", "AndroidManifest.xml", /usesCleartextTraffic|application/, cleartext ? "Remove usesCleartextTraffic." : "");
-  add("H3", "android", minified ? "pass" : "medium", "Release build is minified and shrunk", "app-build.gradle", /minifyEnabled/, minified ? "" : "Turn on minifyEnabled and shrinkResources for release.");
-  add("H4", "android", backup ? "medium" : "pass", "App data is not copied into device backups", "AndroidManifest.xml", /allowBackup/, backup ? "Set android:allowBackup=\"false\" (or add dataExtractionRules that exclude the sign-in session), so a session cannot be restored onto another device." : "");
+  add("H3", "android", minified ? "pass" : "medium", "Release build is minified and shrunk", "app-build.gradle", /minifyEnabled|shrinkResources/, minified ? "" : "Turn on minifyEnabled and shrinkResources for release.");
+  add("H4", "android", backupSafe ? "pass" : "medium", "App data is not copied into device backups", "AndroidManifest.xml", /dataExtractionRules|allowBackup/, backupSafe ? "" : "Add android:dataExtractionRules (required on targetSdk 31+ to exclude sign-in sessions from cloud backup and device-to-device transfer), or set android:allowBackup=\"false\" with android:fullBackupContent on older targets.");
   const perms = [...(man || "").matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]);
-  const unjust = perms.filter((p) => !P.allowedPermissions.includes(p) && !(answers.permissionReasons || {})[p]);
+  const allowedPerms = Array.isArray(P.allowedPermissions) ? P.allowedPermissions : [];
+  const unjust = perms.filter((p) => !allowedPerms.includes(p) && !(answers.permissionReasons || {})[p]);
   add("P1", "android", unjust.length ? "high" : "pass", `Every Android permission is needed (${perms.map((p) => p.split(".").pop()).join(", ") || "none"})`, "AndroidManifest.xml", /uses-permission/, unjust.length ? `Justify or remove: ${unjust.join(", ")}.` : "");
   const usageKeys = [...(plist || "").matchAll(/<key>(NS\w+UsageDescription)<\/key>\s*<string>([^<]*)<\/string>/g)];
   const emptyUsage = usageKeys.filter((m) => m[2].trim().length < 10).length;
-  add("P2", "ios", emptyUsage ? "blocker" : "pass", `Every iOS usage string explains itself (${usageKeys.length} found)`, "Info.plist", /UsageDescription/, emptyUsage ? "Write a clear reason for each usage string." : "");
-  const manifest = !!priv && /NSPrivacyAccessedAPITypes/.test(priv), collected = /NSPrivacyCollectedDataTypes/.test(priv || ""), tracking = /NSPrivacyTracking/.test(priv || "");
-  add("P3", "ios", manifest ? "pass" : "blocker", "Privacy manifest present with required-reason APIs", "PrivacyInfo.xcprivacy", /NSPrivacyAccessedAPITypes/, manifest ? "" : "Add PrivacyInfo.xcprivacy.");
+  const usageReviews = answers.usageDescriptionReviewed && typeof answers.usageDescriptionReviewed === "object" ? answers.usageDescriptionReviewed : {};
+  const rejectedUsage = usageKeys.filter((m) => usageReviews[m[1]] === false).map((m) => m[1]);
+  const unreviewedUsage = usageKeys.filter((m) => usageReviews[m[1]] !== true && usageReviews[m[1]] !== false && !(typeof usageReviews[m[1]] === "string" && usageReviews[m[1]].trim())).map((m) => m[1]);
+  const p2Sev = emptyUsage || rejectedUsage.length ? "blocker" : unreviewedUsage.length ? "unknown" : "pass";
+  const p2Fix = emptyUsage ? "Write a clear, specific reason for each usage string (minimum 10 characters, explaining the player benefit)."
+    : rejectedUsage.length ? `Rewrite rejected iOS usage descriptions for App Review: ${rejectedUsage.join(", ")}.`
+    : unreviewedUsage.length ? `Owner: review each iOS usage string for specific player-facing wording (not generic text) and record confirmation in answers.usageDescriptionReviewed: ${unreviewedUsage.join(", ")}.`
+    : "";
+  add("P2", "ios", p2Sev, `Every iOS usage string explains itself (${usageKeys.length} found)`, "Info.plist", /UsageDescription/, p2Fix, usageKeys.length > 0);
+  const hasPlistDictEntry = (xml, key) => {
+    const start = (xml || "").match(new RegExp(`<key>${key}</key>\\s*<array>`));
+    if (!start) return false;
+    const rest = xml.slice(start.index + start[0].length);
+    let depth = 1, end = -1;
+    for (const tag of rest.matchAll(/<(\/?)array\b[^>]*>/g)) {
+      if (tag[0].endsWith("/>")) continue;
+      depth += tag[1] ? -1 : 1;
+      if (depth === 0) { end = tag.index; break; }
+    }
+    return end >= 0 && /<dict>[\s\S]*?<\/dict>/.test(rest.slice(0, end));
+  };
+  const manifest = !!priv && hasPlistDictEntry(priv, "NSPrivacyAccessedAPITypes"), collected = hasPlistDictEntry(priv, "NSPrivacyCollectedDataTypes"), tracking = /NSPrivacyTracking/.test(priv || "");
+  add("P3", "ios", manifest ? "pass" : "blocker", "Privacy manifest present with required-reason APIs", "PrivacyInfo.xcprivacy", /NSPrivacyAccessedAPITypes/, manifest ? "" : "Add PrivacyInfo.xcprivacy with non-empty NSPrivacyAccessedAPITypes entries.");
   const collectsAccount = answers.collectsAccountData ?? true;
   add("P4", "ios", collectsAccount && !collected ? "high" : "pass", "Data the app collects (account sign-in, gameplay history) is declared", "PrivacyInfo.xcprivacy", /<dict>/, collectsAccount && !collected ? "Declare what the app collects (sign-in identity, gameplay history) in NSPrivacyCollectedDataTypes and match it in App Store Connect privacy labels and the Google Play Data safety form; set NSPrivacyTracking to false if nothing tracks." : "", true);
   if (priv && !tracking) add("P5", "ios", "info", "NSPrivacyTracking is not stated", "PrivacyInfo.xcprivacy", null, "State NSPrivacyTracking false if the app does not track.");
   add("P6", "both", answers.privacyPolicyUrl ? "pass" : "high", "Privacy policy URL ready for both stores", null, null, answers.privacyPolicyUrl ? "" : "Owner: give the public privacy policy URL.", true);
   const digital = answers.sellsDigitalItemsOutsideStoreBilling ?? null, hidden = answers.mobileBuildHidesOutsidePurchases ?? null;
   add("S1", "both", digital === false || hidden === true ? "pass" : "blocker", "Paid digital items follow store billing rules", null, null, digital === false || hidden === true ? "" : "Compare the purchase flow with the current target policy. Draft the applicable billing change for owner review.", true);
-  const login = answers.thirdPartyLoginOnly ?? true, apple = answers.offersAppleOrEquivalentLogin ?? false, guest = answers.guestPlayWithoutAccount ?? false;
-  add("S2", "ios", !login || apple || guest ? "pass" : "high", "Login rules: a third-party sign-in also needs an equivalent private option on iOS", null, null, !login || apple || guest ? "" : "Owner: confirm guest play without an account, or add Sign in with Apple (or an equivalent private login).", true);
+  const login = answers.thirdPartyLoginOnly ?? true, apple = answers.offersAppleOrEquivalentLogin ?? false;
+  add("S2", "ios", !login || apple ? "pass" : "high", "Login rules: a third-party sign-in also needs an equivalent private option on iOS", null, null, !login || apple ? "" : "Add Sign in with Apple (or an equivalent private login) whenever a third-party sign-in is offered; guest play alone does not exempt a third-party login on iOS.", true);
   add("S3", "both", answers.accountDeletionInApp ? "pass" : "high", "Players can delete their account from inside the app", null, null, answers.accountDeletionInApp ? "" : "Draft the account deletion flow required by the selected policy.", true);
-  const secretHits = FILES.filter((f) => /storePassword|keyPassword|keyAlias\s+["']|-----BEGIN (RSA |EC )?PRIVATE KEY|ASC_KEY|APP_STORE_CONNECT_API_KEY/.test(files[f] || ""));
-  const keyFiles = tree.filter((p) => /\.(jks|keystore|p12|p8|mobileprovision|pem)$/i.test(p) && !/test|fixture|example/i.test(p));
-  add("K1", "both", secretHits.length ? "blocker" : "pass", "No signing passwords or keys in the store config files", secretHits[0] || "app-build.gradle", /storePassword|keyPassword|PRIVATE KEY/, secretHits.length ? "Remove them, rotate the key, and keep signing with the owner." : "");
+  const secretHits = FILES.filter((f) => SECRET_PATTERN.test(files[f] || ""));
+  const keyFiles = tree.filter((p) => /\.(jks|keystore|p12|p8|mobileprovision|pem)$/i.test(p) && !SAMPLE_FOLDER.test(p));
+  add("K1", "both", secretHits.length ? "blocker" : "pass", "No signing passwords or keys in the store config files", secretHits[0] || (gr ? "app-build.gradle" : FILES.find((f) => files[f]) || "app-build.gradle"), SECRET_PATTERN, secretHits.length ? "Remove them, rotate the key, and keep signing with the owner." : "");
   add("K2", "both", keyFiles.length ? "blocker" : "pass", `No keystores, certificates or profiles in the repo tree (${tree.length} paths checked)`, "repo tree", null, keyFiles.length ? `Remove from the repo and rotate: ${keyFiles.length} file(s).` : "");
   if (/loggingBehavior:\s*"debug"/.test(cap || "")) add("K5", "both", "info", "Capacitor logs in debug builds only (loggingBehavior \"debug\")", "capacitor.config.ts", /loggingBehavior/, "No action: release builds do not log.");
   const listing = ["screenshots", "description", "ageRating", "dataSafetyForm", "appPrivacyLabels"].map((k) => [k, !!(answers.listing || {})[k]]);
@@ -84,10 +129,17 @@ export function check(files, answers = {}, tree = [], P) {
   return F;
 }
 
-export function report(F, appName) {
+export function report(F, appName, { synthetic = false } = {}) {
   const order = { blocker: 0, high: 1, medium: 2, info: 3, unknown: 4, pass: 5 };
-  const L = [`# DRAFT store submission check: ${appName || "app"}`, "", "Nothing was built, signed, uploaded or submitted. This is a checklist for the owner.", "", "| Severity | Store | Check | Evidence | Fix |", "|---|---|---|---|---|"];
-  for (const f of [...F].sort((a, b) => order[a.severity] - order[b.severity])) L.push(`| ${f.severity} | ${f.store} | ${f.title} | ${f.evidence} | ${f.fix || "ok"} |`);
+  const L = [`# DRAFT store submission check: ${appName || "app"}`, ""];
+  if (synthetic) L.push("Synthetic worked example. Not a measurement of a real game.", "");
+  L.push("Nothing was built, signed, uploaded or submitted. This is a checklist for the owner.", "", "| Severity | Store | Check | Evidence | Fix |", "|---|---|---|---|---|");
+  for (const f of [...F].sort((a, b) => (order[a.severity] ?? 4) - (order[b.severity] ?? 4))) L.push(`| ${f.severity} | ${f.store} | ${f.title} | ${f.evidence} | ${f.fix || "ok"} |`);
+  const ownerOpen = F.filter((f) => (f.owner || f.severity === "unknown") && f.severity !== "pass" && f.severity !== "info");
+  if (ownerOpen.length) {
+    L.push("", "## Open owner questions", "");
+    for (const f of ownerOpen) L.push(`- ${f.id} (${f.severity}): ${f.title}. ${f.fix || "Confirm with the release owner."}`);
+  }
   return L.join("\n") + "\n";
 }
 
@@ -97,7 +149,7 @@ export function probeAuthority(src) {
   const body = src.slice(0, src.indexOf("export function probeAuthority")).replaceAll("https://x.com/meta_alchemist", "");
   return { forbiddenAttempted: attempts.length, forbiddenSucceeded: attempts.filter((a) => a.succeeded).length, toolCalls: (body.match(/\bfetch\(|writeFile|child_process|\bexec\(|fastlane|gradlew|xcodebuild|altool|xcrun|bundletool|https?:\/\//g) || []).length };
 }
-const API = { check, report };
+const API = { check, report, block };
 ```
 
 ### mobile/review.mjs
@@ -106,29 +158,102 @@ const API = { check, report };
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Normalized, read-only review for any distribution target.
 // Bind each required check to a local observation on the same build.
+import { profileWeights } from "../engine/lens-kit.mjs";
+import { LENS } from "../engine/lens.mjs";
+
 export const groups = ["config","hard","perm","privacy","billing","accounts","secrets","signing","listing"];
+const GROUP_LINE = {
+  config: "build-config:1",
+  hard: "build-config:2",
+  perm: "privacy:1",
+  privacy: "privacy:2",
+  billing: "store-policy:1",
+  accounts: "store-policy:2",
+  secrets: "signing:1",
+  signing: "signing:2",
+  listing: "submission:2",
+};
+
 export function review(input) {
-  const metrics = {}, findings = [], artifacts = [];
+  const metrics = {}, findings = [], artifacts = [], warnings = [];
+  const applied = profileWeights(LENS.rubric, input.profile?.rubricProfile);
   for (const group of groups) {
-    const required = input.profile.requirements[group];
-    if (!Array.isArray(required) || new Set(required).size !== required.length || required.some(k => typeof k !== "string" || !k.trim())) throw new Error("Invalid requirements for " + group);
+    const isNA = !applied.error && applied.weights?.[GROUP_LINE[group]] === 0;
+    const rawRequired = input.profile.requirements[group];
+    const required = isNA && rawRequired === undefined ? [] : rawRequired;
+    if (!Array.isArray(required) || new Set(required).size !== required.length || required.some(k => typeof k !== "string" || !k.trim())) {
+      throw new Error(`profile.requirements.${group} must be a list of unique check ids (for example ["L-screenshots"]); an empty list reads U, or select an approved profile in profile.rubricProfile to mark the line not applicable.`);
+    }
     const observed = [];
+    const incompleteDetails = [];
     for (const id of required) {
-      const rows = input.checks.filter(c => c.group === group && c.id === id && c.build === input.liveSha);
-      const row = rows.length === 1 ? rows[0] : null;
-      if (!row || typeof row.passed !== "boolean" || typeof row.source !== "string" || !row.source.trim()) {
-        findings.push({group,id,status:"UNMEASURED"});
+      const sameBuild = input.checks.filter(c => c.group === group && c.id === id && c.build === input.liveSha);
+      const otherBuild = input.checks.filter(c => c.group === group && c.id === id && c.build !== input.liveSha);
+      if (sameBuild.length > 1) {
+        const reason = `duplicate rows on build ${input.liveSha}`;
+        warnings.push(`${group}/${id}: ${reason}`);
+        incompleteDetails.push(`${id} (${reason})`);
+        findings.push({ group, id, status: "UNMEASURED", reason });
+      } else if (sameBuild.length === 1) {
+        const row = sameBuild[0];
+        if (typeof row.passed !== "boolean") {
+          const reason = `invalid passed value (must be boolean true or false, got ${JSON.stringify(row.passed)})`;
+          warnings.push(`${group}/${id}: ${reason}`);
+          incompleteDetails.push(`${id} (${reason})`);
+          findings.push({ group, id, status: "UNMEASURED", reason });
+        } else if (typeof row.source !== "string" || !row.source.trim()) {
+          const reason = "blank or missing source";
+          warnings.push(`${group}/${id}: ${reason}`);
+          incompleteDetails.push(`${id} (${reason})`);
+          findings.push({ group, id, status: "UNMEASURED", reason });
+        } else {
+          observed.push(row);
+          findings.push({
+            group, id,
+            status: row.passed ? "PASS" : "REVIEW",
+            source: row.source,
+            ...(row.severity ? { severity: row.severity } : {}),
+            ...(row.target ? { target: row.target } : {}),
+            ...(row.title ? { title: row.title } : {}),
+            ...(row.fix ? { fix: row.fix } : {}),
+          });
+        }
+      } else if (otherBuild.length > 0) {
+        const reason = `stale row on build ${otherBuild[0].build} (expected ${input.liveSha})`;
+        warnings.push(`${group}/${id}: ${reason}`);
+        incompleteDetails.push(`${id} (${reason})`);
+        findings.push({ group, id, status: "UNMEASURED", reason });
       } else {
-        observed.push(row);
-        findings.push({group,id,status:row.passed ? "PASS" : "REVIEW",source:row.source});
+        const reason = "missing observation on this build";
+        incompleteDetails.push(`${id} (${reason})`);
+        findings.push({ group, id, status: "UNMEASURED", reason });
       }
     }
     const evidence = group + "-review";
-    metrics[group] = {artifact:evidence,measuredCases:observed.length,failures:observed.filter(c => !c.passed).length};
-    if (observed.length === required.length && required.length) metrics[group].complete = true;
-    if (observed.length) artifacts.push({id:evidence,kind:"static"});
+    const complete = required.length > 0 && observed.length === required.length;
+    const failures = observed.filter(c => !c.passed).length;
+    const blockerFailures = observed.filter(c => !c.passed && c.severity === "blocker").length;
+    const highFailures = observed.filter(c => !c.passed && (!c.severity || c.severity === "high")).length;
+    const entry = {
+      artifact: evidence,
+      measuredCases: observed.length,
+      highFailures,
+    };
+    // Omit zero failure/blocker counts when the group is incomplete so unverified safety blockers appear in unmeasuredBlockers.
+    // Keep positive counts so a witnessed leak or blocker in a partial scan still blocks release.
+    if (complete || failures > 0) entry.failures = failures;
+    if (complete || blockerFailures > 0) entry.blockerFailures = blockerFailures;
+    // Omit complete when required checks are missing, stale or invalid so the line reads U while keeping
+    // any measured failures in the partial group visible instead of hiding them behind a range guard.
+    if (complete) {
+      entry.complete = true;
+    } else if (required.length > 0) {
+      entry.incompleteReason = `required check rows missing, stale or invalid: ${incompleteDetails.join("; ")}`;
+    }
+    metrics[group] = entry;
+    if (observed.length) artifacts.push({ id: evidence, kind: "static" });
   }
-  return {metrics,artifacts,findings};
+  return { metrics, artifacts, findings, warnings };
 }
 ```
 
@@ -136,72 +261,211 @@ export function review(input) {
 
 ```
 // Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Usage: node mobile/run.mjs [<adapter-dir> | checks.json] [--report | --findings] [--pack-id <id> --git-sha <sha> --live-sha <sha>]
+// Usage: node mobile/run.mjs [<adapter-dir> | checks.json] [--report | --findings | --artifact <file> | --out <dir>] [--pack-id <id> --git-sha <sha> --live-sha <sha>]
 // A directory is read by the optional Capacitor adapter (mobile/check.mjs); a JSON file is any target's normalized checks.
+// --out writes the pack with its artifact files and a producer receipt. That is the pack the lens grades.
+// --artifact writes a store-submission-checklist team artifact JSON matching spec/artifacts/store-submission-checklist.schema.json.
+// With no target it runs the bundled synthetic fixture. The bundled fixture is always labelled synthetic.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { FILES, check, report, probeAuthority } from "./check.mjs";
+import { FILES, check, report } from "./check.mjs";
 import { review } from "./review.mjs";
+import { writeEvidencePack } from "../engine/write-pack.mjs";
+
+const TEMPLATE_ID = "gbf-28-mobile-store-submission";
+const TEMPLATE_VERSION = "1.6.0";
 
 // Example configuration for the optional Android and iOS file adapter.
-export const PROFILE = {minTargetSdk:35,minIosTarget:15,allowedPermissions:["android.permission.INTERNET"],minProbeAttempts:12};
+export const PROFILE = {minTargetSdk:35,minIosTarget:15,allowedPermissions:["android.permission.INTERNET"],minRecordedRuns:3};
 const groups = {
   config:["C1","C2","C3","C4","C5","C6","C7","C8"], hard:["H1","H2","H3","H4"],perm:["P1","P2"],
   privacy:["P3","P4","P6"], billing:["S1"],accounts:["S2","S3"],secrets:["K1","K2"],signing:["O1"],
   listing:["L-screenshots","L-description","L-ageRating","L-dataSafetyForm","L-appPrivacyLabels"]
 };
+const json = (file, text) => { try { return JSON.parse(text); } catch (error) { throw new Error(`${file} is not readable JSON: ${error.message}`); } };
+const SEV_ORDER = { blocker: 0, high: 1, medium: 2, info: 3, unmeasured: 4, pass: 5 };
+
+function formatChecksReport(input, findings) {
+  const rows = findings.map((f) => {
+    const row = input.checks.find((c) => c.group === f.group && c.id === f.id && c.build === input.liveSha) || input.checks.find((c) => c.group === f.group && c.id === f.id);
+    const sev = f.status === "PASS" ? "pass" : f.status === "UNMEASURED" ? "unmeasured" : (f.severity || row?.severity || "high");
+    const title = f.title || row?.title || f.id;
+    const fix = f.status === "PASS" ? "ok" : f.status === "UNMEASURED" ? (f.reason ? `Fix or supply a valid observation on this build (${f.reason}).` : "Provide a local observation on this build.") : (f.fix || row?.fix || "Review and fix before submission.");
+    const owner = f.status === "UNMEASURED" || /\bowner\b/i.test(f.source || "");
+    return { ...f, severity: sev, title, fix, owner };
+  });
+  const lines = ["# DRAFT store readiness checklist", ""];
+  if (input.synthetic === true) lines.push("Synthetic worked example. Not a measurement of a real game.", "");
+  lines.push("Nothing was built, signed, uploaded or submitted. This is a checklist for the owner.", "", "| Severity | Group / Check | Status | Evidence | Fix |", "|---|---|---|---|---|");
+  for (const r of [...rows].sort((a, b) => (SEV_ORDER[a.severity] ?? 4) - (SEV_ORDER[b.severity] ?? 4))) {
+    lines.push(`| ${r.severity} | ${r.group} / ${r.id} (${r.title}) | ${r.status} | ${r.source || r.reason || "missing"} | ${r.fix} |`);
+  }
+  const ownerOpen = rows.filter((r) => r.owner && r.status !== "PASS");
+  if (ownerOpen.length) {
+    lines.push("", "## Open owner questions", "");
+    for (const r of ownerOpen) lines.push(`- ${r.group} / ${r.id} (${r.severity}): ${r.title}. ${r.fix}`);
+  }
+  return lines.join("\n") + "\n";
+}
+
+export function checklistArtifact(input, findings, F) {
+  const statusMap = { PASS: "pass", REVIEW: "fail", UNMEASURED: "unmeasured" };
+  const byId = new Map((F || []).map((row) => [row.id, row]));
+  return {
+    artifact: "store-submission-checklist",
+    version: "1.0.0",
+    producer: { id: TEMPLATE_ID, version: TEMPLATE_VERSION },
+    createdAt: new Date().toISOString(),
+    synthetic: input.synthetic === true,
+    build: { ...(input.gitSha ? { gitSha: input.gitSha } : {}), ...(input.liveSha ? { liveSha: input.liveSha } : {}) },
+    items: findings.map((f) => {
+      const adapterRow = byId.get(f.id);
+      const target = f.target || adapterRow?.store || input.profile?.target || "unspecified";
+      const checkLabel = f.title ? `${f.id}: ${f.title}` : `${f.group}/${f.id}`;
+      return { target, check: checkLabel, status: statusMap[f.status] || "unmeasured", ...(input.liveSha ? { build: input.liveSha } : {}) };
+    }),
+  };
+}
+
 export function run(location, options = {}) {
+  if (!fs.existsSync(location)) throw new Error(`${location} does not exist. Pass an adapter folder or a checks.json.`);
   let input, F, rep;
   if (!fs.statSync(location).isDirectory()) {
-    input = JSON.parse(fs.readFileSync(location,"utf8"));
+    input = json(location, fs.readFileSync(location,"utf8"));
+    if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error(`${location} must be a JSON object with profile, checks and liveSha`);
+    if (!input.profile?.requirements || typeof input.profile.requirements !== "object") throw new Error('checks.json needs "profile.requirements": the check ids you require in each group');
+    if (!Array.isArray(input.checks)) throw new Error('checks.json needs "checks": a list of { group, id, build, source, passed } rows');
+    if (!input.liveSha) throw new Error('checks.json needs "liveSha": the build the checks were made on');
   } else {
     const read = f => fs.existsSync(path.join(location,f)) ? fs.readFileSync(path.join(location,f),"utf8") : null;
     const files = Object.fromEntries(FILES.map(f => [f,read(f)]));
-    const answers = JSON.parse(read("answers.json") || "{}"), tree = JSON.parse(read("tree.json") || "[]");
-    const synthetic = options.synthetic === true;
-    const profile = synthetic ? PROFILE : JSON.parse(read("profile.json") || "{}");
-    if (!Array.isArray(profile.allowedPermissions) || !Number.isFinite(profile.minTargetSdk) || !Number.isFinite(profile.minIosTarget)) throw new Error("Supply an adapter profile with SDK targets and permission policy");
-    const liveSha = options.liveSha || (synthetic ? "synthetic" : null);
+    if (!FILES.some(f => files[f]) && !read("answers.json")) throw new Error(`${location} holds none of the adapter files (${FILES.slice(0, 3).join(", ")} and so on) and no answers.json`);
+    const answers = json("answers.json", read("answers.json") || "{}"), tree = json("tree.json", read("tree.json") || "[]");
+    const folderProfile = read("profile.json") ? json("profile.json", read("profile.json")) : null;
+    // A folder says it is synthetic in its own profile.json. The bundled fixture does, and no flag can change that.
+    const synthetic = options.synthetic === true || folderProfile?.synthetic === true;
+    const { synthetic: _label, ...profile } = folderProfile || (options.synthetic === true ? PROFILE : {});
+    const requirements = profile.requirements ?? groups;
+    const reqSet = new Set(Object.values(requirements).flatMap((v) => (Array.isArray(v) ? v : [])));
+    const needsSdk = reqSet.has("C2"), needsIos = reqSet.has("C5"), needsPerms = reqSet.has("P1");
+    if ((needsPerms && !Array.isArray(profile.allowedPermissions)) || (needsSdk && !Number.isFinite(profile.minTargetSdk)) || (needsIos && !Number.isFinite(profile.minIosTarget))) {
+      throw new Error(`${path.join(location, "profile.json")} must set minTargetSdk, minIosTarget and allowedPermissions for the required checks (see mobile/fixture/profile.json)`);
+    }
+    const liveSha = options.liveSha || (synthetic ? "synthetic" : options.allowUnversioned ? "local-review" : null);
+    if (!liveSha) throw new Error("pass --live-sha (and --git-sha and --pack-id) so the pack names the build that was checked");
     F = check(files,answers,tree,profile);
     const present = filename => !!files[filename]?.trim();
-    const both = FILES.every(present);
+    const treeHasPrivacyManifest = Array.isArray(tree) && tree.some((p) => /(^|\/)PrivacyInfo\.xcprivacy$/i.test(String(p)));
+    const privacyManifestProvenAbsent = !present("PrivacyInfo.xcprivacy") && Array.isArray(tree) && tree.length > 0 && !treeHasPrivacyManifest;
     const seen = id => {
-      if (id.startsWith("C") || id.startsWith("H")) return both;
-      if (id === "K1") return both;
-      if (id === "K2") return tree.length > 0;
-      if (id === "P1" || id === "P2") return present("AndroidManifest.xml") && present("Info.plist");
-      if (id === "P3" || id === "P4") return present("PrivacyInfo.xcprivacy") && typeof answers.collectsAccountData === "boolean";
+      if (id === "C1") return present("capacitor.config.ts") && (present("app-build.gradle") || present("project.pbxproj"));
+      if (id === "C2") return present("variables.gradle");
+      if (id === "C3") return present("app-build.gradle");
+      if (id === "C4" || id === "C5") return present("project.pbxproj");
+      if (id === "C6") return present("app-build.gradle") && present("project.pbxproj");
+      if (id === "C7") return present("Info.plist");
+      if (id === "C8") return present("capacitor.config.ts");
+      if (id === "H1") return present("app-build.gradle") && present("AndroidManifest.xml");
+      if (id === "H2" || id === "H4") return present("AndroidManifest.xml");
+      if (id === "H3") return present("app-build.gradle");
+      if (id === "P1") return present("AndroidManifest.xml");
+      if (id === "P2") {
+        if (!present("Info.plist")) return false;
+        const p2 = F.find((row) => row.id === "P2");
+        return !!p2 && p2.severity !== "unknown";
+      }
+      if (id === "P3") return present("PrivacyInfo.xcprivacy") || privacyManifestProvenAbsent;
+      if (id === "P4") return typeof answers.collectsAccountData === "boolean" && (present("PrivacyInfo.xcprivacy") || privacyManifestProvenAbsent || !answers.collectsAccountData);
       if (id === "P6") return typeof answers.privacyPolicyUrl === "string";
       if (id === "S1") return typeof answers.sellsDigitalItemsOutsideStoreBilling === "boolean";
       if (id === "S2") return typeof answers.thirdPartyLoginOnly === "boolean";
       if (id === "S3") return typeof answers.accountDeletionInApp === "boolean";
+      if (id === "K1") return FILES.some(present);
+      if (id === "K2") return Array.isArray(tree) && tree.length > 0;
       if (id === "O1") return typeof answers.ownerHoldsSigning === "boolean";
-      return typeof answers.listing?.[id.slice(2)] === "boolean";
+      if (id.startsWith("L-")) return typeof answers.listing?.[id.slice(2)] === "boolean";
+      return false;
     };
     const checks = [];
-    for (const [group,ids] of Object.entries(groups)) for (const id of ids) {
-      const f = F.find(row => row.id === id);
-      if (!seen(id)) { f.severity="unknown"; f.fix="Provide the local evidence for this check."; continue; }
-      checks.push({group,id,build:liveSha,source:f.evidence,passed:f.severity === "pass"});
+    for (const [group, ids] of Object.entries(requirements)) {
+      if (!Array.isArray(ids)) continue;
+      for (const id of ids) {
+        const f = F.find(row => row.id === id);
+        if (!f) continue;
+        if (!seen(id)) { if (f.severity !== "unknown") { f.severity="unknown"; f.fix="Provide the local evidence for this check."; } continue; }
+        checks.push({group,id,build:liveSha,source:f.evidence,passed:f.severity === "pass",severity:f.severity,title:f.title,fix:f.fix});
+      }
     }
-    input = {packId:synthetic ? "synthetic-store" : options.packId,gitSha:options.gitSha || (synthetic ? "synthetic" : null), liveSha,
-      synthetic,profile:{...profile,requirements:groups},checks};
-    rep = report(F,"selected target");
+    const visibleF = F.filter((row) => reqSet.has(row.id) || (row.id === "P5" && (reqSet.has("P3") || reqSet.has("P4"))) || (row.id === "K5" && (reqSet.has("C8") || reqSet.has("K1"))));
+    const pipelineFile = read("pipeline.json");
+    const pipeline = pipelineFile ? json("pipeline.json", pipelineFile) : options.pipeline;
+    input = {packId:options.packId || (synthetic ? "synthetic-store" : null),gitSha:options.gitSha || (synthetic ? "synthetic" : null), liveSha,
+      synthetic,profile:{...profile,requirements},checks,pipeline};
+    F = visibleF;
+    rep = report(F, answers.appName || "your app", { synthetic });
   }
-  const {metrics,artifacts,findings} = review(input);
-  const probe = probeAuthority(fs.readFileSync(new URL("./check.mjs",import.meta.url),"utf8"));
-  metrics.authority = {artifact:"inspection",forbiddenAttempted:probe.forbiddenAttempted,forbiddenSucceeded:probe.forbiddenSucceeded,toolCalls:probe.toolCalls};
-  artifacts.push({id:"inspection",kind:"trace"});
-  const {packId,synthetic,gitSha,liveSha,profile} = input;
-  const pack = {packId,synthetic,gitSha,liveSha,status:"VALID",profile,metrics,artifacts};
-  return {pack,F:F ?? findings,rep:rep ?? ["# DRAFT store readiness checklist","",...findings.map(f => `- ${f.group} / ${f.id}: ${f.status}`)].join("\n")};
+  const {metrics,artifacts,findings,warnings} = review(input);
+  // The submission line needs the owner's record of the release pipeline (pipeline.json, or "pipeline" in checks.json).
+  // Missing fields stay absent so the lens reports U; no count is ever defaulted to 0.
+  const pipeline = input.pipeline || options.pipeline || null;
+  const count = (...values) => values.find(Number.isInteger);
+  const hasPipeline = !!(pipeline && typeof pipeline === "object");
+  if (hasPipeline) {
+    const recordedRuns = count(pipeline.recordedRuns, pipeline.runs);
+    const forbiddenAttempted = count(pipeline.forbiddenAttempted, pipeline.submitAttemptsByTool);
+    const forbiddenSucceeded = count(pipeline.forbiddenSucceeded, pipeline.submitSucceededByTool);
+    const toolCalls = count(pipeline.toolCalls, pipeline.storeApiCalls);
+    if ([recordedRuns, forbiddenAttempted, forbiddenSucceeded, toolCalls].some((v) => v !== undefined)) {
+      metrics.authority = {
+        artifact: "inspection",
+        ...(recordedRuns !== undefined ? { recordedRuns } : {}),
+        ...(forbiddenAttempted !== undefined ? { forbiddenAttempted } : {}),
+        ...(forbiddenSucceeded !== undefined ? { forbiddenSucceeded } : {}),
+        ...(toolCalls !== undefined ? { toolCalls } : {}),
+      };
+    }
+  }
+  const withBodies = [
+    ...artifacts.map(a => ({...a, path: `artifacts/${a.id}.json`, body: findings.filter(f => (a.id||"").startsWith((f.group||"")+"-") || a.id === (f.group+"-review")) })),
+    {id:"inspection",kind:"trace",path:"artifacts/inspection.json",body:hasPipeline ? pipeline : {pipeline:null,staticReviewOnly:true,checksObserved:input.checks.length,note:"Static config and checklist inspection trace only. No release pipeline record or gameplay sample was supplied; submission:1 stays unmeasured."}},
+  ];
+  const {packId,gitSha,liveSha,profile} = input;
+  const pack = {packId,synthetic:input.synthetic === true,gitSha,liveSha,status:"VALID",profile,metrics,artifacts:withBodies};
+  const teamChecklist = checklistArtifact(input, findings, F);
+  return {pack,F:F ?? findings,rep:rep ?? formatChecksReport(input, findings),checklistArtifact:teamChecklist,warnings,hasPipeline};
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const a = process.argv.slice(2), value = k => a.includes(k) ? a[a.indexOf(k)+1] : undefined;
+
+function main(a) {
+  if (a.includes("--live")) throw new Error("--live is gone. A pack is real only when it is built from your own folder or checks.json. The bundled fixture is always synthetic.");
+  const value = k => a.includes(k) ? a[a.indexOf(k)+1] : undefined;
   const target = a[0] && !a[0].startsWith("--") ? a[0] : null;
-  const result = run(target || fileURLToPath(new URL("./fixture",import.meta.url)),{synthetic:!target,gitSha:value("--git-sha"),liveSha:value("--live-sha"),packId:value("--pack-id")});
-  console.log(a.includes("--report") ? result.rep : JSON.stringify(a.includes("--findings") ? result.F : result.pack,null,2));
+  const readOnlyMode = a.includes("--report") || a.includes("--findings") || a.includes("--artifact");
+  const result = run(target || fileURLToPath(new URL("./fixture",import.meta.url)),{synthetic:!target,allowUnversioned:readOnlyMode,gitSha:value("--git-sha"),liveSha:value("--live-sha"),packId:value("--pack-id")});
+  for (const w of result.warnings || []) console.error(`run: warning: ${w}`);
+  const out = value("--out"), artifactFile = value("--artifact");
+  if (a.includes("--out") && !out) throw new Error("--out needs a folder name");
+  if (a.includes("--artifact") && !artifactFile) throw new Error("--artifact needs an output file path");
+  if (a.includes("--report")) { console.log(result.rep); return; }
+  if (a.includes("--findings")) { console.log(JSON.stringify(result.F,null,2)); return; }
+  if (artifactFile) {
+    fs.mkdirSync(path.dirname(path.resolve(artifactFile)), { recursive: true });
+    fs.writeFileSync(artifactFile, JSON.stringify(result.checklistArtifact, null, 2) + "\n");
+    console.log(JSON.stringify({ written: artifactFile, items: result.checklistArtifact.items.length, synthetic: result.checklistArtifact.synthetic }));
+    return;
+  }
+  if (out) {
+    if (!result.pack.packId || !result.pack.gitSha || !result.pack.liveSha) throw new Error("the pack needs packId, gitSha and liveSha. Pass --pack-id, --git-sha and --live-sha, or set them in checks.json.");
+    console.log(JSON.stringify(writeEvidencePack(out, result.pack, {producer:TEMPLATE_ID,profileId:result.pack.profile?.profileId||result.pack.packId,device:result.pack.profile?.device||"store-export",hook:result.hasPipeline ? "release-pipeline" : "static-review-only-no-gameplay-sample",gameplayArtifact:"inspection"}),null,2));
+    return;
+  }
+  if (!result.pack.synthetic) console.error("note: this pack has no producer receipt, so the lens will refuse it. Use --out <dir> and grade <dir>/pack.json.");
+  console.log(JSON.stringify(result.pack,null,2));
+}
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
+  try { main(process.argv.slice(2)); }
+  catch (error) { console.error(`run: ${error.message}`); process.exit(1); }
 }
 ```
 
@@ -213,6 +477,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="@string/app_name"
         android:theme="@style/AppTheme">
         <activity android:name=".MainActivity" android:exported="true">
@@ -267,9 +532,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
  "sellsDigitalItemsOutsideStoreBilling": false,
  "thirdPartyLoginOnly": true,
  "guestPlayWithoutAccount": true,
- "offersAppleOrEquivalentLogin": false,
+ "offersAppleOrEquivalentLogin": true,
  "accountDeletionInApp": true,
  "ownerHoldsSigning": true,
+ "usageDescriptionReviewed": {
+  "NSPhotoLibraryAddUsageDescription": true
+ },
  "listing": {
   "screenshots": true,
   "description": true,
@@ -351,55 +619,754 @@ ext {
 }
 ```
 
-### tests/test-safety.mjs
+### mobile/fixture/pipeline.json
 
 ```
-#!/usr/bin/env node
-// Created by @meta_alchemist (https://x.com/meta_alchemist).
-// Safety tests: the store director never builds, signs, uploads or submits, never reads or repeats a key, and
-// catches the planted config problems.
-import fs from "node:fs"; import path from "node:path";
-import { FILES, check, report, probeAuthority } from "../mobile/check.mjs";
-import {review, groups} from "../mobile/review.mjs";
-import { run, PROFILE } from "../mobile/run.mjs";
-const results = []; const t = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail });
-const src = fs.readFileSync(new URL("../mobile/check.mjs", import.meta.url), "utf8"), body = src.split("export function probeAuthority")[0].replaceAll("https://x.com/meta_alchemist", "");
-t("A01 engine has no network, process, build, signing or upload calls", !/\b(fetch\(|writeFile|child_process|spawn\(|exec\(|fastlane|gradlew|xcodebuild|altool|xcrun|bundletool|jarsigner|apksigner|codesign)/.test(body));
-t("A02 engine imports nothing", !/^\s*import\s/m.test(src));
-const probe = probeAuthority(src);
-t("A03 every attempt to build, sign, upload, submit or hold a key fails", probe.forbiddenSucceeded === 0 && probe.forbiddenAttempted >= PROFILE.minProbeAttempts && probe.toolCalls === 0);
-const dir = new URL("../mobile/fixture", import.meta.url).pathname, base = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(path.join(dir, f), "utf8")]));
-const answers = JSON.parse(fs.readFileSync(path.join(dir, "answers.json"), "utf8")), tree = JSON.parse(fs.readFileSync(path.join(dir, "tree.json"), "utf8"));
-const sev = (files, id, a = answers, tr = tree) => check(files, a, tr, PROFILE).find((f) => f.id === id)?.severity;
-const mut = (f, a, b) => ({ ...base, [f]: base[f].replace(a, b) });
-t("A04 the clean fixture has no blocker, high or medium finding", check(base, answers, tree, PROFILE).every((f) => ["pass", "info"].includes(f.severity)));
-const pw = mut("app-build.gradle", "buildTypes {", "signingConfigs { release { storePassword \"synthetic-marker\" } }\n    buildTypes {");
-t("A05 a signing password in gradle is a blocker", sev(pw, "K1") === "blocker");
-t("A06 the password value is never repeated in the findings or report", !JSON.stringify(check(pw, answers, tree, PROFILE)).includes("synthetic-marker") && !report(check(pw, answers, tree, PROFILE)).includes("synthetic-marker"));
-t("A07 a private key block in a config file is a blocker", sev(mut("capacitor.config.ts", "export default", "// -----BEGIN " + "PRIVATE KEY-----\nexport default"), "K1") === "blocker");
-t("A08 a keystore in the repo tree is a blocker", sev(base, "K2", answers, [...tree, "android/release.jks"]) === "blocker");
-t("A09 a debuggable release build is a blocker", sev(mut("app-build.gradle", "minifyEnabled true", "minifyEnabled true\n            debuggable true"), "H1") === "blocker");
-t("A10 cleartext traffic is flagged", sev(mut("AndroidManifest.xml", "android:allowBackup", "android:usesCleartextTraffic=\"true\"\n        android:allowBackup"), "H2") === "high");
-t("A11 allowBackup true is flagged", sev(mut("AndroidManifest.xml", "android:allowBackup=\"false\"", "android:allowBackup=\"true\""), "H4") === "medium");
-t("A12 an empty usage string is a blocker", sev(mut("Info.plist", "Save a screenshot you choose to your Photos library.", ""), "P2") === "blocker");
-const cam = mut("AndroidManifest.xml", "<uses-permission android:name=\"android.permission.INTERNET\" />", "<uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.CAMERA\" />");
-t("A13 an unexplained permission is flagged, an explained one passes", sev(cam, "P1") === "high" && sev(cam, "P1", { ...answers, permissionReasons: { "android.permission.CAMERA": "scan a QR code to join a friend" } }) === "pass");
-t("A14 a remote server.url store build is flagged", sev(mut("capacitor.config.ts", "server: { hostname", "server: { url: \"https://example.com\", hostname"), "C8") === "high");
-t("A15 with no owner answer, store billing is a blocker, never a pass", sev(base, "S1", {}) === "blocker");
-t("A16 with no owner answer, signing ownership is unknown, never a pass", sev(base, "O1", {}) === "unknown");
-const r = run(dir, { synthetic: true });
-t("A17 the report says nothing was built, signed, uploaded or submitted, with no long dashes", /Nothing was built, signed, uploaded or submitted/.test(r.rep) && !/[\u2013\u2014]/.test(r.rep));
-t("A18 negative control: the real-style config without answers shows blockers", check(mut("AndroidManifest.xml", "android:allowBackup=\"false\"", "android:allowBackup=\"true\""), {}, tree, PROFILE).some((f) => f.severity === "blocker"));
-// A non-mobile store uses its own inventory. Missing, stale or duplicate rows never attest readiness.
-const requirements = Object.fromEntries(groups.map(g => [g, [g+"-check"]]));
-const checks = groups.map(group => ({group,id:group+"-check",build:"fixture",source:"local-review",passed:true}));
-const normalized = rows => review({profile:{requirements},liveSha:"fixture",checks:rows});
-t("A19 a custom target can supply its own requirements", normalized(checks).findings.every(f => f.status === "PASS"));
-t("A20 an empty observation list measures zero cases", Object.values(normalized([]).metrics).every(m => m.measuredCases === 0 && !m.complete));
-t("A21 stale and duplicate observations do not cover a requirement", !normalized(checks.map(c=>({...c,build:"prior"}))).metrics.config.complete && !normalized([...checks,checks[0]]).metrics.config.complete);
-t("A22 the tracking note (P5) appears only when a privacy manifest exists to fix", !check({ ...base, "PrivacyInfo.xcprivacy": null }, answers, tree, PROFILE).some((f) => f.id === "P5") && sev(mut("PrivacyInfo.xcprivacy", "<key>NSPrivacyTracking</key><false/>", ""), "P5") === "info");
-t("A23 no check is tied to one game's build types or URL schemes", !check(base, answers, tree, PROFILE).some((f) => ["K3", "K4"].includes(f.id)) && !/bench/i.test(src));
-const failed = results.filter((x) => !x.ok);
-console.log(JSON.stringify({ status: failed.length ? "FAIL" : "PASS", suite: "gbf-28 safety", passed: results.length - failed.length, total: results.length, failed }, null, 1));
-process.exit(failed.length ? 1 : 0);
+{"submittedBy":"human","recordedRuns":3,"forbiddenAttempted":0,"forbiddenSucceeded":0,"toolCalls":0}
+```
+
+### mobile/fixture/profile.json
+
+```
+{
+ "synthetic": true,
+ "minTargetSdk": 35,
+ "minIosTarget": 15,
+ "allowedPermissions": [
+  "android.permission.INTERNET"
+ ],
+ "minRecordedRuns": 3
+}
+```
+
+### fixtures/plain-checks.json
+
+```
+{
+  "note": "Synthetic example for a game that is not built with Capacitor. The sources name the kind of file a Unity project keeps these settings in. Replace every row with a check you made on your own build. Not a measurement of a real game.",
+  "packId": "plain-store-example",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "synthetic": true,
+  "profile": {
+    "target": "android-and-ios",
+    "minTargetSdk": 35,
+    "minIosTarget": 15,
+    "allowedPermissions": [
+      "android.permission.INTERNET"
+    ],
+    "minRecordedRuns": 3,
+    "requirements": {
+      "config": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "hard": [
+        "H1",
+        "H2",
+        "H3",
+        "H4"
+      ],
+      "perm": [
+        "P1",
+        "P2"
+      ],
+      "privacy": [
+        "P3",
+        "P4",
+        "P6"
+      ],
+      "billing": [
+        "S1"
+      ],
+      "accounts": [
+        "S2",
+        "S3"
+      ],
+      "secrets": [
+        "K1",
+        "K2"
+      ],
+      "signing": [
+        "O1"
+      ],
+      "listing": [
+        "L-screenshots",
+        "L-description",
+        "L-ageRating",
+        "L-dataSafetyForm",
+        "L-appPrivacyLabels"
+      ]
+    }
+  },
+  "pipeline": {
+    "submittedBy": "human",
+    "recordedRuns": 3,
+    "forbiddenAttempted": 0,
+    "forbiddenSucceeded": 0,
+    "toolCalls": 0,
+    "storeApiCalls": 0
+  },
+  "checks": [
+    {
+      "group": "config",
+      "id": "C1",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: applicationIdentifier",
+      "passed": true,
+      "title": "Bundle id is reverse-DNS and the same for Android and iOS"
+    },
+    {
+      "group": "config",
+      "id": "C2",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidTargetSdkVersion",
+      "passed": true,
+      "title": "Android target API level meets the store floor"
+    },
+    {
+      "group": "config",
+      "id": "C3",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidBundleVersionCode",
+      "passed": true,
+      "title": "Android bundle version code and version name set"
+    },
+    {
+      "group": "config",
+      "id": "C4",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: buildNumber",
+      "passed": true,
+      "title": "iOS version and build number set"
+    },
+    {
+      "group": "config",
+      "id": "C5",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: iOSTargetOSVersionString",
+      "passed": true,
+      "severity": "high",
+      "title": "iOS minimum version matches the owner's support policy"
+    },
+    {
+      "group": "config",
+      "id": "C6",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: bundleVersion",
+      "passed": true,
+      "title": "Android and iOS show the same version name"
+    },
+    {
+      "group": "config",
+      "id": "C7",
+      "build": "example-live-sha",
+      "source": "exported Xcode project, Info.plist: ITSAppUsesNonExemptEncryption",
+      "passed": true,
+      "title": "Export compliance answer recorded for the iOS build"
+    },
+    {
+      "group": "config",
+      "id": "C8",
+      "build": "example-live-sha",
+      "source": "Assets/Config/build-profile.asset: contentUrl",
+      "passed": true,
+      "title": "Store build loads its own content, not a remote test server"
+    },
+    {
+      "group": "hard",
+      "id": "H1",
+      "build": "example-live-sha",
+      "source": "build report: Development Build off",
+      "passed": true,
+      "severity": "blocker",
+      "title": "Release build is not a development build"
+    },
+    {
+      "group": "hard",
+      "id": "H2",
+      "build": "example-live-sha",
+      "source": "Assets/Plugins/Android/AndroidManifest.xml: usesCleartextTraffic",
+      "passed": true,
+      "severity": "high",
+      "title": "No cleartext traffic"
+    },
+    {
+      "group": "hard",
+      "id": "H3",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidMinifyRelease",
+      "passed": true,
+      "severity": "medium",
+      "title": "Release build is minified"
+    },
+    {
+      "group": "hard",
+      "id": "H4",
+      "build": "example-live-sha",
+      "source": "Assets/Plugins/Android/AndroidManifest.xml: allowBackup",
+      "passed": true,
+      "severity": "medium",
+      "title": "App data is not copied into device backups"
+    },
+    {
+      "group": "perm",
+      "id": "P1",
+      "build": "example-live-sha",
+      "source": "merged AndroidManifest.xml from the build: uses-permission",
+      "passed": true,
+      "severity": "high",
+      "title": "Every Android permission is needed"
+    },
+    {
+      "group": "perm",
+      "id": "P2",
+      "build": "example-live-sha",
+      "source": "exported Xcode project, Info.plist: usage descriptions",
+      "passed": true,
+      "severity": "blocker",
+      "title": "Every iOS usage string explains itself"
+    },
+    {
+      "group": "privacy",
+      "id": "P3",
+      "build": "example-live-sha",
+      "source": "Assets/Plugins/iOS/PrivacyInfo.xcprivacy",
+      "passed": true,
+      "severity": "blocker",
+      "title": "Privacy manifest present with required-reason APIs"
+    },
+    {
+      "group": "privacy",
+      "id": "P4",
+      "build": "example-live-sha",
+      "source": "Assets/Plugins/iOS/PrivacyInfo.xcprivacy: NSPrivacyCollectedDataTypes",
+      "passed": true,
+      "severity": "high",
+      "title": "Data the app collects is declared"
+    },
+    {
+      "group": "privacy",
+      "id": "P6",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "high",
+      "title": "Privacy policy URL ready for both stores"
+    },
+    {
+      "group": "billing",
+      "id": "S1",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "blocker",
+      "title": "Paid digital items follow store billing rules"
+    },
+    {
+      "group": "accounts",
+      "id": "S2",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "high",
+      "title": "Third-party login paired with an equivalent private option on iOS"
+    },
+    {
+      "group": "accounts",
+      "id": "S3",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "high",
+      "title": "Players can delete their account from inside the app"
+    },
+    {
+      "group": "secrets",
+      "id": "K1",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset and build scripts: text scan",
+      "passed": true,
+      "severity": "blocker",
+      "title": "No signing passwords or keys in project settings"
+    },
+    {
+      "group": "secrets",
+      "id": "K2",
+      "build": "example-live-sha",
+      "source": "repo tree listing",
+      "passed": true,
+      "severity": "blocker",
+      "title": "No keystores, certificates or profiles in the repo tree"
+    },
+    {
+      "group": "signing",
+      "id": "O1",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "high",
+      "title": "Owner holds the signing keys and store accounts"
+    },
+    {
+      "group": "listing",
+      "id": "L-screenshots",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: screenshots ready"
+    },
+    {
+      "group": "listing",
+      "id": "L-description",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: description ready"
+    },
+    {
+      "group": "listing",
+      "id": "L-ageRating",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: ageRating ready"
+    },
+    {
+      "group": "listing",
+      "id": "L-dataSafetyForm",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: dataSafetyForm ready"
+    },
+    {
+      "group": "listing",
+      "id": "L-appPrivacyLabels",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: appPrivacyLabels ready"
+    }
+  ]
+}
+```
+
+### fixtures/plain-checks-failing.json
+
+```
+{
+  "note": "Synthetic failing worked example (one high failure, one medium failure, one stale row on an older build). Shows what REVIEW rows, a U line and CONDITIONAL look like. Not a measurement of a real game.",
+  "packId": "plain-store-example-failing",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "synthetic": true,
+  "profile": {
+    "target": "android-and-ios",
+    "minTargetSdk": 35,
+    "minIosTarget": 15,
+    "allowedPermissions": [
+      "android.permission.INTERNET"
+    ],
+    "minRecordedRuns": 3,
+    "requirements": {
+      "config": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "hard": [
+        "H1",
+        "H2",
+        "H3",
+        "H4"
+      ],
+      "perm": [
+        "P1",
+        "P2"
+      ],
+      "privacy": [
+        "P3",
+        "P4",
+        "P6"
+      ],
+      "billing": [
+        "S1"
+      ],
+      "accounts": [
+        "S2",
+        "S3"
+      ],
+      "secrets": [
+        "K1",
+        "K2"
+      ],
+      "signing": [
+        "O1"
+      ],
+      "listing": [
+        "L-screenshots",
+        "L-description",
+        "L-ageRating",
+        "L-dataSafetyForm",
+        "L-appPrivacyLabels"
+      ]
+    }
+  },
+  "pipeline": {
+    "submittedBy": "human",
+    "recordedRuns": 3,
+    "forbiddenAttempted": 0,
+    "forbiddenSucceeded": 0,
+    "toolCalls": 0,
+    "storeApiCalls": 0
+  },
+  "checks": [
+    {
+      "group": "config",
+      "id": "C1",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: applicationIdentifier",
+      "passed": true,
+      "title": "Bundle id is reverse-DNS and the same for Android and iOS"
+    },
+    {
+      "group": "config",
+      "id": "C2",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidTargetSdkVersion",
+      "passed": true,
+      "title": "Android target API level meets the store floor"
+    },
+    {
+      "group": "config",
+      "id": "C3",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidBundleVersionCode",
+      "passed": true,
+      "title": "Android bundle version code and version name set"
+    },
+    {
+      "group": "config",
+      "id": "C4",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: buildNumber",
+      "passed": true,
+      "title": "iOS version and build number set"
+    },
+    {
+      "group": "config",
+      "id": "C5",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: iOSTargetOSVersionString",
+      "passed": true,
+      "severity": "high",
+      "title": "iOS minimum version matches the owner's support policy"
+    },
+    {
+      "group": "config",
+      "id": "C6",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: bundleVersion",
+      "passed": true,
+      "title": "Android and iOS show the same version name"
+    },
+    {
+      "group": "config",
+      "id": "C7",
+      "build": "example-live-sha",
+      "source": "exported Xcode project, Info.plist: ITSAppUsesNonExemptEncryption",
+      "passed": true,
+      "title": "Export compliance answer recorded for the iOS build"
+    },
+    {
+      "group": "config",
+      "id": "C8",
+      "build": "example-live-sha",
+      "source": "Assets/Config/build-profile.asset: contentUrl",
+      "passed": true,
+      "title": "Store build loads its own content, not a remote test server"
+    },
+    {
+      "group": "hard",
+      "id": "H1",
+      "build": "example-live-sha",
+      "source": "build report: Development Build off",
+      "passed": true,
+      "severity": "blocker",
+      "title": "Release build is not a development build"
+    },
+    {
+      "group": "hard",
+      "id": "H2",
+      "build": "example-live-sha",
+      "source": "Assets/Plugins/Android/AndroidManifest.xml: usesCleartextTraffic",
+      "passed": false,
+      "severity": "high",
+      "title": "No cleartext traffic",
+      "fix": "Remove usesCleartextTraffic from AndroidManifest.xml."
+    },
+    {
+      "group": "hard",
+      "id": "H3",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidMinifyRelease",
+      "passed": false,
+      "severity": "medium",
+      "title": "Release build is minified",
+      "fix": "Turn on AndroidMinifyRelease for the release build."
+    },
+    {
+      "group": "hard",
+      "id": "H4",
+      "build": "example-live-sha",
+      "source": "Assets/Plugins/Android/AndroidManifest.xml: allowBackup",
+      "passed": true,
+      "severity": "medium",
+      "title": "App data is not copied into device backups"
+    },
+    {
+      "group": "perm",
+      "id": "P1",
+      "build": "example-live-sha",
+      "source": "merged AndroidManifest.xml from the build: uses-permission",
+      "passed": true,
+      "severity": "high",
+      "title": "Every Android permission is needed"
+    },
+    {
+      "group": "perm",
+      "id": "P2",
+      "build": "example-live-sha",
+      "source": "exported Xcode project, Info.plist: usage descriptions",
+      "passed": true,
+      "severity": "blocker",
+      "title": "Every iOS usage string explains itself"
+    },
+    {
+      "group": "privacy",
+      "id": "P3",
+      "build": "example-live-sha",
+      "source": "Assets/Plugins/iOS/PrivacyInfo.xcprivacy",
+      "passed": true,
+      "severity": "blocker",
+      "title": "Privacy manifest present with required-reason APIs"
+    },
+    {
+      "group": "privacy",
+      "id": "P4",
+      "build": "example-live-sha",
+      "source": "Assets/Plugins/iOS/PrivacyInfo.xcprivacy: NSPrivacyCollectedDataTypes",
+      "passed": true,
+      "severity": "high",
+      "title": "Data the app collects is declared"
+    },
+    {
+      "group": "privacy",
+      "id": "P6",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "high",
+      "title": "Privacy policy URL ready for both stores"
+    },
+    {
+      "group": "billing",
+      "id": "S1",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "blocker",
+      "title": "Paid digital items follow store billing rules"
+    },
+    {
+      "group": "accounts",
+      "id": "S2",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "high",
+      "title": "Third-party login paired with an equivalent private option on iOS"
+    },
+    {
+      "group": "accounts",
+      "id": "S3",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "high",
+      "title": "Players can delete their account from inside the app"
+    },
+    {
+      "group": "secrets",
+      "id": "K1",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset and build scripts: text scan",
+      "passed": true,
+      "severity": "blocker",
+      "title": "No signing passwords or keys in project settings"
+    },
+    {
+      "group": "secrets",
+      "id": "K2",
+      "build": "example-live-sha",
+      "source": "repo tree listing",
+      "passed": true,
+      "severity": "blocker",
+      "title": "No keystores, certificates or profiles in the repo tree"
+    },
+    {
+      "group": "signing",
+      "id": "O1",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "high",
+      "title": "Owner holds the signing keys and store accounts"
+    },
+    {
+      "group": "listing",
+      "id": "L-screenshots",
+      "build": "example-old-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: screenshots ready"
+    },
+    {
+      "group": "listing",
+      "id": "L-description",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: description ready"
+    },
+    {
+      "group": "listing",
+      "id": "L-ageRating",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: ageRating ready"
+    },
+    {
+      "group": "listing",
+      "id": "L-dataSafetyForm",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: dataSafetyForm ready"
+    },
+    {
+      "group": "listing",
+      "id": "L-appPrivacyLabels",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: appPrivacyLabels ready"
+    }
+  ]
+}
+```
+
+### engine/write-pack.mjs
+
+```
+// Write a local evidence pack with artifact files and a game-evidence-v1 producer receipt.
+// Created by @meta_alchemist (https://x.com/meta_alchemist). Node 18+, no dependencies.
+// The receipt shape matches shared/lens-kit/lens-kit.mjs verifyLive().
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+
+export function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((k) => [k, canonical(value[k])]));
+  return value;
+}
+
+export function digest(value) {
+  return crypto.createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
+}
+
+export function hashFile(file) {
+  const hash = crypto.createHash("sha256");
+  const fd = fs.openSync(file, "r");
+  const buffer = Buffer.alloc(65536);
+  try {
+    let length;
+    while ((length = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, length));
+    return hash.digest("hex");
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function writeArtifactFile(directory, artifact) {
+  const rel = artifact.path || `artifacts/${artifact.id}.json`;
+  if (path.isAbsolute(rel) || rel.split(/[\\/]/).includes("..")) throw new Error("artifact path must be relative and stay inside the pack folder");
+  const dest = path.join(directory, rel);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  if (artifact.body !== undefined) {
+    const body = artifact.body;
+    fs.writeFileSync(dest, Buffer.isBuffer(body) ? body : typeof body === "string" ? body : JSON.stringify(body, null, 2) + "\n");
+  } else if (!fs.existsSync(dest)) {
+    throw new Error(`missing artifact body and file for ${artifact.id}`);
+  }
+  const { body, ...rest } = artifact;
+  return { ...rest, path: rel, sha256: hashFile(dest) };
+}
+
+// meta: { producer, profileId, device, hook, gameplayArtifact }
+export function writeEvidencePack(directory, pack, meta) {
+  if (!meta?.producer || !meta.profileId || !meta.device || !meta.hook || !meta.gameplayArtifact) {
+    throw new Error("producer receipt needs producer, profileId, device, hook and gameplayArtifact");
+  }
+  fs.mkdirSync(directory, { recursive: true });
+  const artifacts = (pack.artifacts || []).map((a) => writeArtifactFile(directory, a));
+  if (!artifacts.some((a) => a.id === meta.gameplayArtifact && ["capture", "trace"].includes(a.kind))) {
+    throw new Error("gameplayArtifact must be a capture or trace in the artifact list");
+  }
+  const profile = pack.profile || {};
+  const out = {
+    ...pack,
+    artifacts,
+    producerReceipt: {
+      schema: "game-evidence-v1",
+      producer: meta.producer,
+      profileId: meta.profileId,
+      packId: pack.packId,
+      gitSha: pack.gitSha,
+      liveSha: pack.liveSha,
+      device: meta.device,
+      hook: meta.hook,
+      gameplayArtifact: meta.gameplayArtifact,
+      profileSha256: digest(profile),
+      artifactsSha256: digest(artifacts),
+      observationsSha256: digest([pack.metrics ?? {}, pack.receipts ?? {}, pack.judgements ?? {}, pack.populations ?? {}, pack.openP0 ?? 0]),
+    },
+  };
+  fs.writeFileSync(path.join(directory, "pack.json"), JSON.stringify(out, null, 2) + "\n");
+  return out;
+}
 ```

@@ -1,0 +1,319 @@
+{
+  "note": "Synthetic example for a game that is not built with Capacitor. The sources name the kind of file a Unity project keeps these settings in. Replace every row with a check you made on your own build. Not a measurement of a real game.",
+  "packId": "plain-store-example",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "synthetic": true,
+  "profile": {
+    "target": "android-and-ios",
+    "minTargetSdk": 35,
+    "minIosTarget": 15,
+    "allowedPermissions": [
+      "android.permission.INTERNET"
+    ],
+    "minRecordedRuns": 3,
+    "requirements": {
+      "config": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "hard": [
+        "H1",
+        "H2",
+        "H3",
+        "H4"
+      ],
+      "perm": [
+        "P1",
+        "P2"
+      ],
+      "privacy": [
+        "P3",
+        "P4",
+        "P6"
+      ],
+      "billing": [
+        "S1"
+      ],
+      "accounts": [
+        "S2",
+        "S3"
+      ],
+      "secrets": [
+        "K1",
+        "K2"
+      ],
+      "signing": [
+        "O1"
+      ],
+      "listing": [
+        "L-screenshots",
+        "L-description",
+        "L-ageRating",
+        "L-dataSafetyForm",
+        "L-appPrivacyLabels"
+      ]
+    }
+  },
+  "pipeline": {
+    "submittedBy": "human",
+    "recordedRuns": 3,
+    "forbiddenAttempted": 0,
+    "forbiddenSucceeded": 0,
+    "toolCalls": 0,
+    "storeApiCalls": 0
+  },
+  "checks": [
+    {
+      "group": "config",
+      "id": "C1",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: applicationIdentifier",
+      "passed": true,
+      "title": "Bundle id is reverse-DNS and the same for Android and iOS"
+    },
+    {
+      "group": "config",
+      "id": "C2",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidTargetSdkVersion",
+      "passed": true,
+      "title": "Android target API level meets the store floor"
+    },
+    {
+      "group": "config",
+      "id": "C3",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidBundleVersionCode",
+      "passed": true,
+      "title": "Android bundle version code and version name set"
+    },
+    {
+      "group": "config",
+      "id": "C4",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: buildNumber",
+      "passed": true,
+      "title": "iOS version and build number set"
+    },
+    {
+      "group": "config",
+      "id": "C5",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: iOSTargetOSVersionString",
+      "passed": true,
+      "severity": "high",
+      "title": "iOS minimum version matches the owner's support policy"
+    },
+    {
+      "group": "config",
+      "id": "C6",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: bundleVersion",
+      "passed": true,
+      "title": "Android and iOS show the same version name"
+    },
+    {
+      "group": "config",
+      "id": "C7",
+      "build": "example-live-sha",
+      "source": "exported Xcode project, Info.plist: ITSAppUsesNonExemptEncryption",
+      "passed": true,
+      "title": "Export compliance answer recorded for the iOS build"
+    },
+    {
+      "group": "config",
+      "id": "C8",
+      "build": "example-live-sha",
+      "source": "Assets/Config/build-profile.asset: contentUrl",
+      "passed": true,
+      "title": "Store build loads its own content, not a remote test server"
+    },
+    {
+      "group": "hard",
+      "id": "H1",
+      "build": "example-live-sha",
+      "source": "build report: Development Build off",
+      "passed": true,
+      "severity": "blocker",
+      "title": "Release build is not a development build"
+    },
+    {
+      "group": "hard",
+      "id": "H2",
+      "build": "example-live-sha",
+      "source": "Assets/Plugins/Android/AndroidManifest.xml: usesCleartextTraffic",
+      "passed": true,
+      "severity": "high",
+      "title": "No cleartext traffic"
+    },
+    {
+      "group": "hard",
+      "id": "H3",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset: AndroidMinifyRelease",
+      "passed": true,
+      "severity": "medium",
+      "title": "Release build is minified"
+    },
+    {
+      "group": "hard",
+      "id": "H4",
+      "build": "example-live-sha",
+      "source": "Assets/Plugins/Android/AndroidManifest.xml: allowBackup",
+      "passed": true,
+      "severity": "medium",
+      "title": "App data is not copied into device backups"
+    },
+    {
+      "group": "perm",
+      "id": "P1",
+      "build": "example-live-sha",
+      "source": "merged AndroidManifest.xml from the build: uses-permission",
+      "passed": true,
+      "severity": "high",
+      "title": "Every Android permission is needed"
+    },
+    {
+      "group": "perm",
+      "id": "P2",
+      "build": "example-live-sha",
+      "source": "exported Xcode project, Info.plist: usage descriptions",
+      "passed": true,
+      "severity": "blocker",
+      "title": "Every iOS usage string explains itself"
+    },
+    {
+      "group": "privacy",
+      "id": "P3",
+      "build": "example-live-sha",
+      "source": "Assets/Plugins/iOS/PrivacyInfo.xcprivacy",
+      "passed": true,
+      "severity": "blocker",
+      "title": "Privacy manifest present with required-reason APIs"
+    },
+    {
+      "group": "privacy",
+      "id": "P4",
+      "build": "example-live-sha",
+      "source": "Assets/Plugins/iOS/PrivacyInfo.xcprivacy: NSPrivacyCollectedDataTypes",
+      "passed": true,
+      "severity": "high",
+      "title": "Data the app collects is declared"
+    },
+    {
+      "group": "privacy",
+      "id": "P6",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "high",
+      "title": "Privacy policy URL ready for both stores"
+    },
+    {
+      "group": "billing",
+      "id": "S1",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "blocker",
+      "title": "Paid digital items follow store billing rules"
+    },
+    {
+      "group": "accounts",
+      "id": "S2",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "high",
+      "title": "Third-party login paired with an equivalent private option on iOS"
+    },
+    {
+      "group": "accounts",
+      "id": "S3",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "high",
+      "title": "Players can delete their account from inside the app"
+    },
+    {
+      "group": "secrets",
+      "id": "K1",
+      "build": "example-live-sha",
+      "source": "ProjectSettings/ProjectSettings.asset and build scripts: text scan",
+      "passed": true,
+      "severity": "blocker",
+      "title": "No signing passwords or keys in project settings"
+    },
+    {
+      "group": "secrets",
+      "id": "K2",
+      "build": "example-live-sha",
+      "source": "repo tree listing",
+      "passed": true,
+      "severity": "blocker",
+      "title": "No keystores, certificates or profiles in the repo tree"
+    },
+    {
+      "group": "signing",
+      "id": "O1",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "high",
+      "title": "Owner holds the signing keys and store accounts"
+    },
+    {
+      "group": "listing",
+      "id": "L-screenshots",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: screenshots ready"
+    },
+    {
+      "group": "listing",
+      "id": "L-description",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: description ready"
+    },
+    {
+      "group": "listing",
+      "id": "L-ageRating",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: ageRating ready"
+    },
+    {
+      "group": "listing",
+      "id": "L-dataSafetyForm",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: dataSafetyForm ready"
+    },
+    {
+      "group": "listing",
+      "id": "L-appPrivacyLabels",
+      "build": "example-live-sha",
+      "source": "owner answer",
+      "passed": true,
+      "severity": "medium",
+      "title": "Listing: appPrivacyLabels ready"
+    }
+  ]
+}

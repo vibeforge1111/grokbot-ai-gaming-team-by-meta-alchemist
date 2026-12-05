@@ -5,9 +5,9 @@
   "slug": "09-hud-designer",
   "name": "HUD and Game UI Designer",
   "shortName": "HUD",
-  "version": "1.0.1",
+  "version": "2.3.0",
   "status": "shipping",
-  "summary": "Check whether players can read the information they need, operate the controls and understand their first session on each target device.",
+  "summary": "Check whether players can read the information they need and operate the controls on each target device, and list first-session friction for the owner.",
   "stage": "Polish",
   "credit": "@meta_alchemist",
   "creditUrl": "https://x.com/meta_alchemist",
@@ -21,8 +21,11 @@
     "live-hud-updates-and-cost",
     "event-cues-and-recaps",
     "wcag-luminance-and-ui-frame-gate",
+    "localization-and-layout-check",
     "first-30s-onboarding-and-friction-killer",
-    "hud-designer-lens-engine"
+    "hud-designer-lens-engine",
+    "hud-designer-lens-engine-part-2",
+    "hud-designer-lens-engine-part-3"
   ],
   "routines": [
     "hud-designer-weekly-grade"
@@ -30,21 +33,16 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-09-hud-ui-designer",
-    "version": "1.2.0",
-    "hash": "sha256:be3ed5b4badfd5254011e55efeab926074c12e8af7803501fae1944466f90f8d"
+    "version": "2.2.0",
+    "hash": "sha256:97abec8f4e8a8849037404a4dd0b9c94c399998d7fbb5f34058e8fff16dc8d72"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
   },
-  "evidence": {
-    "legacyGrade": 65,
-    "externalReviewMin": 5.5,
-    "externalReadiness": "after-fixes"
-  },
   "handoffs": {
-    "takesFrom": "Playtest evidence and Game Feel findings.",
-    "handsTo": "Access, Input and Localization QA, Game Feel."
+    "takesFrom": "Your game profile and evidence pack, and optionally feel-findings from Game Feel (01), atlas-manifest from Sprites (17) and loop-report from Game Loop (05).",
+    "handsTo": "Game Feel (01), Playtest (02), Trailer (10), Environment (11), Store Page (19), Access (21) and Clipmaker (30) via hud-capture-set; Producer (12) via grade-record and ticket-draft; Bug Desk (18) via ticket-draft."
   },
   "teamSpec": "1.0.0",
   "compat": {

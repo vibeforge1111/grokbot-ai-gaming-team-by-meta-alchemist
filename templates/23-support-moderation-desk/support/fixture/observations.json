@@ -1,0 +1,7 @@
+{
+  "observationDays": 3,
+  "firstResponseP50Min": 2,
+  "slaMetShare": 1,
+  "safetyMaxResponseMin": 1,
+  "sampleCases": 6
+}

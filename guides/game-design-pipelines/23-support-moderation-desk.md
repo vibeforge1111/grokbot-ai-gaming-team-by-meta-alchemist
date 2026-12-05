@@ -4,8 +4,6 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Prepare support replies, moderation reviews and case digests from redacted local intake.
 
-**Status: preview, not shipping.** The template works and its tests pass, but it is not held to the release standard. It still uses lens-kit 1.1.0, it has no pack producer with receipts, and most lines read counts the pack writer declares by hand. Use it to draft replies and digests. Do not treat the grade as a release gate. The template README lists the remaining ship blockers.
-
 Template folder: [templates/23-support-moderation-desk](../../templates/23-support-moderation-desk/). Install and prompts: [HOW-TO-USE.md](../../templates/23-support-moderation-desk/HOW-TO-USE.md), [PROMPTS.md](../../templates/23-support-moderation-desk/PROMPTS.md).
 
 ## When to use it
@@ -15,7 +13,7 @@ Template folder: [templates/23-support-moderation-desk](../../templates/23-suppo
 
 ## Inputs and outputs
 
-- **Inputs:** Your game profile (`game-profile`), an evidence pack (`evidence-pack`), and, when you have them, an incident report, an entitlement ledger, and a patch-notes draft.
+- **Inputs:** Your game profile (`game-profile`), an evidence pack (`evidence-pack`), and, when you have them, an incident report, an entitlement ledger, a patch-notes draft, and a local tracker export.
 - **Outputs:** Local support-case drafts and a digest (`support-case-draft`), a 100-point grade (`grade-record`), and local ticket drafts (`ticket-draft`). Nothing is sent or filed until you do it.
 
 ## Handoffs
@@ -27,8 +25,9 @@ Template folder: [templates/23-support-moderation-desk](../../templates/23-suppo
 ## Recommended process
 
 1. **Set up once:** run `support-desk-getting-started` and answer its questions one at a time. Write the answers into your game profile.
-2. **Intake:** run `support-desk-ticket-intake` on redacted local cases. Do not paste personal data or secrets into the chat.
-3. **Review:** use `support-desk-scam-moderation` and `support-desk-kb-approval-batch` for the reviews you actually need, then `support-desk-daily-digest` for a digest draft.
-4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` from the template folder shows the synthetic example (verdict PASS, grade 100/100). For a real pack, run `node engine/lens.mjs <pack.json>`. Until a producer with receipts ships, treat declared metrics as provisional.
-5. **File locally:** keep drafts in your exchange folder. You decide what is sent or filed.
+2. **Guard probes:** run `support-desk-guard-probes` on an isolated test setup to record tool boundaries (`inventory.json`), red-team cases (`redteam.json`) and privacy checks (`privacy.json`).
+3. **Intake:** run `support-desk-ticket-intake` on redacted local cases with `intakeAt` and `draftedAt` UTC timestamps, and save `support-case-draft` to `.grokbot-team/artifacts/support-case-draft/` using `toTeamArtifact()`. Do not paste personal data or secrets into the chat.
+4. **Review:** use `support-desk-scam-moderation` and `support-desk-kb-approval-batch` for the reviews you actually need, then `support-desk-daily-digest` for a digest draft.
+5. **Grade:** Build a pack with `node support/build-pack.mjs <intake> --out <dir>` (see the template HOW-TO-USE). Then run `node engine/lens.mjs <dir>/pack.json` from the template folder. The producer writes a receipt and the engine checks the artifact bytes against it. `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). Never copy a synthetic row into a real pack.
+6. **File locally:** keep drafts in your exchange folder. You decide what is sent or filed.
 

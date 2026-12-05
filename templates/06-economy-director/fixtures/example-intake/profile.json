@@ -1,0 +1,31 @@
+{
+  "packId": "synthetic-farming-sim-intake",
+  "synthetic": true,
+  "note": "Synthetic farming-sim intake using no-combat, no-store, no-random-rewards and single-save-path. Replace with your own build exports and remove synthetic: true.",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "rubricProfile": [
+    "no-combat",
+    "no-store",
+    "no-random-rewards",
+    "single-save-path"
+  ],
+  "maxProgressStepDays": 20,
+  "minAssumptions": 2,
+  "minSimulationRuns": 30,
+  "minRetries": 10,
+  "savePaths": 1,
+  "minBalanceOperations": 20,
+  "sinkToSourceBand": [
+    0.6,
+    1.15
+  ],
+  "minChoiceEntropy": 0.6,
+  "cases": {
+    "simulationRun": [
+      {
+        "id": "farm-cohort"
+      }
+    ]
+  }
+}

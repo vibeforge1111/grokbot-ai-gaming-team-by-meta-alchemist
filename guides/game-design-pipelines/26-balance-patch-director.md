@@ -4,8 +4,6 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 Compare configurable numeric parameters with observed outcomes and draft bounded, reversible changes.
 
-**Status: preview, not shipping.** The template works and its tests pass, but it is not held to the release standard. It still uses lens-kit 1.1.0, it has no pack producer with receipts, some checks compare a model with itself, and authority lines probe this template's own code. Use it to draft a reversible change. Do not treat the grade as a release gate. The template README lists the remaining ship blockers.
-
 Template folder: [templates/26-balance-patch-director](../../templates/26-balance-patch-director/). Install and prompts: [HOW-TO-USE.md](../../templates/26-balance-patch-director/HOW-TO-USE.md), [PROMPTS.md](../../templates/26-balance-patch-director/PROMPTS.md).
 
 ## When to use it
@@ -27,8 +25,8 @@ Template folder: [templates/26-balance-patch-director](../../templates/26-balanc
 ## Recommended process
 
 1. **Set up once:** run `balance-director-getting-started` and answer its questions one at a time.
-2. **Propose:** run `balance-director-weekly-proposal` against the observed outcomes you have. Keep every change bounded and reversible.
-3. **Notes and follow-up:** use `balance-director-patch-notes-draft` for a local notes draft, and `balance-director-post-release-read` after the next build exists. Until a post-release compare tool ships, treat a self-compare as provisional.
-4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). For a real pack, run `node engine/lens.mjs <pack.json>`.
+2. **Propose:** run `balance-director-weekly-proposal` against the observed outcomes you have. Keep every change bounded and reversible, choose `"model": "proportional"`, `"inverse"`, or `"none"` per parameter, add confirmed `picks` once you choose what ships, and export the `balance-patch-draft` team artifact with `--team-artifact`.
+3. **Notes and follow-up:** use `balance-director-patch-notes-draft` to write player-facing draft notes and grade your edited draft with `--notes-file <draft.md>`. After the next build ships, run `balance-director-post-release-read` with `outcomes` (`[{ id, shipped, observed }]`) on a copy of the previous input and grade the new build's freshness in a separate pack.
+4. **Grade:** `node engine/lens.mjs fixtures/good-pack.json` shows the synthetic example (verdict PASS, grade 100/100). For a real pack, write it with `node balance/run.mjs <input.json> --out <dir>` and run `node engine/lens.mjs <dir>/pack.json`.
 5. **File locally:** you decide what is sent or shipped.
 

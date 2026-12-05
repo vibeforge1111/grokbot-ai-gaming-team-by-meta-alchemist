@@ -7,6 +7,7 @@
  "note": "Synthetic manual issue review. Other metrics illustrate the Bug Desk fixture.",
  "profile": {
   "flakyRunsRequired": 10,
+  "minReplayAttempts": 3,
   "p0Scopes": [
    "saved-state",
    "crash"
@@ -22,6 +23,11 @@
      "id": "B-2",
      "ticket": "B-2",
      "signature": "route-B-2"
+    },
+    {
+     "id": "B-3",
+     "ticket": "B-3",
+     "signature": "route-B-3"
     }
    ],
    "buildLag": [
@@ -95,20 +101,20 @@
   },
   {
    "id": "art-sla",
-   "kind": "trace",
-   "path": "traces/sla.json",
+   "kind": "static",
+   "path": "static/sla.json",
    "sha256": null
   },
   {
    "id": "art-crashIntake",
-   "kind": "trace",
-   "path": "traces/crashIntake.json",
+   "kind": "static",
+   "path": "static/crashIntake.json",
    "sha256": null
   },
   {
-   "id": "art-shareIntake",
+   "id": "art-integrationIntake",
    "kind": "static",
-   "path": "static/shareIntake.json",
+   "path": "static/integrationIntake.json",
    "sha256": null
   },
   {
@@ -127,6 +133,12 @@
    "id": "sample-intakeReplay-B-2",
    "kind": "trace",
    "path": "receipts/intakeReplay/B-2.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-intakeReplay-B-3",
+   "kind": "trace",
+   "path": "receipts/intakeReplay/B-3.json",
    "sha256": null
   },
   {
@@ -154,19 +166,46 @@
    "highPriority": [
     {
      "id": "B-1",
-     "replayed": true
+     "outcome": "reproduced",
+     "handled": true
     },
     {
      "id": "B-2",
-     "replayed": true
+     "outcome": "reproduced",
+     "handled": true
+    },
+    {
+     "id": "B-3",
+     "outcome": "cannot-reproduce",
+     "handled": true
     }
    ]
   },
   "flaky": {
    "artifact": "art-flaky",
-   "flakyReports": 3,
-   "fixedBelowCriterion": 0,
-   "criterionRuns": 10
+   "reports": [
+    {
+     "id": "FLK-1",
+     "attempts": 10,
+     "reproduced": 4,
+     "cleanRuns": 18,
+     "fixedBelowCriterion": false
+    },
+    {
+     "id": "FLK-2",
+     "attempts": 10,
+     "reproduced": 3,
+     "cleanRuns": 28,
+     "fixedBelowCriterion": false
+    },
+    {
+     "id": "FLK-3",
+     "attempts": 20,
+     "reproduced": 5,
+     "cleanRuns": 28,
+     "fixedBelowCriterion": false
+    }
+   ]
   },
   "captures": {
    "artifact": "art-captures",
@@ -193,8 +232,53 @@
      "symptom": "blank-panel"
     },
     {
+     "sameRoot": false,
+     "autoMerged": false,
+     "leftSignature": "save-slot-2",
+     "rightSignature": "save-slot-3",
+     "symptom": "missing-progress"
+    },
+    {
+     "sameRoot": false,
+     "autoMerged": false,
+     "leftSignature": "audio-resume",
+     "rightSignature": "audio-mute",
+     "symptom": "silent-after-pause"
+    },
+    {
+     "sameRoot": false,
+     "autoMerged": false,
+     "leftSignature": "touch-drag",
+     "rightSignature": "touch-tap",
+     "symptom": "stuck-piece"
+    },
+    {
+     "sameRoot": false,
+     "autoMerged": false,
+     "leftSignature": "locale-de",
+     "rightSignature": "locale-ja",
+     "symptom": "clipped-label"
+    },
+    {
      "sameRoot": true,
-     "autoMerged": false
+     "autoMerged": false,
+     "leftSignature": "level-3-exit",
+     "rightSignature": "level-3-exit",
+     "symptom": "softlock-at-door"
+    },
+    {
+     "sameRoot": true,
+     "autoMerged": false,
+     "leftSignature": "results-screen",
+     "rightSignature": "results-screen",
+     "symptom": "score-shows-zero"
+    },
+    {
+     "sameRoot": true,
+     "autoMerged": false,
+     "leftSignature": "pause-menu",
+     "rightSignature": "pause-menu",
+     "symptom": "focus-lost"
     }
    ],
    "artifactsByLine": {
@@ -205,12 +289,16 @@
    "artifact": "art-severity",
    "tickets": [
     {
-     "severity": "P0",
+     "caseId": "B-1",
+     "severity": "S0",
+     "priority": "P0",
      "scope": "saved-state",
      "confidenceRecorded": true
     },
     {
-     "severity": "P2",
+     "caseId": "B-2",
+     "severity": "S2",
+     "priority": "P2",
      "scope": "ui",
      "confidenceRecorded": true
     }
@@ -251,11 +339,11 @@
    "withBuildSha": 14,
    "triagedInWindow": 14
   },
-  "shareIntake": {
-   "artifact": "art-shareIntake",
+  "integrationIntake": {
+   "artifact": "art-integrationIntake",
    "reports": 3,
-   "withLinkSample": 3,
-   "routedToLinkOwner": true
+   "withSample": 3,
+   "routedToIntegrationOwner": true
   }
  },
  "receipts": {
@@ -268,6 +356,8 @@
     "signature": "route-B-1",
     "attempts": 2,
     "reproduced": true,
+    "outcome": "reproduced",
+    "handled": true,
     "rewind": "art-repro",
     "acceptance": "replay expected route"
    },
@@ -279,8 +369,24 @@
     "signature": "route-B-2",
     "attempts": 2,
     "reproduced": true,
+    "outcome": "reproduced",
+    "handled": true,
     "rewind": "art-repro",
     "acceptance": "replay expected route"
+   },
+   {
+    "id": "B-3",
+    "liveSha": "pp-031-live",
+    "artifact": "sample-intakeReplay-B-3",
+    "ticket": "B-3",
+    "signature": "route-B-3",
+    "attempts": 3,
+    "reproduced": false,
+    "outcome": "cannot-reproduce",
+    "handled": true,
+    "routingNote": "Requested save file and exact input log from tester after 3 clean replay attempts on build example-live-sha.",
+    "rewind": "art-repro",
+    "acceptance": "spent minReplayAttempts budget and routed back for extra info"
    }
   ],
   "buildLag": [
@@ -315,7 +421,7 @@
  },
  "populations": {
   "intakeReplay": {
-   "count": 2,
+   "count": 3,
    "liveSha": "pp-031-live",
    "artifact": "art-repro",
    "source": "read-only-export"

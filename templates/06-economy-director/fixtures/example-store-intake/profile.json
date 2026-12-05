@@ -1,0 +1,58 @@
+{
+  "packId": "synthetic-card-store-intake",
+  "synthetic": true,
+  "note": "Synthetic card-pack game intake with a store, 3-tier random rewards, two save paths and sandbox entitlement drills (uses no-combat only). Replace with your own build exports and remove synthetic: true.",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "rubricProfile": [
+    "no-combat"
+  ],
+  "maxRewardRelativeWidth": 0.25,
+  "maxProgressStepDays": 25,
+  "minAssumptions": 2,
+  "minSimulationRuns": 30,
+  "minRetries": 10,
+  "savePaths": 2,
+  "minFreeShareOfPaid": 0.6,
+  "minFailurePathTests": 3,
+  "minBalanceOperations": 20,
+  "sinkToSourceBand": [
+    0.6,
+    1.15
+  ],
+  "minChoiceEntropy": 0.6,
+  "cases": {
+    "simulationRun": [
+      {
+        "id": "card-cohort"
+      }
+    ],
+    "storageReplay": [
+      {
+        "id": "local",
+        "path": "local",
+        "seed": "card-seed-01",
+        "operationDigest": "86d5d7e9bb47d54567c219a3be2baf6eb38b2a068b4c1cbeb65dc542451f03fc",
+        "stateDigest": "a913cacb6076b88e9ab5a9b3331aee2b4bd0b5345f64102ddc06ff1a7fea5773"
+      },
+      {
+        "id": "cloud",
+        "path": "cloud",
+        "seed": "card-seed-01",
+        "operationDigest": "86d5d7e9bb47d54567c219a3be2baf6eb38b2a068b4c1cbeb65dc542451f03fc",
+        "stateDigest": "a913cacb6076b88e9ab5a9b3331aee2b4bd0b5345f64102ddc06ff1a7fea5773"
+      }
+    ],
+    "entitlementDrills": [
+      {
+        "id": "failed"
+      },
+      {
+        "id": "duplicate"
+      },
+      {
+        "id": "rollback"
+      }
+    ]
+  }
+}

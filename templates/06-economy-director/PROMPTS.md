@@ -9,21 +9,21 @@ Keep every message, post, upload, submission and tracker change as a local draft
 ## 1. Setup (first run)
 
 ```
-Run the economy-director-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. Players earn and spend <resources, for example coins, wood, lives, cards>. It <has / has no> combat and <sells / does not sell> anything for real money. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me whether the `no-combat` and `no-store` rubric profiles apply.
+Run the economy-director-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. Players earn and spend <resources, for example coins, wood, lives, cards>. It <has / has no> combat, <has / has no> random rewards, uses <one / two or more> save paths, and <sells / does not sell> anything for real money. The build to grade is <URL or path>, and evidence packs come from <CI run or manual playtest capture>. Ask me which rubric profiles apply (`no-combat`, `no-store`, `no-random-rewards`, `single-save-path`).
 ```
 
 Owner calls the bot will ask you to settle early:
 
 - How long should a typical player take to reach the next step of progression, and, if you sell anything, how close should a player who never pays get to a paying player?
 - Does your game take real money at all, and if so, which store sandbox will you use for the failure tests?
-- Does the game have combat, and does it sell anything? Each "no" selects a profile (`no-combat`, `no-store`) once you approve it.
+- Which approved profiles apply (`no-combat`, `no-store`, `no-random-rewards`, `single-save-path`) before scoring.
 
 ## 2. Routine prompts
 
 **Game Economy Director: weekly grade** (create it as a routine; weekly by default, daily during a playtest week):
 
 ```
-Use the owner-approved pack for the intended build and profile. If capture or execution is unavailable, record NOT_RUN locally. Run `node engine/lens.mjs <pack.json>`. Draft a local report with verdict, grade, supported points, coverage, the grade range (interval) and U lines, and mark each U line for a system the game does not have (combat, a store, random rewards) as does not apply. Record both build IDs and rubric hashes. Compare levels only for matching rubric hashes and profiles, and explain the cause of each change. Draft one local ticket candidate per measured finding with its pack and artifact IDs for human review. Only the human files or sends drafts. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default. Created by @meta_alchemist (https://x.com/meta_alchemist).
+Use the owner-approved pack for the intended build and profile. If capture or execution is unavailable, record NOT_RUN locally. Run `node engine/lens.mjs <pack.json>`. Draft a local report with verdict, grade, supported points, coverage, the grade range (interval), N/A lines from approved rubric profiles (no-combat, no-store, no-random-rewards, single-save-path) and U lines separately. Record both build IDs and rubric hashes. Compare levels only for matching rubric hashes and profiles, and explain the cause of each change. Draft one local ticket candidate per measured finding with its pack and artifact IDs for human review. Only the human files or sends drafts. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default. Created by @meta_alchemist (https://x.com/meta_alchemist).
 ```
 
 Daily variant during an active playtest:
@@ -35,7 +35,7 @@ Every day at <time>, check for a new evidence pack for Game Economy Director. If
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the economy-director-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the economy-director-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **resource-sources-and-sinks-model** (start here, any game): list where each resource comes from and where it goes, model balances over time, and find stuck players, unreachable goals and double-counted rewards.

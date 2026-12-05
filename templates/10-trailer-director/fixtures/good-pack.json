@@ -4,13 +4,36 @@
  "gitSha": "example-git-sha",
  "liveSha": "example-live-sha",
  "synthetic": true,
- "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
+ "note": "Synthetic worked example for engine tests and onboarding: a 40-second 30 fps trailer (1,200 picture frames per cut, 12 shots, 8 caption cues) exported in wide and vertical formats. Not a measurement of any game; replace every value with data from your own evidence pack.",
  "profile": {
   "maxLengthS": 90,
+  "maxHookS": 5,
+  "endCardItems": [
+   "title",
+   "platforms",
+   "release-window",
+   "call-to-action"
+  ],
   "targetLufs": -14,
   "lufsTolerance": 1,
+  "maxTruePeakDb": -1,
   "maxAvSyncMs": 45,
   "minCaptionMatch": 0.95,
+  "deliveryCuts": [
+   "wide",
+   "vertical"
+  ],
+  "cropCuts": [
+   "vertical"
+  ],
+  "reviewChannels": [
+   "picture",
+   "audio",
+   "captions",
+   "title",
+   "filename",
+   "metadata"
+  ],
   "cases": {
    "finalReview": [
     {
@@ -23,13 +46,13 @@
      "id": "wide-audio",
      "cut": "wide",
      "channel": "audio",
-     "expectedUnits": 60
+     "expectedUnits": 40
     },
     {
      "id": "wide-captions",
      "cut": "wide",
      "channel": "captions",
-     "expectedUnits": 30
+     "expectedUnits": 8
     },
     {
      "id": "wide-title",
@@ -59,13 +82,13 @@
      "id": "vertical-audio",
      "cut": "vertical",
      "channel": "audio",
-     "expectedUnits": 60
+     "expectedUnits": 40
     },
     {
      "id": "vertical-captions",
      "cut": "vertical",
      "channel": "captions",
-     "expectedUnits": 30
+     "expectedUnits": 8
     },
     {
      "id": "vertical-title",
@@ -86,64 +109,170 @@
      "expectedUnits": 1
     }
    ],
+   "cropChecks": [
+    {
+     "id": "vertical",
+     "cut": "vertical",
+     "shots": 12
+    }
+   ],
    "decodedCuts": [
     {
      "id": "wide",
      "width": 1920,
      "height": 1080,
      "fps": 30,
-     "codec": "sample-codec"
+     "codec": "h264",
+     "maxLengthS": 90
     },
     {
      "id": "vertical",
      "width": 1080,
      "height": 1920,
      "fps": 30,
-     "codec": "sample-codec"
+     "codec": "h264",
+     "maxLengthS": 60
+    }
+   ],
+   "cutLoudness": [
+    {
+     "id": "wide",
+     "targetLufs": -14,
+     "lufsTolerance": 1,
+     "maxTruePeakDb": -1
+    },
+    {
+     "id": "vertical",
+     "targetLufs": -14,
+     "lufsTolerance": 1,
+     "maxTruePeakDb": -1
     }
    ],
    "captionAlignment": [
     {
-     "id": "intro",
-     "cue": "intro",
-     "caption": "intro",
+     "id": "cue-01",
+     "cue": "cue-01",
+     "caption": "cue-01",
      "maxOffsetMs": 90
     },
     {
-     "id": "close",
-     "cue": "close",
-     "caption": "close",
+     "id": "cue-02",
+     "cue": "cue-02",
+     "caption": "cue-02",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-03",
+     "cue": "cue-03",
+     "caption": "cue-03",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-04",
+     "cue": "cue-04",
+     "caption": "cue-04",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-05",
+     "cue": "cue-05",
+     "caption": "cue-05",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-06",
+     "cue": "cue-06",
+     "caption": "cue-06",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-07",
+     "cue": "cue-07",
+     "caption": "cue-07",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-08",
+     "cue": "cue-08",
+     "caption": "cue-08",
      "maxOffsetMs": 90
     }
    ],
    "editDecisions": [
     {
-     "id": "opening",
-     "shot": "opening"
+     "id": "shot-01",
+     "shot": "opening-hook",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
     },
     {
-     "id": "play",
-     "shot": "play"
+     "id": "shot-02",
+     "shot": "core-move",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
     },
     {
-     "id": "close",
-     "shot": "close"
+     "id": "shot-03",
+     "shot": "challenge-1",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-04",
+     "shot": "mechanics-1",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-05",
+     "shot": "mechanics-2",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-06",
+     "shot": "progression",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-07",
+     "shot": "variety-1",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-08",
+     "shot": "variety-2",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-09",
+     "shot": "climax-1",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-10",
+     "shot": "climax-2",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-11",
+     "shot": "payoff",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-12",
+     "shot": "end-card",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
     }
    ]
-  },
-  "deliveryCuts": [
-   "wide",
-   "vertical"
-  ],
-  "reviewChannels": [
-   "picture",
-   "audio",
-   "captions",
-   "title",
-   "filename",
-   "metadata"
-  ],
-  "maxTruePeakDb": -1
+  }
  },
  "artifacts": [
   {
@@ -183,6 +312,12 @@
    "sha256": null
   },
   {
+   "id": "art-safeAreas",
+   "kind": "capture",
+   "path": "captures/safeAreas.json",
+   "sha256": null
+  },
+  {
    "id": "art-recovery",
    "kind": "capture",
    "path": "captures/recovery.json",
@@ -207,10 +342,10 @@
    "sha256": null
   },
   {
-   "path": "captures/cap-169-review.json",
-   "sha256": null,
    "id": "cap-169-review",
-   "kind": "capture"
+   "kind": "capture",
+   "path": "captures/cap-169-review.json",
+   "sha256": null
   },
   {
    "id": "sample-finalReview-wide-picture",
@@ -297,59 +432,179 @@
    "sha256": null
   },
   {
-   "id": "sample-captionAlignment-intro",
+   "id": "sample-captionAlignment-cue-01",
    "kind": "capture",
-   "path": "receipts/captionAlignment/intro.json",
+   "path": "receipts/captionAlignment/cue-01.json",
    "sha256": null
   },
   {
-   "id": "sample-captionAlignment-close",
+   "id": "sample-captionAlignment-cue-02",
    "kind": "capture",
-   "path": "receipts/captionAlignment/close.json",
+   "path": "receipts/captionAlignment/cue-02.json",
    "sha256": null
   },
   {
-   "id": "sample-editDecisions-opening",
-   "kind": "static",
-   "path": "receipts/editDecisions/opening.json",
+   "id": "sample-captionAlignment-cue-03",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-03.json",
    "sha256": null
   },
   {
-   "id": "sample-editDecisions-play",
-   "kind": "static",
-   "path": "receipts/editDecisions/play.json",
+   "id": "sample-captionAlignment-cue-04",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-04.json",
    "sha256": null
   },
   {
-   "id": "sample-editDecisions-close",
+   "id": "sample-captionAlignment-cue-05",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-05.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-captionAlignment-cue-06",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-06.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-captionAlignment-cue-07",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-07.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-captionAlignment-cue-08",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-08.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-01",
    "kind": "static",
-   "path": "receipts/editDecisions/close.json",
+   "path": "receipts/editDecisions/shot-01.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-02",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-02.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-03",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-03.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-04",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-04.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-05",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-05.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-06",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-06.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-07",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-07.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-08",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-08.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-09",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-09.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-10",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-10.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-11",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-11.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-12",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-12.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-cropChecks-vertical",
+   "kind": "capture",
+   "path": "receipts/cropChecks/vertical.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-cutLoudness-wide",
+   "kind": "capture",
+   "path": "receipts/cutLoudness/wide.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-cutLoudness-vertical",
+   "kind": "capture",
+   "path": "receipts/cutLoudness/vertical.json",
    "sha256": null
   }
  ],
  "metrics": {
   "shots": {
    "artifact": "art-shots",
-   "total": 3,
-   "fromGradedBuild": 3,
-   "namedInPack": 3
+   "total": 12,
+   "fromGradedBuild": 12,
+   "labelledComparisonShots": 0,
+   "unlabelledOlderBuildShots": 0,
+   "namedInPack": 12
   },
   "claims": {
    "artifact": "art-claims",
+   "claimsMade": 9,
    "claimsChecked": 9,
    "unavailableImplied": 0
   },
   "edl": {
    "artifact": "art-edl",
    "sourceClipsRecorded": true,
-   "decisionsRecorded": 3
+   "decisionsRecorded": 12,
+   "firstGameplayS": 2.5,
+   "endCardHas": [
+    "title",
+    "platforms",
+    "release-window",
+    "call-to-action"
+   ]
   },
   "cropFraming": {
    "artifact": "art-cropFraming",
-   "shotsWithActionPoint": 14,
-   "shots": 14,
+   "shotsWithActionPoint": 12,
+   "shots": 12,
    "hudContextKept": true,
-   "cut": "vertical"
+   "cutsChecked": [
+    "vertical"
+   ]
   },
   "redaction": {
    "artifact": "art-redaction",
@@ -359,11 +614,20 @@
   },
   "exports": {
    "artifact": "art-exports",
-   "lengthS": 62,
+   "lengthS": 40,
    "independentDecodeOk": true,
    "avSyncMs": 18,
    "rendered": true,
-   "measuredCases": 1
+   "measuredCases": 2
+  },
+  "safeAreas": {
+   "artifact": "art-safeAreas",
+   "cutsChecked": [
+    "wide",
+    "vertical"
+   ],
+   "clippedCaptionsOrUi": 0,
+   "platformOverlayCollisions": 0
   },
   "recovery": {
    "artifact": "art-recovery",
@@ -372,20 +636,20 @@
   },
   "captions": {
    "artifact": "art-captions",
-   "matchedCues": 2,
-   "totalCues": 2
+   "matchedCues": 8,
+   "totalCues": 8
   },
   "sound": {
    "artifact": "art-sound",
    "integratedLufs": -14.2,
    "truePeakDb": -1.2,
    "checkedOnDecodedFile": true,
-   "measuredCases": 1
+   "measuredCases": 2
   },
   "licensing": {
    "artifact": "art-licensing",
-   "tracks": 1,
-   "licensedTracks": 1
+   "tracks": 2,
+   "licensedTracks": 2
   }
  },
  "judgements": {
@@ -395,7 +659,7 @@
    "evidenceIds": [
     "cap-169-review"
    ],
-   "note": "Example only: a named reviewer watched the 16:9 cut."
+   "note": "Example only: a named reviewer watched the main wide cut."
   }
  },
  "receipts": {
@@ -418,8 +682,8 @@
     "artifact": "sample-finalReview-wide-audio",
     "cut": "wide",
     "channel": "audio",
-    "expectedUnits": 60,
-    "checkedUnits": 60,
+    "expectedUnits": 40,
+    "checkedUnits": 40,
     "hits": 0,
     "reviewer": "review-role",
     "deliverable": "art-exports"
@@ -430,8 +694,8 @@
     "artifact": "sample-finalReview-wide-captions",
     "cut": "wide",
     "channel": "captions",
-    "expectedUnits": 30,
-    "checkedUnits": 30,
+    "expectedUnits": 8,
+    "checkedUnits": 8,
     "hits": 0,
     "reviewer": "review-role",
     "deliverable": "art-exports"
@@ -490,8 +754,8 @@
     "artifact": "sample-finalReview-vertical-audio",
     "cut": "vertical",
     "channel": "audio",
-    "expectedUnits": 60,
-    "checkedUnits": 60,
+    "expectedUnits": 40,
+    "checkedUnits": 40,
     "hits": 0,
     "reviewer": "review-role",
     "deliverable": "art-exports"
@@ -502,8 +766,8 @@
     "artifact": "sample-finalReview-vertical-captions",
     "cut": "vertical",
     "channel": "captions",
-    "expectedUnits": 30,
-    "checkedUnits": 30,
+    "expectedUnits": 8,
+    "checkedUnits": 8,
     "hits": 0,
     "reviewer": "review-role",
     "deliverable": "art-exports"
@@ -545,6 +809,17 @@
     "deliverable": "art-exports"
    }
   ],
+  "cropChecks": [
+   {
+    "id": "vertical",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-cropChecks-vertical",
+    "cut": "vertical",
+    "shots": 12,
+    "shotsWithActionPoint": 12,
+    "hudContextKept": true
+   }
+  ],
   "decodedCuts": [
    {
     "id": "wide",
@@ -553,9 +828,10 @@
     "width": 1920,
     "height": 1080,
     "fps": 30,
-    "codec": "sample-codec",
+    "codec": "h264",
     "decoder": "independent-reader",
-    "rights": "art-licensing"
+    "rights": "art-licensing",
+    "lengthS": 40
    },
    {
     "id": "vertical",
@@ -564,61 +840,249 @@
     "width": 1080,
     "height": 1920,
     "fps": 30,
-    "codec": "sample-codec",
+    "codec": "h264",
     "decoder": "independent-reader",
-    "rights": "art-licensing"
+    "rights": "art-licensing",
+    "lengthS": 40
+   }
+  ],
+  "cutLoudness": [
+   {
+    "id": "wide",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-cutLoudness-wide",
+    "integratedLufs": -14.2,
+    "targetLufs": -14,
+    "truePeakDb": -1.2,
+    "decoder": "independent-reader"
+   },
+   {
+    "id": "vertical",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-cutLoudness-vertical",
+    "integratedLufs": -14,
+    "targetLufs": -14,
+    "truePeakDb": -1.1,
+    "decoder": "independent-reader"
    }
   ],
   "captionAlignment": [
    {
-    "id": "intro",
+    "id": "cue-01",
     "liveSha": "example-live-sha",
-    "artifact": "sample-captionAlignment-intro",
-    "cue": "intro",
-    "caption": "intro",
-    "offsetMs": 20
+    "artifact": "sample-captionAlignment-cue-01",
+    "cue": "cue-01",
+    "caption": "cue-01",
+    "captionMs": 1985,
+    "cueMs": 2000
    },
    {
-    "id": "close",
+    "id": "cue-02",
     "liveSha": "example-live-sha",
-    "artifact": "sample-captionAlignment-close",
-    "cue": "close",
-    "caption": "close",
-    "offsetMs": 20
+    "artifact": "sample-captionAlignment-cue-02",
+    "cue": "cue-02",
+    "caption": "cue-02",
+    "captionMs": 6020,
+    "cueMs": 6000
+   },
+   {
+    "id": "cue-03",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-03",
+    "cue": "cue-03",
+    "caption": "cue-03",
+    "captionMs": 10982,
+    "cueMs": 11000
+   },
+   {
+    "id": "cue-04",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-04",
+    "cue": "cue-04",
+    "caption": "cue-04",
+    "captionMs": 16025,
+    "cueMs": 16000
+   },
+   {
+    "id": "cue-05",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-05",
+    "cue": "cue-05",
+    "caption": "cue-05",
+    "captionMs": 20988,
+    "cueMs": 21000
+   },
+   {
+    "id": "cue-06",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-06",
+    "cue": "cue-06",
+    "caption": "cue-06",
+    "captionMs": 26022,
+    "cueMs": 26000
+   },
+   {
+    "id": "cue-07",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-07",
+    "cue": "cue-07",
+    "caption": "cue-07",
+    "captionMs": 30981,
+    "cueMs": 31000
+   },
+   {
+    "id": "cue-08",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-08",
+    "cue": "cue-08",
+    "caption": "cue-08",
+    "captionMs": 36016,
+    "cueMs": 36000
    }
   ],
   "editDecisions": [
    {
-    "id": "opening",
+    "id": "shot-01",
     "liveSha": "example-live-sha",
-    "artifact": "sample-editDecisions-opening",
-    "shot": "opening",
+    "artifact": "sample-editDecisions-shot-01",
+    "shot": "opening-hook",
     "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
     "sourceClip": "art-shots",
-    "inFrame": 15,
-    "outFrame": 90,
+    "inFrame": 0,
+    "outFrame": 100,
     "decision": "keep"
    },
    {
-    "id": "play",
+    "id": "shot-02",
     "liveSha": "example-live-sha",
-    "artifact": "sample-editDecisions-play",
-    "shot": "play",
+    "artifact": "sample-editDecisions-shot-02",
+    "shot": "core-move",
     "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
     "sourceClip": "art-shots",
-    "inFrame": 15,
-    "outFrame": 90,
+    "inFrame": 100,
+    "outFrame": 200,
     "decision": "keep"
    },
    {
-    "id": "close",
+    "id": "shot-03",
     "liveSha": "example-live-sha",
-    "artifact": "sample-editDecisions-close",
-    "shot": "close",
+    "artifact": "sample-editDecisions-shot-03",
+    "shot": "challenge-1",
     "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
     "sourceClip": "art-shots",
-    "inFrame": 15,
-    "outFrame": 90,
+    "inFrame": 200,
+    "outFrame": 300,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-04",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-04",
+    "shot": "mechanics-1",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 300,
+    "outFrame": 400,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-05",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-05",
+    "shot": "mechanics-2",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 400,
+    "outFrame": 500,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-06",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-06",
+    "shot": "progression",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 500,
+    "outFrame": 600,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-07",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-07",
+    "shot": "variety-1",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 600,
+    "outFrame": 700,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-08",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-08",
+    "shot": "variety-2",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 700,
+    "outFrame": 800,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-09",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-09",
+    "shot": "climax-1",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 800,
+    "outFrame": 900,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-10",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-10",
+    "shot": "climax-2",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 900,
+    "outFrame": 1000,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-11",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-11",
+    "shot": "payoff",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 1000,
+    "outFrame": 1100,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-12",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-12",
+    "shot": "end-card",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 1100,
+    "outFrame": 1200,
     "decision": "keep"
    }
   ]

@@ -1,0 +1,23 @@
+{
+ "cmd": [
+  "node",
+  "engine/lens.mjs"
+ ],
+ "meta": [
+  "node",
+  "engine/lens.mjs",
+  "--meta"
+ ],
+ "build": [
+  "node",
+  "engine/build-pack.mjs"
+ ],
+ "embed": [
+  "engine/lens-kit.mjs",
+  "engine/lens.mjs",
+  "engine/team-memory.mjs",
+  "engine/write-pack.mjs",
+  "engine/build-pack.mjs",
+  "engine/check-intake.mjs"
+ ]
+}

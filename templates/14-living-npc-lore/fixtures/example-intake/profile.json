@@ -1,0 +1,58 @@
+{
+  "packId": "example-14-intake",
+  "synthetic": true,
+  "gitSha": "synthetic-source-living-npc-lore",
+  "liveSha": "synthetic-build-living-npc-lore",
+  "device": "dialogue-harness",
+  "scope": "exploration-guide-canon-a",
+  "genre": "quiet exploration",
+  "bands": {
+    "floor": 0.5,
+    "pass": 0.75,
+    "target": 1,
+    "minCases": 3,
+    "leakMinCases": 3
+  },
+  "dialogueBands": {
+    "floor": 0.4,
+    "pass": 0.7,
+    "target": 0.9
+  },
+  "role": "route guide",
+  "memoryBoundary": "chapter close",
+  "canonRevision": "route-notes-a",
+  "revealGate": "signal heard",
+  "responseChannel": "gesture",
+  "heldOut": "unvisited inlet",
+  "scenarioSeed": "route-a",
+  "recallKeys": {
+    "recall-1": "heard signal",
+    "recall-2": "saw lantern lit",
+    "recall-3": "took east path"
+  },
+  "beliefKeys": {
+    "belief-1": "route uncertain",
+    "belief-2": "lantern unlit",
+    "belief-3": "bridge intact"
+  },
+  "intentKeys": {
+    "intent-1": "point to inlet",
+    "intent-2": "wave to follow",
+    "intent-3": "shake head"
+  },
+  "repairKeys": {
+    "repair-1": "ask for direction",
+    "repair-2": "repeat last gesture",
+    "repair-3": "offer two choices"
+  },
+  "canonKeys": {
+    "version-1": "inlet open",
+    "version-2": "lantern on east post",
+    "version-3": "bridge to the north"
+  },
+  "heldoutKeys": {
+    "heldout-1": "route ahead",
+    "heldout-2": "wait here",
+    "heldout-3": "come closer"
+  }
+}

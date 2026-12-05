@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { rubricHash } from "../scripts/lib/hash.mjs";
@@ -20,9 +21,9 @@ const dirs = [
   ...starters.map((name) => path.join(ROOT, "starter", name)),
 ];
 
-test("release contains exactly the 17 shipping and 6 preview template IDs and the starter", () => {
-  const shipping = ["01", "03", "05", "06", "09", "10", "11", "12", "13", "14", "15", "17", "18", "19", "20", "21", "22"];
-  const preview = ["23", "24", "25", "26", "27", "28"];
+test("release contains exactly the 23 shipping and 7 preview template IDs and the starter", () => {
+  const shipping = ["01", "03", "05", "06", "09", "10", "11", "12", "13", "14", "15", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28"];
+  const preview = ["02", "04", "07", "08", "16", "29", "30"];
   const byStatus = { shipping: [], preview: [] };
   for (const name of templates) {
     const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "templates", name, "template.json"), "utf8"));
@@ -33,7 +34,6 @@ test("release contains exactly the 17 shipping and 6 preview template IDs and th
   }
   assert.deepEqual(byStatus.shipping, shipping);
   assert.deepEqual(byStatus.preview, preview);
-  for (const held of ["02", "04", "07", "08", "16"]) assert.ok(!templates.some((name) => name.startsWith(held + "-")), `${held} is held back`);
   assert.deepEqual(starters, ["00-starter-template"]);
   const starter = JSON.parse(fs.readFileSync(path.join(ROOT, "starter", starters[0], "template.json"), "utf8"));
   assert.equal(starter.slug, starters[0]);
@@ -130,6 +130,92 @@ test("a measured release blocker survives missing sibling evidence", async () =>
     setPath(pack.metrics, field, "__DELETE__");
     assert.equal(grade(LENS, pack).verdict, "CONDITIONAL");
   }
+});
+
+test("an impossible value on a release blocker's field leaves the blocker unmeasured, never fired", async () => {
+  const d = dirs.find(d => path.basename(d).startsWith("20"));
+  const { LENS } = await import(path.join(d, "engine/lens.mjs"));
+  const { grade, setPath } = await import(path.join(d, "engine/lens-kit.mjs"));
+  const good = JSON.parse(fs.readFileSync(path.join(d, "fixtures/good-pack.json")));
+  // 9 failures out of 5 tested feeds is not a measurement: the line reads U, and so does its blocker.
+  const impossible = JSON.parse(JSON.stringify(good));
+  setPath(impossible.metrics, "spectatorLinks.failedToOpen", 9);
+  const r = grade(LENS, impossible);
+  assert.equal(r.lines.find(l => l.id === "spectator-comprehension:1").level, "U");
+  assert.ok(!r.blocking.some(b => b.id === "spectator-feed"));
+  assert.ok(r.unmeasuredBlockers.includes("spectator-feed"));
+  assert.equal(r.verdict, "CONDITIONAL");
+  // One real failure still blocks.
+  const real = JSON.parse(JSON.stringify(good));
+  setPath(real.metrics, "spectatorLinks.failedToOpen", 1);
+  assert.ok(grade(LENS, real).blocking.some(b => b.id === "spectator-feed"));
+});
+
+test("a line left U by a missing field still reports a measured failure and drafts its ticket", async () => {
+  const d = dirs.find(d => path.basename(d).startsWith("10"));
+  const { LENS } = await import(path.join(d, "engine/lens.mjs"));
+  const { grade, setPath } = await import(path.join(d, "engine/lens-kit.mjs"));
+  const pack = JSON.parse(fs.readFileSync(path.join(d, "fixtures/good-pack.json")));
+  setPath(pack.metrics, "safeAreas.clippedCaptionsOrUi", 3);
+  setPath(pack.metrics, "safeAreas.platformOverlayCollisions", "__DELETE__");
+  const r = grade(LENS, pack);
+  const line = r.lines.find(l => l.id === "technical-export:2");
+  assert.equal(line.level, "U");
+  assert.equal(line.measuredLevel, 0);
+  assert.ok(line.findings.some(f => f.includes("clippedCaptionsOrUi")));
+  assert.ok(r.tickets.some(t => t.lineId === "technical-export:2" && t.level === 0));
+  // An impossible value is not a measurement: nothing is surfaced from it.
+  setPath(pack.metrics, "safeAreas.clippedCaptionsOrUi", -2);
+  const bad = grade(LENS, pack).lines.find(l => l.id === "technical-export:2");
+  assert.equal(bad.level, "U");
+  assert.equal(bad.findings.length, 0);
+});
+
+test("flashes are counted from peak to trough, so a ramped flash counts once and a stepped one is not overcounted", async () => {
+  const { flashesPerSecondMax } = await import(path.join(ROOT, "shared/lens-kit/lens-kit.mjs"));
+  const ramp5 = Array.from({ length: 120 }, (_, i) => { const ph = i % 12; return (ph < 6 ? ph : 12 - ph) / 6 * 0.5; });
+  assert.equal(flashesPerSecondMax(ramp5, 60), 5);
+  const ramped2 = Array.from({ length: 120 }, (_, i) => { const ph = i % 30; return ph < 15 ? Math.min(1, ph / 3) : Math.max(0, 1 - (ph - 15) / 3); });
+  assert.equal(flashesPerSecondMax(ramped2, 60), 2);
+  assert.equal(flashesPerSecondMax(Array.from({ length: 20 }, (_, i) => (i % 2 ? 0.9 : 0.1)), 10), 5);
+  assert.equal(flashesPerSecondMax(Array.from({ length: 120 }, (_, i) => 0.4 + 0.02 * Math.sin(i)), 60), 0);
+});
+
+test("a fired release blocker joins the line's ticket for the same field instead of adding a second", async () => {
+  const d = dirs.find(d => path.basename(d).startsWith("20"));
+  const { LENS } = await import(path.join(d, "engine/lens.mjs"));
+  const { grade, setPath } = await import(path.join(d, "engine/lens-kit.mjs"));
+  const pack = JSON.parse(fs.readFileSync(path.join(d, "fixtures/good-pack.json")));
+  setPath(pack.metrics, "spectatorLinks.failedToOpen", 1);
+  const r = grade(LENS, pack);
+  assert.ok(r.blocking.some(b => b.id === "spectator-feed"));
+  const mine = r.tickets.filter(t => t.lineId === "spectator-comprehension:1" && t.finding.startsWith("spectatorLinks.failedToOpen"));
+  assert.equal(mine.length, 1);
+  assert.match(mine[0].note || "", /release blocker spectator-feed/);
+});
+
+test("a skills-only install without the template's intake check refuses to build", () => {
+  const d = dirs.find(d => path.basename(d).startsWith("11"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "aigt-skills-only-"));
+  try {
+    fs.mkdirSync(path.join(tmp, "engine"));
+    for (const f of ["lens-kit.mjs", "lens.mjs", "team-memory.mjs", "write-pack.mjs", "build-pack.mjs"]) fs.copyFileSync(path.join(d, "engine", f), path.join(tmp, "engine", f));
+    fs.cpSync(path.join(d, "fixtures"), path.join(tmp, "fixtures"), { recursive: true });
+    const r = spawnSync(process.execPath, ["engine/build-pack.mjs", "fixtures/example-intake", "--out", path.join(tmp, "out")], { cwd: tmp, encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stderr, /engine\/check-intake\.mjs, which is missing/);
+    fs.copyFileSync(path.join(d, "engine", "check-intake.mjs"), path.join(tmp, "engine", "check-intake.mjs"));
+    assert.equal(spawnSync(process.execPath, ["engine/build-pack.mjs", "fixtures/example-intake", "--out", path.join(tmp, "out")], { cwd: tmp, encoding: "utf8" }).status, 0);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test("a review flag that is not true or false reads U, not a failure", async () => {
+  const d = dirs.find(d => path.basename(d).startsWith("20"));
+  const { LENS } = await import(path.join(d, "engine/lens.mjs"));
+  const { grade } = await import(path.join(d, "engine/lens-kit.mjs"));
+  const pack = JSON.parse(fs.readFileSync(path.join(d, "fixtures/good-pack.json")));
+  pack.metrics.creatorLog.choices[0].reviewed = "yes";
+  assert.equal(grade(LENS, pack).lines.find(l => l.id === "player-safety:2").level, "U");
 });
 
 test("CLI metadata names the required inputs and unreadable pack files return INVALID", () => {

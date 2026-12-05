@@ -1,0 +1,8 @@
+# Synthetic shader safety and log integrity scan (not a measurement of any real game)
+declared_live_sha=example-live-sha
+log_reported_sha=example-live-sha
+log_matches_live_sha=true
+secret_leaks=0
+unbounded_loops=0
+nan_inf_frames=0
+precision_artifacts=0

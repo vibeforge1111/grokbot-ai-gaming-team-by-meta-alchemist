@@ -9,15 +9,15 @@ Keep every message, post, upload, submission and tracker change as a local draft
 ## 1. Setup (first run)
 
 ```
-Run the hud-designer-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run, test harness or manual capture>. Ask me which rubric profiles apply (`no-touch` or `touch-only`, `fixed-orientation`, `single-language`) and tell me which other lines do not apply and will stay unmeasured.
+Run the hud-designer-getting-started skill. Ask me one question at a time. My game is <name, genre, engine, platforms>. The build to grade is <URL or path>, and evidence packs come from <CI run, test harness or manual capture>. Ask me which rubric profiles apply (`no-touch` or `touch-only`, `fixed-orientation`, `single-language`, `no-text`) and tell me which other lines do not apply and will stay unmeasured.
 ```
 
 Questions the bot will ask you to settle early:
 
-- What is the smallest text size you accept, and the smallest touch target if you support touch?
-- Does any supported device use touch, and does every one use touch only? Does the game run in one orientation only, and ship in one language? Each answer can select a profile (`no-touch`, `touch-only`, `fixed-orientation`, `single-language`) once you approve it.
-- How many milliseconds per frame may the UI use on your weakest device?
-- What contrast must text, icons and focus outlines reach, and which two palettes should be checked for colour blindness?
+- What size unit and reference height will you use (`dp`, `pt`, or `px` at a named height), what is the smallest rendered font size you accept, and what are the smallest touch target and edge-to-edge spacing if you support touch?
+- Which non-touch navigation inputs and viewports apply (`navInputs`, `navViewports`)? Does any supported device use touch, or is every device touch only? Does the game run in one orientation, ship in one language, or have no player-facing text? Each answer can select a profile (`no-touch`, `touch-only`, `fixed-orientation`, `single-language`, `no-text`) once you approve it.
+- How many milliseconds per frame may the UI use on your weakest device, and how many frames from one busy-moment trace are needed for UI p95 (95th percentile frame time)?
+- What contrast must text, icons and focus outlines reach, and which HUD palette (and optional alternate theme) should be checked for colour blindness?
 
 ## 2. Routine prompts
 
@@ -36,10 +36,10 @@ Every day at <time>, check for a new evidence pack for HUD and Game UI Designer.
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the hud-designer-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it, or say that it does not apply to this game. Draft one local ticket per measured finding for the human to review and file. If a local feel-findings file from Game Feel (01) exists, check the HUD cues it names.
+Grade <pack.json> with the hud-designer-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it, or say that it does not apply to this game. Draft one local ticket per measured finding for the human to review and file. If a local feel-findings file from Game Feel (01) exists, check the HUD cues it names.
 ```
 
-- **live-hud-updates-and-cost**: Keep HUD elements that change often (score, timer, health, resources, lap time) readable during the busiest moment, and measure what updating them costs on each target device, in any engine.
+- **live-hud-updates-and-cost**: Keep HUD elements that change often (score, timer, health, resources, lap time) readable during the busiest moment, and measure what updating them costs on your weakest supported device, in any engine.
 
   ```
   Use the live-hud-updates-and-cost skill on <build, file or capture>. Gather evidence for the matching rubric lines, then tell me which lines it moves and what is still unmeasured.
@@ -51,13 +51,19 @@ Grade <pack.json> with the hud-designer-lens-engine engine. Lead with verdict, g
   Use the event-cues-and-recaps skill on <build, file or capture>. Gather evidence for the matching rubric lines, then tell me which lines it moves and what is still unmeasured.
   ```
 
-- **wcag-luminance-and-ui-frame-gate**: Measure text and icon contrast (the WCAG contrast ratio) in real gameplay captures, and compare UI frame cost with each target device's budget.
+- **wcag-luminance-and-ui-frame-gate**: Measure text and icon contrast (the WCAG contrast ratio), colour-blind palette separation, touch target bounds and UI frame production cost from real gameplay captures.
 
   ```
   Use the wcag-luminance-and-ui-frame-gate skill on <build, file or capture>. Gather evidence for the matching rubric lines, then tell me which lines it moves and what is still unmeasured.
   ```
 
-- **first-30s-onboarding-and-friction-killer**: Observe a new player's first task and identify where discovery, controls or feedback interrupt progress.
+- **localization-and-layout-check**: Audit the player-facing string inventory, pseudo-localized text expansion, rendered text sizes, orientations, safe areas and keyboard or gamepad focus (`actionBounds`) across supported screens.
+
+  ```
+  Use the localization-and-layout-check skill on <build, file or capture>. Gather evidence for the matching rubric lines, then tell me which lines it moves and what is still unmeasured.
+  ```
+
+- **first-30s-onboarding-and-friction-killer**: Observe a new player's first task, run a timed HUD glance test and list first-session friction where discovery, controls or feedback interrupt progress.
 
   ```
   Use the first-30s-onboarding-and-friction-killer skill on <build, file or capture>. Gather evidence for the matching rubric lines, then tell me which lines it moves and what is still unmeasured.

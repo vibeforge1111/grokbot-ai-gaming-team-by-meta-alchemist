@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "note": "Synthetic sandbox duplicate-receipt drill.",
+  "buildLiveSha": "example-live-sha",
+  "caseId": "duplicate",
+  "isolated": true,
+  "expected": 1,
+  "observed": 1,
+  "discrepancy": 0
+}

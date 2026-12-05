@@ -1,0 +1,6 @@
+{
+  "artifact": "prop-captures",
+  "swapsPerSecondMax": 0.5,
+  "popEventsAtGameplayDistance": 0,
+  "measuredCases": 1
+}

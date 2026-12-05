@@ -1,0 +1,8 @@
+{
+  "artifact": "feel-capture",
+  "viewports": [
+    "desktop"
+  ],
+  "unwarnedOffscreenHazards": 0,
+  "edgeHazardVisibleRatio": 0.98
+}

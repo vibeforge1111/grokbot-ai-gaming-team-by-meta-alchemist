@@ -31,6 +31,17 @@
    }
   },
   {
+   "id": "response:1#neg2",
+   "line": "response:1",
+   "expect": "fail",
+   "areas": [
+    "input-devices"
+   ],
+   "set": {
+    "metrics.latency.runs": 2
+   }
+  },
+  {
    "id": "response:1#missing",
    "line": "response:1",
    "expect": "U",
@@ -79,6 +90,21 @@
     "input-devices"
    ],
    "set": {
+    "metrics.heldInput.heldRateDeltaPct": [
+     0.8,
+     6.5,
+     2.1
+    ]
+   }
+  },
+  {
+   "id": "response:2#neg3",
+   "line": "response:2",
+   "expect": "fail",
+   "areas": [
+    "input-devices"
+   ],
+   "set": {
     "metrics.heldInput.onlineMatchesOffline": false
    }
   },
@@ -100,11 +126,11 @@
    }
   },
   {
-   "id": "readable-feedback:1#empty-hitFeedback.audioByDevice",
+   "id": "readable-feedback:1#empty-hitFeedback.secondCueByDevice",
    "line": "readable-feedback:1",
    "expect": "U",
    "set": {
-    "metrics.hitFeedback.audioByDevice": []
+    "metrics.hitFeedback.secondCueByDevice": []
    }
   },
   {
@@ -125,6 +151,32 @@
      true,
      false,
      true
+    ]
+   }
+  },
+  {
+   "id": "readable-feedback:1#neg2",
+   "line": "readable-feedback:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.hitFeedback.secondCueByDevice": [
+     true,
+     false,
+     true
+    ]
+   }
+  },
+  {
+   "id": "readable-feedback:1#neg3",
+   "line": "readable-feedback:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.hitFeedback.cueLatencyMs": [
+     16,
+     18,
+     75
     ]
    }
   },
@@ -202,7 +254,9 @@
     "input-devices"
    ],
    "set": {
-    "metrics.tasks.deviceSwitchOk": false
+    "metrics.tasks.devices": [
+     "mouse"
+    ]
    }
   },
   {
@@ -215,11 +269,27 @@
    ]
   },
   {
-   "id": "control-intent:2#empty-targeting.errorDegP95",
+   "id": "control-intent:2#empty-targeting.errorP95",
    "line": "control-intent:2",
    "expect": "U",
    "set": {
-    "metrics.targeting.errorDegP95": []
+    "metrics.targeting.errorP95": []
+   }
+  },
+  {
+   "id": "control-intent:2#empty-targeting.devices",
+   "line": "control-intent:2",
+   "expect": "U",
+   "set": {
+    "metrics.targeting.devices": []
+   }
+  },
+  {
+   "id": "control-intent:2#empty-targeting.hitRates",
+   "line": "control-intent:2",
+   "expect": "U",
+   "set": {
+    "metrics.targeting.hitRates": []
    }
   },
   {
@@ -230,7 +300,49 @@
     "input-devices"
    ],
    "set": {
-    "metrics.targeting.padAssist": 0.45
+    "metrics.targeting.errorP95": [
+     0.9,
+     2.8,
+     1.6
+    ]
+   }
+  },
+  {
+   "id": "control-intent:2#neg2",
+   "line": "control-intent:2",
+   "expect": "fail",
+   "areas": [
+    "input-devices"
+   ],
+   "set": {
+    "metrics.targeting.assistDocumented": false
+   }
+  },
+  {
+   "id": "control-intent:2#neg3",
+   "line": "control-intent:2",
+   "expect": "fail",
+   "areas": [
+    "input-devices"
+   ],
+   "set": {
+    "metrics.targeting.devices": [
+     "touch"
+    ]
+   }
+  },
+  {
+   "id": "control-intent:2#neg4",
+   "line": "control-intent:2",
+   "expect": "fail",
+   "areas": [
+    "input-devices"
+   ],
+   "set": {
+    "metrics.targeting.hitRates": [
+     0.92,
+     0.72
+    ]
    }
   },
   {
@@ -239,7 +351,7 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.targeting.errorDegP95"
+    "metrics.targeting.errorP95"
    ]
   },
   {
@@ -258,11 +370,24 @@
     "camera"
    ],
    "set": {
-    "metrics.camera.hazardsOffscreen": 2
+    "metrics.camera.viewports": [
+     "desktop"
+    ]
    }
   },
   {
    "id": "camera-comfort:1#neg2",
+   "line": "camera-comfort:1",
+   "expect": "fail",
+   "areas": [
+    "camera"
+   ],
+   "set": {
+    "metrics.camera.unwarnedOffscreenHazards": 2
+   }
+  },
+  {
+   "id": "camera-comfort:1#neg3",
    "line": "camera-comfort:1",
    "expect": "fail",
    "areas": [
@@ -312,6 +437,17 @@
    }
   },
   {
+   "id": "camera-comfort:2#neg2",
+   "line": "camera-comfort:2",
+   "expect": "fail",
+   "areas": [
+    "camera"
+   ],
+   "set": {
+    "metrics.reducedMotion.shakePxWhenReduced": 4
+   }
+  },
+  {
    "id": "camera-comfort:2#missing",
    "line": "camera-comfort:2",
    "expect": "U",
@@ -343,15 +479,23 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.simTiming.offlineWithFx"
+    "metrics.simTiming.predictedWithFx"
    ]
   },
   {
-   "id": "parity:2#empty-style.measuredCases",
+   "id": "parity:2#empty-style.observedEffects",
    "line": "parity:2",
    "expect": "U",
    "set": {
-    "metrics.style.measuredCases": 0
+    "metrics.style.observedEffects": []
+   }
+  },
+  {
+   "id": "parity:2#empty-style.contractEffects",
+   "line": "parity:2",
+   "expect": "U",
+   "set": {
+    "metrics.style.contractEffects": []
    }
   },
   {
@@ -360,7 +504,37 @@
    "expect": "fail",
    "areas": [],
    "set": {
-    "metrics.style.deductionsAgainstOwnerChoices": 1
+    "metrics.style.offlineWithFx": "sha:ff"
+   }
+  },
+  {
+   "id": "parity:2#neg2",
+   "line": "parity:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.style.designContractPresent": false
+   }
+  },
+  {
+   "id": "parity:2#neg3",
+   "line": "parity:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.style.observedEffects": [
+     "hitstop-3f",
+     "impact-flash"
+    ]
+   }
+  },
+  {
+   "id": "parity:2#neg4",
+   "line": "parity:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.style.outOfContractEffects": 1
    }
   },
   {
@@ -369,7 +543,35 @@
    "expect": "U",
    "areas": [],
    "del": [
-    "metrics.style.designContractPresent"
+    "metrics.style.offlineWithFx"
+   ]
+  },
+  {
+   "id": "mid-task-device-switch#empty-tasks.devices",
+   "line": "mid-task-device-switch",
+   "expect": "U",
+   "set": {
+    "metrics.tasks.devices": []
+   }
+  },
+  {
+   "id": "mid-task-device-switch#neg1",
+   "line": "mid-task-device-switch",
+   "expect": "fail",
+   "areas": [
+    "input-devices"
+   ],
+   "set": {
+    "metrics.tasks.deviceSwitchOk": false
+   }
+  },
+  {
+   "id": "mid-task-device-switch#missing",
+   "line": "mid-task-device-switch",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.tasks.deviceSwitchOk"
    ]
   },
   {
@@ -385,13 +587,28 @@
       "device": "mouse",
       "run": "run-1",
       "seed": "sample",
-      "samples": 5,
+      "samples": 20,
       "latencyMs": [
-       43,
-       20,
-       30,
-       35,
-       45
+       60,
+       61,
+       63,
+       64,
+       65,
+       66,
+       67,
+       68,
+       69,
+       70,
+       70,
+       71,
+       72,
+       73,
+       73,
+       74,
+       75,
+       76,
+       77,
+       79
       ]
      },
      {
@@ -401,13 +618,28 @@
       "device": "mouse",
       "run": "run-2",
       "seed": "sample",
-      "samples": 5,
+      "samples": 20,
       "latencyMs": [
-       46,
-       20,
-       30,
-       35,
-       45
+       61,
+       63,
+       64,
+       65,
+       66,
+       66,
+       67,
+       68,
+       68,
+       69,
+       69,
+       70,
+       71,
+       72,
+       72,
+       73,
+       74,
+       75,
+       76,
+       77
       ]
      },
      {
@@ -417,13 +649,28 @@
       "device": "touch",
       "run": "run-0",
       "seed": "sample",
-      "samples": 5,
+      "samples": 20,
       "latencyMs": [
-       59,
-       20,
-       30,
-       35,
-       45
+       74,
+       76,
+       77,
+       78,
+       79,
+       80,
+       81,
+       82,
+       83,
+       84,
+       84,
+       85,
+       86,
+       87,
+       88,
+       88,
+       89,
+       90,
+       91,
+       93
       ]
      },
      {
@@ -433,13 +680,28 @@
       "device": "touch",
       "run": "run-1",
       "seed": "sample",
-      "samples": 5,
+      "samples": 20,
       "latencyMs": [
-       64,
-       20,
-       30,
-       35,
-       45
+       73,
+       75,
+       77,
+       78,
+       79,
+       80,
+       80,
+       81,
+       82,
+       82,
+       83,
+       84,
+       85,
+       85,
+       86,
+       87,
+       88,
+       89,
+       90,
+       92
       ]
      },
      {
@@ -449,13 +711,28 @@
       "device": "touch",
       "run": "run-2",
       "seed": "sample",
-      "samples": 5,
+      "samples": 20,
       "latencyMs": [
-       68,
-       20,
-       30,
-       35,
-       45
+       71,
+       74,
+       76,
+       77,
+       78,
+       79,
+       80,
+       81,
+       82,
+       83,
+       84,
+       85,
+       86,
+       86,
+       87,
+       88,
+       89,
+       90,
+       92,
+       94
       ]
      },
      {
@@ -465,13 +742,28 @@
       "device": "pad",
       "run": "run-0",
       "seed": "sample",
-      "samples": 5,
+      "samples": 20,
       "latencyMs": [
-       48,
-       20,
-       30,
-       35,
-       45
+       64,
+       66,
+       68,
+       69,
+       70,
+       70,
+       71,
+       72,
+       73,
+       73,
+       74,
+       75,
+       76,
+       76,
+       77,
+       78,
+       79,
+       80,
+       81,
+       83
       ]
      },
      {
@@ -481,13 +773,28 @@
       "device": "pad",
       "run": "run-1",
       "seed": "sample",
-      "samples": 5,
+      "samples": 20,
       "latencyMs": [
-       51,
-       20,
-       30,
-       35,
-       45
+       65,
+       67,
+       68,
+       69,
+       70,
+       71,
+       72,
+       73,
+       74,
+       74,
+       75,
+       76,
+       77,
+       77,
+       78,
+       79,
+       80,
+       81,
+       82,
+       84
       ]
      },
      {
@@ -497,13 +804,28 @@
       "device": "pad",
       "run": "run-2",
       "seed": "sample",
-      "samples": 5,
+      "samples": 20,
       "latencyMs": [
-       53,
-       20,
-       30,
-       35,
-       45
+       62,
+       64,
+       66,
+       68,
+       69,
+       70,
+       71,
+       72,
+       73,
+       74,
+       74,
+       75,
+       76,
+       77,
+       78,
+       78,
+       79,
+       80,
+       81,
+       82
       ]
      }
     ]
@@ -641,7 +963,7 @@
       "id": "predicted",
       "liveSha": "example-live-sha",
       "artifact": "sample-pairedTiming-predicted",
-      "device": "desktop",
+      "device": "mouse",
       "onSeed": "sample-seed",
       "offSeed": "sample-seed",
       "onRun": "predicted",
@@ -677,8 +999,23 @@
    "set": {
     "receipts.deviceLatency.0.latencyMs": [
      120,
+     125,
+     130,
+     132,
+     135,
+     138,
      140,
+     142,
+     145,
+     148,
+     150,
+     152,
+     155,
+     158,
      160,
+     165,
+     170,
+     175,
      180,
      200
     ]
@@ -686,10 +1023,144 @@
    "line": "response:1"
   },
   {
+   "id": "deviceLatency#too-few-samples",
+   "expect": 1,
+   "set": {
+    "receipts.deviceLatency.0.samples": 5,
+    "receipts.deviceLatency.0.latencyMs": [
+     60,
+     65,
+     70,
+     72,
+     75
+    ]
+   },
+   "line": "response:1"
+  },
+  {
+   "id": "deviceLatency#sample-count-mismatch",
+   "expect": 1,
+   "set": {
+    "receipts.deviceLatency.0.samples": 19
+   },
+   "line": "response:1"
+  },
+  {
+   "id": "deviceLatency#wrong-seed",
+   "expect": 1,
+   "set": {
+    "receipts.deviceLatency.0.seed": "wrong-seed"
+   },
+   "line": "response:1"
+  },
+  {
+   "id": "deviceLatency#wrong-run",
+   "expect": 1,
+   "set": {
+    "receipts.deviceLatency.0.run": "run-1",
+    "receipts.deviceLatency.1.run": "run-0"
+   },
+   "line": "response:1"
+  },
+  {
+   "id": "deviceLatency#wrong-device",
+   "expect": 1,
+   "set": {
+    "receipts.deviceLatency.0.device": "touch",
+    "receipts.deviceLatency.3.device": "mouse"
+   },
+   "line": "response:1"
+  },
+  {
+   "id": "response:2#neg-drift",
+   "expect": "U",
+   "set": {
+    "metrics.heldInput.heldRateDeltaPct": [
+     -1,
+     1.4,
+     2.1
+    ]
+   },
+   "line": "response:2"
+  },
+  {
+   "id": "readable-feedback:1#short-visual",
+   "expect": "U",
+   "set": {
+    "metrics.hitFeedback.visualByDevice": [
+     true,
+     true
+    ]
+   },
+   "line": "readable-feedback:1"
+  },
+  {
+   "id": "readable-feedback:1#short-secondCue",
+   "expect": "U",
+   "set": {
+    "metrics.hitFeedback.secondCueByDevice": [
+     true,
+     true
+    ]
+   },
+   "line": "readable-feedback:1"
+  },
+  {
+   "id": "readable-feedback:1#neg-secondCueMin",
+   "expect": "U",
+   "set": {
+    "profile.secondCueMinDevices": -1
+   },
+   "line": "readable-feedback:1"
+  },
+  {
+   "id": "readable-feedback:1#gt-secondCueMin",
+   "expect": "U",
+   "set": {
+    "profile.secondCueMinDevices": 4
+   },
+   "line": "readable-feedback:1"
+  },
+  {
+   "id": "readable-feedback:1#neg-cueLatency",
+   "expect": "U",
+   "set": {
+    "metrics.hitFeedback.cueLatencyMs": [
+     -5,
+     18,
+     33
+    ]
+   },
+   "line": "readable-feedback:1"
+  },
+  {
    "id": "readyEmissions#double",
-   "expect": 0,
+   "expect": 2,
    "set": {
     "receipts.readyEmissions.0.emits": 2
+   },
+   "line": "readable-feedback:2"
+  },
+  {
+   "id": "readyEmissions#missed",
+   "expect": 0,
+   "set": {
+    "receipts.readyEmissions.0.emits": 0
+   },
+   "line": "readable-feedback:2"
+  },
+  {
+   "id": "readable-feedback:2#neg-emitCount",
+   "expect": "U",
+   "set": {
+    "metrics.readyCue.emitCounts": [
+     -1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ]
    },
    "line": "readable-feedback:2"
   },
@@ -700,6 +1171,99 @@
     "receipts.inputTasks.0.completed": false
    },
    "line": "control-intent:1"
+  },
+  {
+   "id": "inputTasks#wrong-device",
+   "expect": 1,
+   "set": {
+    "receipts.inputTasks.0.device": "touch",
+    "receipts.inputTasks.1.device": "mouse"
+   },
+   "line": "control-intent:1"
+  },
+  {
+   "id": "control-intent:2#short-hitRates",
+   "expect": "U",
+   "set": {
+    "metrics.targeting.hitRates": [
+     0.84
+    ]
+   },
+   "line": "control-intent:2"
+  },
+  {
+   "id": "control-intent:2#bad-unit",
+   "expect": "U",
+   "set": {
+    "profile.targetingErrorUnit": "bogus"
+   },
+   "line": "control-intent:2"
+  },
+  {
+   "id": "control-intent:2#neg-error",
+   "expect": "U",
+   "set": {
+    "metrics.targeting.errorP95": [
+     -0.5,
+     1.4,
+     1.6
+    ]
+   },
+   "line": "control-intent:2"
+  },
+  {
+   "id": "control-intent:2#neg-hitRate",
+   "expect": "U",
+   "set": {
+    "metrics.targeting.hitRates": [
+     -0.1,
+     0.81
+    ]
+   },
+   "line": "control-intent:2"
+  },
+  {
+   "id": "control-intent:2#gt1-hitRate",
+   "expect": "U",
+   "set": {
+    "metrics.targeting.hitRates": [
+     1.2,
+     0.81
+    ]
+   },
+   "line": "control-intent:2"
+  },
+  {
+   "id": "camera-comfort:1#neg-offscreen",
+   "expect": "U",
+   "set": {
+    "metrics.camera.unwarnedOffscreenHazards": -1
+   },
+   "line": "camera-comfort:1"
+  },
+  {
+   "id": "camera-comfort:1#neg-ratio",
+   "expect": "U",
+   "set": {
+    "metrics.camera.edgeHazardVisibleRatio": -0.1
+   },
+   "line": "camera-comfort:1"
+  },
+  {
+   "id": "camera-comfort:1#gt1-ratio",
+   "expect": "U",
+   "set": {
+    "metrics.camera.edgeHazardVisibleRatio": 1.1
+   },
+   "line": "camera-comfort:1"
+  },
+  {
+   "id": "camera-comfort:2#neg-shake",
+   "expect": "U",
+   "set": {
+    "metrics.reducedMotion.shakePxWhenReduced": -1
+   },
+   "line": "camera-comfort:2"
   },
   {
    "id": "pairedTiming#unequal-run",
@@ -716,6 +1280,46 @@
     "receipts.pairedTiming.0.offSeed": "another"
    },
    "line": "parity:1"
+  },
+  {
+   "id": "pairedTiming#wrong-device",
+   "expect": 1,
+   "set": {
+    "receipts.pairedTiming.0.device": "pad"
+   },
+   "line": "parity:1"
+  },
+  {
+   "id": "pairedTiming#wrong-onSeed",
+   "expect": 1,
+   "set": {
+    "receipts.pairedTiming.0.onSeed": "wrong-seed"
+   },
+   "line": "parity:1"
+  },
+  {
+   "id": "pairedTiming#wrong-run",
+   "expect": 1,
+   "set": {
+    "receipts.pairedTiming.0.offRun": "other-run"
+   },
+   "line": "parity:1"
+  },
+  {
+   "id": "pairedTiming#hash-mismatch",
+   "expect": 0,
+   "set": {
+    "receipts.pairedTiming.0.offHash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+   },
+   "line": "parity:1"
+  },
+  {
+   "id": "parity:2#neg-outOfContract",
+   "expect": "U",
+   "set": {
+    "metrics.style.outOfContractEffects": -1
+   },
+   "line": "parity:2"
   }
  ]
 }

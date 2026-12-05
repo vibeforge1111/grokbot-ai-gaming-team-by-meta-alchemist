@@ -11,7 +11,8 @@
     "bands": {
       "floor": 0.5,
       "pass": 0.75,
-      "target": 1
+      "target": 1,
+      "minCases": 2
     },
     "milestone": "one playable shift",
     "audience": "prototype review group",
@@ -22,7 +23,8 @@
       "art": 5,
       "producer": 3
     },
-    "reviewWindow": "one planning wave",
+    "waveLengthDays": 5,
+    "milestoneDays": 20,
     "firstTask": "capture",
     "decisionTask": "decision",
     "severities": [
@@ -262,19 +264,23 @@
       "samples": [
         {
           "caseId": "capture",
-          "conflictFree": true
+          "conflictFree": true,
+          "unverifiedClash": false
         },
         {
           "caseId": "model",
-          "conflictFree": true
+          "conflictFree": true,
+          "unverifiedClash": false
         },
         {
           "caseId": "cue",
-          "conflictFree": true
+          "conflictFree": true,
+          "unverifiedClash": false
         },
         {
           "caseId": "decision",
-          "conflictFree": true
+          "conflictFree": true,
+          "unverifiedClash": false
         }
       ]
     },
@@ -304,6 +310,10 @@
         {
           "caseId": "shift-total",
           "verified": true
+        },
+        {
+          "caseId": "queue-label-overlap",
+          "verified": true
         }
       ]
     },
@@ -325,6 +335,10 @@
       "samples": [
         {
           "caseId": "density",
+          "actionable": true
+        },
+        {
+          "caseId": "design-load",
           "actionable": true
         }
       ]

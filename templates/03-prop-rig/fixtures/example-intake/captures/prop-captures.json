@@ -1,0 +1,14 @@
+{
+  "synthetic": true,
+  "note": "Synthetic gameplay-camera, turntable collider, slope grounding, LOD and art-reference capture manifest for static hand-authored props. Replace with captures from your build.",
+  "captures": [
+    { "id": "silhouette-desktop-crate", "viewport": "desktop", "asset": "wooden-crate", "wcagContrast": 4.1, "heightPx": 48, "readable": true },
+    { "id": "silhouette-phone-crate", "viewport": "phone", "asset": "wooden-crate", "wcagContrast": 4.1, "heightPx": 32, "readable": true },
+    { "id": "turntable-front-crate", "view": "front", "asset": "wooden-crate", "colliderType": "box", "intersection": 92, "union": 100, "iou": 0.92 },
+    { "id": "turntable-side-crate", "view": "side", "asset": "wooden-crate", "colliderType": "box", "intersection": 89, "union": 100, "iou": 0.89 },
+    { "id": "slope-0-crate", "slopeDeg": 0, "surface": "flat-floor", "footGapCm": 0.2 },
+    { "id": "slope-15-crate", "slopeDeg": 15, "surface": "ramp-15", "footGapCm": 0.5 },
+    { "id": "lod-walkthrough-01", "swapsPerSecondMax": 0.5, "popEventsAtGameplayDistance": 0 },
+    { "id": "contact-sheet-v3", "referenceVersion": "art-ref-v3", "paletteDeltaE": [2.0, 3.1], "scaleRefMismatch": 0 }
+  ]
+}

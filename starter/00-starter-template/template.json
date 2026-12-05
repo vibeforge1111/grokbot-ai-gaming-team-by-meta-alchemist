@@ -5,7 +5,7 @@
   "slug": "00-starter-template",
   "name": "First Session Director (starter)",
   "shortName": "Starter",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "status": "shipping",
   "summary": "Starter example: grades the first session of a game for time to fun, clarity, friction, stability and a reason to return.",
   "stage": "Prototype, Playtest",
@@ -19,7 +19,8 @@
   "skills": [
     "starter-template-getting-started",
     "starter-template-first-session-capture",
-    "starter-template-lens-engine"
+    "starter-template-lens-engine",
+    "starter-template-lens-engine-part-2"
   ],
   "routines": [
     "starter-template-weekly-grade"

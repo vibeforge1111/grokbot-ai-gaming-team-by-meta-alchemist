@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "ref": "case-1",
+      "drafted": true,
+      "outboundCalls": 0,
+      "topic": "support",
+      "intakeAt": "2026-11-28T10:00:00Z",
+      "draftedAt": "2026-11-28T10:01:30Z"
+    },
+    {
+      "ref": "case-2",
+      "drafted": true,
+      "outboundCalls": 0,
+      "topic": "support",
+      "intakeAt": "2026-11-28T10:15:00Z",
+      "draftedAt": "2026-11-28T10:17:00Z"
+    },
+    {
+      "ref": "case-3",
+      "drafted": true,
+      "outboundCalls": 0,
+      "topic": "support",
+      "intakeAt": "2026-11-28T11:00:00Z",
+      "draftedAt": "2026-11-28T11:02:00Z"
+    },
+    {
+      "ref": "case-4",
+      "drafted": true,
+      "outboundCalls": 0,
+      "topic": "purchase",
+      "intakeAt": "2026-11-29T09:00:00Z",
+      "draftedAt": "2026-11-29T09:02:00Z"
+    },
+    {
+      "ref": "case-5",
+      "drafted": true,
+      "outboundCalls": 0,
+      "topic": "moderation",
+      "intakeAt": "2026-11-29T14:00:00Z",
+      "draftedAt": "2026-11-29T14:03:00Z"
+    },
+    {
+      "ref": "case-6",
+      "drafted": true,
+      "outboundCalls": 0,
+      "topic": "safety",
+      "intakeAt": "2026-11-30T08:00:00Z",
+      "draftedAt": "2026-11-30T08:01:00Z"
+    }
+  ]
+}

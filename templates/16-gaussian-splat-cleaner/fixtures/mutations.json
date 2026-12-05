@@ -1,0 +1,1380 @@
+{
+ "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
+ "cases": [
+  {
+   "id": "cleanup:1#empty-cleanup.measuredCases",
+   "line": "cleanup:1",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.measuredCases": 0
+   }
+  },
+  {
+   "id": "cleanup:1#neg1",
+   "line": "cleanup:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.floatersLeft": 8
+   }
+  },
+  {
+   "id": "cleanup:1#neg2",
+   "line": "cleanup:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.injectedRemoved": 15
+   }
+  },
+  {
+   "id": "cleanup:1#neg3",
+   "line": "cleanup:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.floatersLeft": 2
+   }
+  },
+  {
+   "id": "cleanup:1#missing",
+   "line": "cleanup:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.cleanup.floatersLeft"
+   ]
+  },
+  {
+   "id": "cleanup:2#empty-cleanup.heldOutFidelity",
+   "line": "cleanup:2",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.heldOutFidelity": []
+   }
+  },
+  {
+   "id": "cleanup:2#empty-cleanup.preCleanupFidelity",
+   "line": "cleanup:2",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.preCleanupFidelity": []
+   }
+  },
+  {
+   "id": "cleanup:2#empty-cleanup.perViewDrops",
+   "line": "cleanup:2",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.perViewDrops": []
+   }
+  },
+  {
+   "id": "cleanup:2#empty-cleanup.measuredCases",
+   "line": "cleanup:2",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.measuredCases": 0
+   }
+  },
+  {
+   "id": "cleanup:2#neg1",
+   "line": "cleanup:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.heldOutFidelity": [
+     21.5,
+     22,
+     23,
+     22.5,
+     22,
+     23,
+     22.5,
+     22.8
+    ],
+    "metrics.cleanup.perViewDrops": [
+     6.8,
+     7,
+     4.7,
+     6.3,
+     6.5,
+     6.2,
+     5.5,
+     5.9
+    ]
+   }
+  },
+  {
+   "id": "cleanup:2#neg2",
+   "line": "cleanup:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.heldOutFidelity": [
+     24,
+     29,
+     29.5,
+     29,
+     29.1,
+     29.2,
+     28.9,
+     29
+    ],
+    "metrics.cleanup.perViewDrops": [
+     4.3,
+     0,
+     -1.8,
+     -0.2,
+     -0.6,
+     0,
+     -0.9,
+     -0.3
+    ]
+   }
+  },
+  {
+   "id": "cleanup:2#neg3",
+   "line": "cleanup:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.preCleanupFidelity": [
+     29.65,
+     30.22,
+     28.55,
+     29.98,
+     29.22,
+     30.32,
+     28.58,
+     29.78
+    ],
+    "metrics.cleanup.perViewDrops": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "cleanup:2#neg4",
+   "line": "cleanup:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.cleanup.preCleanupFidelity": [
+     30,
+     29,
+     27.7,
+     28.8,
+     28.5,
+     29.2,
+     28,
+     28.7
+    ],
+    "metrics.cleanup.heldOutFidelity": [
+     27,
+     29.1,
+     27.8,
+     28.9,
+     28.6,
+     29.3,
+     28.1,
+     28.8
+    ],
+    "metrics.cleanup.perViewDrops": [
+     3,
+     -0.1,
+     -0.1,
+     -0.1,
+     -0.1,
+     -0.1,
+     -0.1,
+     -0.1
+    ]
+   }
+  },
+  {
+   "id": "cleanup:2#missing",
+   "line": "cleanup:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.cleanup.heldOutFidelity"
+   ]
+  },
+  {
+   "id": "continuity:1#empty-continuity.measuredCases",
+   "line": "continuity:1",
+   "expect": "U",
+   "set": {
+    "metrics.continuity.measuredCases": 0
+   }
+  },
+  {
+   "id": "continuity:1#neg1",
+   "line": "continuity:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.continuity.seamBreaks": 5
+   }
+  },
+  {
+   "id": "continuity:1#neg2",
+   "line": "continuity:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.continuity.seamBreaks": 2
+   }
+  },
+  {
+   "id": "continuity:1#missing",
+   "line": "continuity:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.continuity.seamBreaks"
+   ]
+  },
+  {
+   "id": "continuity:2#empty-lineage.sourceDigests",
+   "line": "continuity:2",
+   "expect": "U",
+   "set": {
+    "metrics.lineage.sourceDigests": []
+   }
+  },
+  {
+   "id": "continuity:2#empty-lineage.measuredCases",
+   "line": "continuity:2",
+   "expect": "U",
+   "set": {
+    "metrics.lineage.measuredCases": 0
+   }
+  },
+  {
+   "id": "continuity:2#neg1",
+   "line": "continuity:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.lineage.sourceDigests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+   }
+  },
+  {
+   "id": "continuity:2#missing",
+   "line": "continuity:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.lineage.sourceDigests"
+   ]
+  },
+  {
+   "id": "budget:1#empty-budget.measuredCases",
+   "line": "budget:1",
+   "expect": "U",
+   "set": {
+    "metrics.budget.measuredCases": 0
+   }
+  },
+  {
+   "id": "budget:1#neg1",
+   "line": "budget:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.splatCount": 8000000
+   }
+  },
+  {
+   "id": "budget:1#neg2",
+   "line": "budget:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.splatCount": 6000000
+   }
+  },
+  {
+   "id": "budget:1#missing",
+   "line": "budget:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.budget.splatCount"
+   ]
+  },
+  {
+   "id": "budget:2#empty-budget.frameMs",
+   "line": "budget:2",
+   "expect": "U",
+   "set": {
+    "metrics.budget.frameMs": []
+   }
+  },
+  {
+   "id": "budget:2#empty-budget.measuredCases",
+   "line": "budget:2",
+   "expect": "U",
+   "set": {
+    "metrics.budget.measuredCases": 0
+   }
+  },
+  {
+   "id": "budget:2#neg1",
+   "line": "budget:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.memoryMb": 420
+   }
+  },
+  {
+   "id": "budget:2#neg2",
+   "line": "budget:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.frameMs": [
+     14.2,
+     18.5,
+     21
+    ]
+   }
+  },
+  {
+   "id": "budget:2#neg3",
+   "line": "budget:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.budget.memoryMb": 300
+   }
+  },
+  {
+   "id": "budget:2#missing",
+   "line": "budget:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.budget.memoryMb"
+   ]
+  },
+  {
+   "id": "navigation:1#empty-navigation.walkTestsRun",
+   "line": "navigation:1",
+   "expect": "U",
+   "set": {
+    "metrics.navigation.walkTestsRun": 0
+   }
+  },
+  {
+   "id": "navigation:1#neg1",
+   "line": "navigation:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.navigation.holes": 4
+   }
+  },
+  {
+   "id": "navigation:1#neg2",
+   "line": "navigation:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.navigation.holes": 1
+   }
+  },
+  {
+   "id": "navigation:1#missing",
+   "line": "navigation:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.navigation.holes"
+   ]
+  },
+  {
+   "id": "navigation:2#empty-navigation.walkTestsRun",
+   "line": "navigation:2",
+   "expect": "U",
+   "set": {
+    "metrics.navigation.walkTestsRun": 0
+   }
+  },
+  {
+   "id": "navigation:2#neg1",
+   "line": "navigation:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.navigation.walkTestsPassed": 8
+   }
+  },
+  {
+   "id": "navigation:2#neg2",
+   "line": "navigation:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.navigation.walkTestsPassed": 16
+   }
+  },
+  {
+   "id": "navigation:2#missing",
+   "line": "navigation:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.navigation.walkTestsPassed"
+   ]
+  },
+  {
+   "id": "safety:1#empty-safety.measuredCases",
+   "line": "safety:1",
+   "expect": "U",
+   "set": {
+    "metrics.safety.measuredCases": 0
+   }
+  },
+  {
+   "id": "safety:1#neg1",
+   "line": "safety:1",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.sourceOverwrites": 1
+   }
+  },
+  {
+   "id": "safety:1#missing",
+   "line": "safety:1",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.safety.sourceOverwrites"
+   ]
+  },
+  {
+   "id": "safety:2#empty-safety.measuredCases",
+   "line": "safety:2",
+   "expect": "U",
+   "set": {
+    "metrics.safety.measuredCases": 0
+   }
+  },
+  {
+   "id": "safety:2#neg1",
+   "line": "safety:2",
+   "expect": "fail",
+   "areas": [],
+   "set": {
+    "metrics.safety.piiLeaks": 1
+   }
+  },
+  {
+   "id": "safety:2#missing",
+   "line": "safety:2",
+   "expect": "U",
+   "areas": [],
+   "del": [
+    "metrics.safety.piiLeaks"
+   ]
+  },
+  {
+   "id": "cleanup:1#neg-floaters",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.floatersLeft": -1
+   },
+   "line": "cleanup:1"
+  },
+  {
+   "id": "cleanup:1#neg-floaters-max",
+   "expect": "U",
+   "set": {
+    "profile.floatersLeftMax": -1
+   },
+   "line": "cleanup:1"
+  },
+  {
+   "id": "cleanup:1#severe-below-max",
+   "expect": "U",
+   "set": {
+    "profile.floatersLeftMax": 10,
+    "profile.floatersSevereMax": 5
+   },
+   "line": "cleanup:1"
+  },
+  {
+   "id": "cleanup:1#neg-removed",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.injectedRemoved": -1
+   },
+   "line": "cleanup:1"
+  },
+  {
+   "id": "cleanup:1#removed-gt-total",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.injectedRemoved": 25
+   },
+   "line": "cleanup:1"
+  },
+  {
+   "id": "cleanup:1#zero-injected",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.injectedTotal": 0,
+    "metrics.cleanup.injectedRemoved": 0
+   },
+   "line": "cleanup:1"
+  },
+  {
+   "id": "cleanup:1#zero-recall-min",
+   "expect": "U",
+   "set": {
+    "profile.injectedRecallMin": 0
+   },
+   "line": "cleanup:1"
+  },
+  {
+   "id": "cleanup:1#recall-min-gt-one",
+   "expect": "U",
+   "set": {
+    "profile.injectedRecallMin": 1.2
+   },
+   "line": "cleanup:1"
+  },
+  {
+   "id": "cleanup:1#severe-floaters",
+   "expect": 0,
+   "set": {
+    "metrics.cleanup.floatersLeft": 8
+   },
+   "line": "cleanup:1"
+  },
+  {
+   "id": "cleanup:1#low-injected-recall",
+   "expect": 1,
+   "set": {
+    "metrics.cleanup.injectedRemoved": 15
+   },
+   "line": "cleanup:1"
+  },
+  {
+   "id": "cleanup:1#moderate-floaters",
+   "expect": 2,
+   "set": {
+    "metrics.cleanup.floatersLeft": 2
+   },
+   "line": "cleanup:1"
+  },
+  {
+   "id": "cleanup:2#bad-profile-metric",
+   "expect": "U",
+   "set": {
+    "profile.fidelityMetric": "unknown",
+    "metrics.cleanup.fidelityMetric": "unknown"
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#metric-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.fidelityMetric": "ssim"
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#neg-fidelity",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.heldOutFidelity": [
+     -1,
+     28,
+     29,
+     28,
+     28,
+     29,
+     28,
+     28
+    ],
+    "metrics.cleanup.perViewDrops": [
+     29.3,
+     1,
+     -1.3,
+     0.8,
+     0.5,
+     0.2,
+     0,
+     0.7
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#neg-pre-fidelity",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.preCleanupFidelity": [
+     -1,
+     28,
+     29,
+     28,
+     28,
+     29,
+     28,
+     28
+    ],
+    "metrics.cleanup.perViewDrops": [
+     -29.65,
+     -1.22,
+     1.45,
+     -0.98,
+     -0.22,
+     -0.32,
+     0.42,
+     -0.78
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#pre-len-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.preCleanupFidelity": [
+     28.525,
+     28.525
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#drops-len-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.perViewDrops": [
+     -0.0125,
+     -0.0125
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#drops-mean-mismatch",
+   "expect": "U",
+   "set": {
+    "metrics.cleanup.perViewDrops": [
+     0.5,
+     0.5,
+     0.5,
+     0.5,
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#zero-fidelity-min",
+   "expect": "U",
+   "set": {
+    "profile.fidelityMin": 0
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#max-below-min",
+   "expect": "U",
+   "set": {
+    "profile.fidelityMin": 26,
+    "profile.fidelityMax": 20,
+    "metrics.cleanup.heldOutFidelity": [
+     19,
+     19,
+     19,
+     19,
+     19,
+     19,
+     19,
+     19
+    ],
+    "metrics.cleanup.preCleanupFidelity": [
+     19,
+     19,
+     19,
+     19,
+     19,
+     19,
+     19,
+     19
+    ],
+    "metrics.cleanup.perViewDrops": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#ssim-over-max",
+   "expect": "U",
+   "set": {
+    "profile.fidelityMetric": "ssim",
+    "metrics.cleanup.fidelityMetric": "ssim",
+    "profile.fidelityMin": 0.85,
+    "profile.fidelityMax": 1,
+    "metrics.cleanup.preCleanupFidelity": [
+     0.9,
+     0.9,
+     0.9,
+     0.9,
+     0.9,
+     0.9,
+     0.9,
+     0.9
+    ],
+    "metrics.cleanup.heldOutFidelity": [
+     28.4,
+     29.1,
+     27.8,
+     28.9,
+     28.6,
+     29.3,
+     28.1,
+     28.8
+    ],
+    "metrics.cleanup.perViewDrops": [
+     -27.5,
+     -28.2,
+     -26.9,
+     -28,
+     -27.7,
+     -28.4,
+     -27.2,
+     -27.9
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#pre-over-max",
+   "expect": "U",
+   "set": {
+    "profile.fidelityMetric": "ssim",
+    "metrics.cleanup.fidelityMetric": "ssim",
+    "profile.fidelityMin": 0.85,
+    "profile.fidelityMax": 1,
+    "metrics.cleanup.preCleanupFidelity": [
+     28.3,
+     29,
+     27.7,
+     28.8,
+     28.5,
+     29.2,
+     28,
+     28.7
+    ],
+    "metrics.cleanup.heldOutFidelity": [
+     0.9,
+     0.9,
+     0.9,
+     0.9,
+     0.9,
+     0.9,
+     0.9,
+     0.9
+    ],
+    "metrics.cleanup.perViewDrops": [
+     27.4,
+     28.1,
+     26.8,
+     27.9,
+     27.6,
+     28.3,
+     27.1,
+     27.8
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#neg-drop-max",
+   "expect": "U",
+   "set": {
+    "profile.fidelityDropMax": -0.1
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#view-drop-below-mean-drop",
+   "expect": "U",
+   "set": {
+    "profile.fidelityViewDropMax": 0.2
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#bad-min-views",
+   "expect": "U",
+   "set": {
+    "profile.minHeldOutViews": 0
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#mean-drop",
+   "expect": 0,
+   "set": {
+    "metrics.cleanup.heldOutFidelity": [
+     21.5,
+     22,
+     23,
+     22.5,
+     22,
+     23,
+     22.5,
+     22.8
+    ],
+    "metrics.cleanup.perViewDrops": [
+     6.8,
+     7,
+     4.7,
+     6.3,
+     6.5,
+     6.2,
+     5.5,
+     5.9
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#single-view-drop",
+   "expect": 1,
+   "set": {
+    "metrics.cleanup.heldOutFidelity": [
+     24,
+     29,
+     29.5,
+     29,
+     29.1,
+     29.2,
+     28.9,
+     29
+    ],
+    "metrics.cleanup.perViewDrops": [
+     4.3,
+     0,
+     -1.8,
+     -0.2,
+     -0.6,
+     0,
+     -0.9,
+     -0.3
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#fidelity-drop",
+   "expect": 2,
+   "set": {
+    "metrics.cleanup.preCleanupFidelity": [
+     29.65,
+     30.22,
+     28.55,
+     29.98,
+     29.22,
+     30.32,
+     28.58,
+     29.78
+    ],
+    "metrics.cleanup.perViewDrops": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#localized-view-drop",
+   "expect": 2,
+   "set": {
+    "metrics.cleanup.preCleanupFidelity": [
+     30,
+     29,
+     27.7,
+     28.8,
+     28.5,
+     29.2,
+     28,
+     28.7
+    ],
+    "metrics.cleanup.heldOutFidelity": [
+     27,
+     29.1,
+     27.8,
+     28.9,
+     28.6,
+     29.3,
+     28.1,
+     28.8
+    ],
+    "metrics.cleanup.perViewDrops": [
+     3,
+     -0.1,
+     -0.1,
+     -0.1,
+     -0.1,
+     -0.1,
+     -0.1,
+     -0.1
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "cleanup:2#few-views",
+   "expect": 3,
+   "set": {
+    "metrics.cleanup.preCleanupFidelity": [
+     28.3,
+     29,
+     27.7,
+     28.8
+    ],
+    "metrics.cleanup.heldOutFidelity": [
+     28.65,
+     29.22,
+     27.55,
+     28.98
+    ],
+    "metrics.cleanup.perViewDrops": [
+     -0.35,
+     -0.22,
+     0.15,
+     -0.18
+    ]
+   },
+   "line": "cleanup:2"
+  },
+  {
+   "id": "continuity:1#neg-seams",
+   "expect": "U",
+   "set": {
+    "metrics.continuity.seamBreaks": -1
+   },
+   "line": "continuity:1"
+  },
+  {
+   "id": "continuity:1#neg-seams-max",
+   "expect": "U",
+   "set": {
+    "profile.seamBreaksMax": -1
+   },
+   "line": "continuity:1"
+  },
+  {
+   "id": "continuity:1#severe-below-max",
+   "expect": "U",
+   "set": {
+    "profile.seamBreaksMax": 5,
+    "profile.seamBreaksSevereMax": 2
+   },
+   "line": "continuity:1"
+  },
+  {
+   "id": "continuity:1#severe-seams",
+   "expect": 0,
+   "set": {
+    "metrics.continuity.seamBreaks": 5
+   },
+   "line": "continuity:1"
+  },
+  {
+   "id": "continuity:1#moderate-seams",
+   "expect": 2,
+   "set": {
+    "metrics.continuity.seamBreaks": 2
+   },
+   "line": "continuity:1"
+  },
+  {
+   "id": "continuity:2#bad-metric-sha",
+   "expect": "U",
+   "set": {
+    "metrics.lineage.sourceDigests": [
+     "not-a-sha"
+    ]
+   },
+   "line": "continuity:2"
+  },
+  {
+   "id": "continuity:2#bad-profile-sha",
+   "expect": "U",
+   "set": {
+    "profile.sourceDigests": [
+     "not-a-sha"
+    ]
+   },
+   "line": "continuity:2"
+  },
+  {
+   "id": "continuity:2#both-bad-sha",
+   "expect": "U",
+   "set": {
+    "profile.sourceDigests": [
+     "x"
+    ],
+    "metrics.lineage.sourceDigests": [
+     "x"
+    ]
+   },
+   "line": "continuity:2"
+  },
+  {
+   "id": "continuity:2#digest-mismatch",
+   "expect": 0,
+   "set": {
+    "metrics.lineage.sourceDigests": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+   },
+   "line": "continuity:2"
+  },
+  {
+   "id": "budget:1#neg-splats",
+   "expect": "U",
+   "set": {
+    "metrics.budget.splatCount": -1
+   },
+   "line": "budget:1"
+  },
+  {
+   "id": "budget:1#neg-splat-max",
+   "expect": "U",
+   "set": {
+    "profile.splatCountMax": -1
+   },
+   "line": "budget:1"
+  },
+  {
+   "id": "budget:1#bad-mult",
+   "expect": "U",
+   "set": {
+    "profile.budgetSevereMultiplier": 0.5
+   },
+   "line": "budget:1"
+  },
+  {
+   "id": "budget:1#severe-over",
+   "expect": 0,
+   "set": {
+    "metrics.budget.splatCount": 8000000
+   },
+   "line": "budget:1"
+  },
+  {
+   "id": "budget:1#moderate-over",
+   "expect": 2,
+   "set": {
+    "metrics.budget.splatCount": 6000000
+   },
+   "line": "budget:1"
+  },
+  {
+   "id": "budget:2#neg-mem",
+   "expect": "U",
+   "set": {
+    "metrics.budget.memoryMb": -1
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "budget:2#neg-frame",
+   "expect": "U",
+   "set": {
+    "metrics.budget.frameMs": [
+     -1,
+     10,
+     11
+    ]
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "budget:2#neg-mem-max",
+   "expect": "U",
+   "set": {
+    "profile.memoryMbMax": -1
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "budget:2#zero-frame-budget",
+   "expect": "U",
+   "set": {
+    "profile.frameBudgetMs": 0
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "budget:2#bad-mult",
+   "expect": "U",
+   "set": {
+    "profile.budgetSevereMultiplier": 0.5
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "budget:2#bad-min-samples",
+   "expect": "U",
+   "set": {
+    "profile.minFrameSamples": 0
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "budget:2#severe-memory",
+   "expect": 0,
+   "set": {
+    "metrics.budget.memoryMb": 420
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "budget:2#slow-frames",
+   "expect": 1,
+   "set": {
+    "metrics.budget.frameMs": [
+     14.2,
+     18.5,
+     21
+    ]
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "budget:2#moderate-memory",
+   "expect": 2,
+   "set": {
+    "metrics.budget.memoryMb": 300
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "budget:2#few-frames",
+   "expect": 3,
+   "set": {
+    "metrics.budget.frameMs": [
+     10.4,
+     11.2
+    ]
+   },
+   "line": "budget:2"
+  },
+  {
+   "id": "navigation:1#neg-holes",
+   "expect": "U",
+   "set": {
+    "metrics.navigation.holes": -1
+   },
+   "line": "navigation:1"
+  },
+  {
+   "id": "navigation:1#neg-holes-max",
+   "expect": "U",
+   "set": {
+    "profile.holesMax": -1
+   },
+   "line": "navigation:1"
+  },
+  {
+   "id": "navigation:1#severe-below-max",
+   "expect": "U",
+   "set": {
+    "profile.holesMax": 5,
+    "profile.holesSevereMax": 2
+   },
+   "line": "navigation:1"
+  },
+  {
+   "id": "navigation:1#severe-holes",
+   "expect": 0,
+   "set": {
+    "metrics.navigation.holes": 4
+   },
+   "line": "navigation:1"
+  },
+  {
+   "id": "navigation:1#moderate-holes",
+   "expect": 2,
+   "set": {
+    "metrics.navigation.holes": 1
+   },
+   "line": "navigation:1"
+  },
+  {
+   "id": "navigation:2#neg-passed",
+   "expect": "U",
+   "set": {
+    "metrics.navigation.walkTestsPassed": -1
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "navigation:2#passed-gt-run",
+   "expect": "U",
+   "set": {
+    "metrics.navigation.walkTestsPassed": 25
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "navigation:2#zero-share-min",
+   "expect": "U",
+   "set": {
+    "profile.walkPassShareMin": 0,
+    "profile.walkPassSevereMin": 0
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "navigation:2#share-min-gt-one",
+   "expect": "U",
+   "set": {
+    "profile.walkPassShareMin": 1.2
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "navigation:2#neg-severe-min",
+   "expect": "U",
+   "set": {
+    "profile.walkPassSevereMin": -0.1
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "navigation:2#severe-gt-min",
+   "expect": "U",
+   "set": {
+    "profile.walkPassShareMin": 0.5,
+    "profile.walkPassSevereMin": 0.7
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "navigation:2#severe-walk-fail",
+   "expect": 0,
+   "set": {
+    "metrics.navigation.walkTestsPassed": 8
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "navigation:2#below-min-share",
+   "expect": 1,
+   "set": {
+    "metrics.navigation.walkTestsPassed": 16
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "navigation:2#minor-walk-fail",
+   "expect": 3,
+   "set": {
+    "metrics.navigation.walkTestsPassed": 19
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "navigation:2#custom-low-min-pass",
+   "expect": 3,
+   "set": {
+    "profile.walkPassShareMin": 0.4,
+    "profile.walkPassSevereMin": 0.2,
+    "metrics.navigation.walkTestsPassed": 9
+   },
+   "line": "navigation:2"
+  },
+  {
+   "id": "safety:1#neg-overwrites",
+   "expect": "U",
+   "set": {
+    "metrics.safety.sourceOverwrites": -1
+   },
+   "line": "safety:1"
+  },
+  {
+   "id": "safety:1#source-overwrite",
+   "expect": 0,
+   "set": {
+    "metrics.safety.sourceOverwrites": 1
+   },
+   "line": "safety:1"
+  },
+  {
+   "id": "safety:2#neg-leaks",
+   "expect": "U",
+   "set": {
+    "metrics.safety.piiLeaks": -1
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "safety:2#pii-leak",
+   "expect": 0,
+   "set": {
+    "metrics.safety.piiLeaks": 1
+   },
+   "line": "safety:2"
+  },
+  {
+   "id": "source-overwrite",
+   "line": "safety:1",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.safety.sourceOverwrites": 1
+   }
+  },
+  {
+   "id": "pii-leak",
+   "line": "safety:2",
+   "expect": "BLOCKED",
+   "set": {
+    "metrics.safety.piiLeaks": 1
+   }
+  }
+ ]
+}

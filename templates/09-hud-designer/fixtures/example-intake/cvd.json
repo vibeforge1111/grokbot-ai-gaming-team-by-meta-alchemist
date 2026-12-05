@@ -1,0 +1,10 @@
+{
+  "artifact": "hud-states-capture",
+  "paletteA": [
+    "#9e9e9e",
+    "#2e7d32",
+    "#1565c0",
+    "#ff8f00"
+  ],
+  "infoSurvivesGreyscale": true
+}

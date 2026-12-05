@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "note": "Synthetic example asset and music rights review record. Not a measurement of any game.",
+  "reviewerRole": "legal-reviewer",
+  "disposition": "accepted",
+  "items": [
+    { "assetId": "font-ui-sans", "kind": "font", "licence": "OFL-1.1", "attributionFile": "CREDITS.txt", "verified": true },
+    { "assetId": "font-hud-mono", "kind": "font", "licence": "OFL-1.1", "attributionFile": "CREDITS.txt", "verified": true },
+    { "assetId": "bgm-title-loop", "kind": "music", "licence": "synthetic-work-for-hire", "attributionFile": "CREDITS.txt", "verified": true },
+    { "assetId": "bgm-level-theme", "kind": "music", "licence": "synthetic-work-for-hire", "attributionFile": "CREDITS.txt", "verified": true },
+    { "assetId": "sfx-ui-pack", "kind": "audio", "licence": "CC0-1.0", "attributionFile": "CREDITS.txt", "verified": true }
+  ]
+}

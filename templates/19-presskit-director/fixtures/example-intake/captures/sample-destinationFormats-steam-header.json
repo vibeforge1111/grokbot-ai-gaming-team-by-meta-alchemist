@@ -1,0 +1,7 @@
+{
+  "id": "sample-destinationFormats-steam-header",
+  "kind": "capture",
+  "caseId": "steam-header",
+  "synthetic": true,
+  "note": "Synthetic receipt evidence placeholder. Replace with a real capture, trace or static record from your build."
+}

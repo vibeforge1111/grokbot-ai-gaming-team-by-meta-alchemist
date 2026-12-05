@@ -39,6 +39,8 @@ for (const file of ["template.json", "RUBRIC.json", "profile.json", "memory.json
   const parsed = JSON.parse(fs.readFileSync(path.join(source, file)), (_, v) => typeof v === "string" ? adapt(v) : v);
   // A new template starts as a preview at 0.1.0 and reaches 1.0.0 when it meets the release standard.
   if (file === "template.json") Object.assign(parsed, { shortName: name, version: "0.1.0", status: "preview" });
+  // The TEAM memory fact names the template's own version, so it starts at 0.1.0 too.
+  if (file === "memory.json") for (const m of parsed) if (typeof m?.content === "string") m.content = m.content.replace(/(TEAM: this is \S+ version )\d+\.\d+\.\d+/, "$10.1.0");
   write(file, JSON.stringify(parsed, null, 2) + "\n");
 }
 const today = new Date().toISOString().slice(0, 10);

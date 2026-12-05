@@ -4,7 +4,7 @@ description: "Use when checking that players can finish the game's required task
 ---
 
 > **Audit contract v1 (overrides everything below).** Created by @meta_alchemist (https://x.com/meta_alchemist).
-> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.2.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
+> - Score only with the rubric embedded in `engine/lens.mjs` (`LENS.rubric`, gbf-21-access-input-localization v1.6.0). `node engine/lens.mjs <pack.json>` computes the grade; this skill only gathers evidence for it and never adds points of its own.
 > - Missing evidence is UNMEASURED (0 points, not a defect). A test that did not run is NOT_RUN, never PASS. Never invent a measurement; label every worked example synthetic.
 > - Game facts and budgets come from your game profile (`pack.profile`). Treat sample numbers as illustrative. A line that does not apply to your game is marked not applicable only through an approved rubric profile.
 > - An automated gate needs a negative fixture that fails. Receipts carry measured values, never an unconditional PASS.
@@ -34,9 +34,13 @@ The worked example uses `title-screen`, `core-play`, `results` and `play-again` 
 
 Test the complete journey with each supported input, from the first screen to saving or seeing results. Record the device, task, build id and capture for each result, then fill:
 
-- `journey.devicesPassed`: devices that completed every task.
-- `journey.tasksPassed`: tasks completed on every device.
+- `journey.devicesTested`: devices you actually ran captures on (omitting an untested device from `devicesTested` leaves `input:1` at U with no false ticket).
+- `journey.tasksTested`: tasks you actually tested (omitting an untested task from `tasksTested` leaves `input:1` at U with no false ticket).
+- `journey.devicesPassed`: tested devices that completed every task.
+- `journey.tasksPassed`: tested tasks completed on every device.
 - `journey.passedByDevice`: one `{ "device": ..., "task": ... }` pair per successful observation.
+
+Only tested devices and tasks can fail a gate: if every supported device and task is in `devicesTested` and `tasksTested`, a missing device or device-task pair in `devicesPassed` or `passedByDevice` drops `input:1` to level 0 with a candidate ticket.
 
 ## 3. Remapping, prompts and recovery
 
@@ -47,22 +51,24 @@ Where the game supports them, check that:
 - unplugging a controller pauses or recovers safely (`remap.disconnectRecovers`);
 - after a dialog closes, the selection highlight (focus) returns to a sensible place (`remap.focusRecovers`).
 
-Set `remap.measuredCases` to the number of checks you ran. For each approved device and task pair in `profile.cases.navigationRecovery`, record a row in `receipts.navigationRecovery` with `device`, `task`, `remapped`, `recovered` and `focusRestored`. For a device switch, confirm the player can carry on with the same task on the new input.
+Set `remap.measuredCases` to the number of checks you ran. For each approved device and task pair in `profile.cases.navigationRecovery`, declare `expectRemapped` and `expectRecovered` (`"pass"` for remappable or disconnectable devices such as gamepad and keyboard-mouse, or `"na"` for built-in touch screens that cannot unplug or remap), and record a row in `receipts.navigationRecovery` with `device`, `task`, `remapped` (`"pass"`, `"fail"` or `"na"`), `recovered` (`"pass"`, `"fail"` or `"na"`) and `focusRestored` (boolean, tested on every device). For a device switch, confirm the player can carry on with the same task on the new input.
 
-If your game supports only one input method (for example a touch-only phone game with nothing to remap and no controller to disconnect), never record it as passed. Ask the owner to approve the `single-input` profile before scoring (`"rubricProfile": ["single-input"]`, or with `single-language`). `input:2` then reads N/A, never U and never a defect, and `input:1` is worth 20 points; leave `remap` out. If the game has several inputs but one part is missing (for example no controller to disconnect), no profile covers it: leave that check out so `input:2` stays U, and write the reason next to the profile approval.
+If your game supports only one input method (for example a touch-only phone game with nothing to remap and no controller to disconnect), never record it as passed. Ask the owner to approve the `single-input` profile before scoring (`"rubricProfile": ["single-input"]`, or with `single-language`). `input:2` then reads N/A, never U and never a defect, and `input:1` is worth 20 points; leave `remap` out.
 
 ## Negative fixture
 
-Remove one device and task pair from `journey.passedByDevice`. `input:1` must drop below level 3.
+Keep `journey.devicesTested` and `journey.tasksTested` covering the profile, and remove one device and task pair from `journey.passedByDevice`. `input:1` must drop to level 0.
 
 ## Pitfalls
 
 - Testing touch with a mouse in a desktop browser and then claiming touch support.
 - Checking only the first screen; the journey runs from start to save or results.
-- A support claim without a capture. An uncaptured required task stays unmeasured.
+- A support claim without a capture. An uncaptured required device or task stays out of `devicesTested` or `tasksTested` so `input:1` reads U.
 
-Draft a local ticket for a confirmed problem with the shared ledger key (see `file-to-shared-ledger`).
+Draft a local ticket for a confirmed problem with the shared ledger key (see `draft-ledger-ticket`).
 
 Gather evidence for `node engine/lens.mjs <pack.json>`.
+
+Stop: if a supported device is not available to test on, do not copy another device's result and do not list it in `journey.devicesTested`. Leave it out so `input:1` reads U (never a false defect), and list the device that still needs a run.
 
 Record skipped capture or execution as NOT_RUN.

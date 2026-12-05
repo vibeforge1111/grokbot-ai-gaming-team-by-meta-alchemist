@@ -8,6 +8,7 @@
  "profile": {
   "viewports": [
    "desktop-1280",
+   "desktop-1920",
    "phone-portrait",
    "phone-landscape"
   ],
@@ -17,13 +18,18 @@
    "serve",
    "results"
   ],
+  "sizeUnit": "dp",
+  "referenceHeightPx": 720,
   "minContrast": 4.5,
   "minCvdDeltaE": 12,
-  "minTouchTargetPx": 44,
-  "minTextPx": 12,
+  "minTouchTarget": 44,
+  "minTouchSpacing": 8,
+  "minTextSize": 14,
   "uiBudgetMs": 2,
+  "minUiFrames": 20,
   "pseudoLocExpansion": 1.4,
   "maxHudCoverPct": 20,
+  "minGlancePassRate": 0.85,
   "cases": {
    "elementContrast": [
     {
@@ -107,52 +113,10 @@
      "viewport": "desktop-1280"
     },
     {
-     "id": "keyboard-select-phone-portrait",
-     "control": "select",
-     "input": "keyboard",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "keyboard-select-phone-landscape",
-     "control": "select",
-     "input": "keyboard",
-     "viewport": "phone-landscape"
-    },
-    {
      "id": "pad-select-desktop-1280",
      "control": "select",
      "input": "pad",
      "viewport": "desktop-1280"
-    },
-    {
-     "id": "pad-select-phone-portrait",
-     "control": "select",
-     "input": "pad",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "pad-select-phone-landscape",
-     "control": "select",
-     "input": "pad",
-     "viewport": "phone-landscape"
-    },
-    {
-     "id": "touch-select-desktop-1280",
-     "control": "select",
-     "input": "touch",
-     "viewport": "desktop-1280"
-    },
-    {
-     "id": "touch-select-phone-portrait",
-     "control": "select",
-     "input": "touch",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "touch-select-phone-landscape",
-     "control": "select",
-     "input": "touch",
-     "viewport": "phone-landscape"
     },
     {
      "id": "keyboard-dismiss-desktop-1280",
@@ -161,52 +125,34 @@
      "viewport": "desktop-1280"
     },
     {
-     "id": "keyboard-dismiss-phone-portrait",
-     "control": "dismiss",
-     "input": "keyboard",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "keyboard-dismiss-phone-landscape",
-     "control": "dismiss",
-     "input": "keyboard",
-     "viewport": "phone-landscape"
-    },
-    {
      "id": "pad-dismiss-desktop-1280",
      "control": "dismiss",
      "input": "pad",
      "viewport": "desktop-1280"
     },
     {
-     "id": "pad-dismiss-phone-portrait",
+     "id": "keyboard-select-desktop-1920",
+     "control": "select",
+     "input": "keyboard",
+     "viewport": "desktop-1920"
+    },
+    {
+     "id": "pad-select-desktop-1920",
+     "control": "select",
+     "input": "pad",
+     "viewport": "desktop-1920"
+    },
+    {
+     "id": "keyboard-dismiss-desktop-1920",
+     "control": "dismiss",
+     "input": "keyboard",
+     "viewport": "desktop-1920"
+    },
+    {
+     "id": "pad-dismiss-desktop-1920",
      "control": "dismiss",
      "input": "pad",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "pad-dismiss-phone-landscape",
-     "control": "dismiss",
-     "input": "pad",
-     "viewport": "phone-landscape"
-    },
-    {
-     "id": "touch-dismiss-desktop-1280",
-     "control": "dismiss",
-     "input": "touch",
-     "viewport": "desktop-1280"
-    },
-    {
-     "id": "touch-dismiss-phone-portrait",
-     "control": "dismiss",
-     "input": "touch",
-     "viewport": "phone-portrait"
-    },
-    {
-     "id": "touch-dismiss-phone-landscape",
-     "control": "dismiss",
-     "input": "touch",
-     "viewport": "phone-landscape"
+     "viewport": "desktop-1920"
     }
    ]
   },
@@ -219,10 +165,13 @@
    "select",
    "dismiss"
   ],
-  "hudInputs": [
+  "navInputs": [
    "keyboard",
-   "pad",
-   "touch"
+   "pad"
+  ],
+  "navViewports": [
+   "desktop-1280",
+   "desktop-1920"
   ]
  },
  "artifacts": [
@@ -290,6 +239,12 @@
    "id": "art-hudChrome",
    "kind": "capture",
    "path": "captures/hudChrome.json",
+   "sha256": null
+  },
+  {
+   "id": "art-hierarchy",
+   "kind": "capture",
+   "path": "captures/hierarchy.json",
    "sha256": null
   },
   {
@@ -371,51 +326,9 @@
    "sha256": null
   },
   {
-   "id": "sample-actionBounds-keyboard-select-phone-portrait",
-   "kind": "capture",
-   "path": "receipts/actionBounds/keyboard-select-phone-portrait.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-keyboard-select-phone-landscape",
-   "kind": "capture",
-   "path": "receipts/actionBounds/keyboard-select-phone-landscape.json",
-   "sha256": null
-  },
-  {
    "id": "sample-actionBounds-pad-select-desktop-1280",
    "kind": "capture",
    "path": "receipts/actionBounds/pad-select-desktop-1280.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-pad-select-phone-portrait",
-   "kind": "capture",
-   "path": "receipts/actionBounds/pad-select-phone-portrait.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-pad-select-phone-landscape",
-   "kind": "capture",
-   "path": "receipts/actionBounds/pad-select-phone-landscape.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-touch-select-desktop-1280",
-   "kind": "capture",
-   "path": "receipts/actionBounds/touch-select-desktop-1280.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-touch-select-phone-portrait",
-   "kind": "capture",
-   "path": "receipts/actionBounds/touch-select-phone-portrait.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-touch-select-phone-landscape",
-   "kind": "capture",
-   "path": "receipts/actionBounds/touch-select-phone-landscape.json",
    "sha256": null
   },
   {
@@ -425,51 +338,33 @@
    "sha256": null
   },
   {
-   "id": "sample-actionBounds-keyboard-dismiss-phone-portrait",
-   "kind": "capture",
-   "path": "receipts/actionBounds/keyboard-dismiss-phone-portrait.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-keyboard-dismiss-phone-landscape",
-   "kind": "capture",
-   "path": "receipts/actionBounds/keyboard-dismiss-phone-landscape.json",
-   "sha256": null
-  },
-  {
    "id": "sample-actionBounds-pad-dismiss-desktop-1280",
    "kind": "capture",
    "path": "receipts/actionBounds/pad-dismiss-desktop-1280.json",
    "sha256": null
   },
   {
-   "id": "sample-actionBounds-pad-dismiss-phone-portrait",
+   "id": "sample-actionBounds-keyboard-select-desktop-1920",
    "kind": "capture",
-   "path": "receipts/actionBounds/pad-dismiss-phone-portrait.json",
+   "path": "receipts/actionBounds/keyboard-select-desktop-1920.json",
    "sha256": null
   },
   {
-   "id": "sample-actionBounds-pad-dismiss-phone-landscape",
+   "id": "sample-actionBounds-pad-select-desktop-1920",
    "kind": "capture",
-   "path": "receipts/actionBounds/pad-dismiss-phone-landscape.json",
+   "path": "receipts/actionBounds/pad-select-desktop-1920.json",
    "sha256": null
   },
   {
-   "id": "sample-actionBounds-touch-dismiss-desktop-1280",
+   "id": "sample-actionBounds-keyboard-dismiss-desktop-1920",
    "kind": "capture",
-   "path": "receipts/actionBounds/touch-dismiss-desktop-1280.json",
+   "path": "receipts/actionBounds/keyboard-dismiss-desktop-1920.json",
    "sha256": null
   },
   {
-   "id": "sample-actionBounds-touch-dismiss-phone-portrait",
+   "id": "sample-actionBounds-pad-dismiss-desktop-1920",
    "kind": "capture",
-   "path": "receipts/actionBounds/touch-dismiss-phone-portrait.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-actionBounds-touch-dismiss-phone-landscape",
-   "kind": "capture",
-   "path": "receipts/actionBounds/touch-dismiss-phone-landscape.json",
+   "path": "receipts/actionBounds/pad-dismiss-desktop-1920.json",
    "sha256": null
   }
  ],
@@ -484,6 +379,7 @@
    ],
    "viewports": [
     "desktop-1280",
+    "desktop-1920",
     "phone-portrait",
     "phone-landscape"
    ],
@@ -493,7 +389,7 @@
    "artifact": "art-strings",
    "inventoryComplete": true,
    "hardcodedStrings": 0,
-   "measuredCases": 1
+   "measuredCases": 4
   },
   "contrast": {
    "artifact": "art-contrast",
@@ -536,40 +432,61 @@
     48,
     48,
     44
-   ]
+   ],
+   "minSpacing": 10
   },
   "text": {
    "artifact": "art-text",
-   "minPxLargeViewport": 12,
-   "minPxSmallViewport": 12.5,
-   "measuredCases": 1
+   "minSizeLargeViewport": 14,
+   "minSizeSmallViewport": 14.5,
+   "measuredCases": 16
   },
   "orientation": {
    "artifact": "art-orientation",
    "clippedEssential": 0,
    "obscuredEssential": 0,
-   "measuredCases": 1
+   "measuredCases": 16
   },
   "uiCost": {
    "artifact": "art-uiCost",
    "uiMs": [
     0.6,
+    0.7,
     0.8,
+    0.9,
+    1,
+    1,
     1.1,
+    1.1,
+    1.2,
+    1.2,
+    1.2,
     1.3,
-    1.5
+    1.3,
+    1.3,
+    1.4,
+    1.4,
+    1.4,
+    1.5,
+    1.6,
+    1.8
    ]
   },
   "expansion": {
    "artifact": "art-expansion",
    "factorTested": 1.4,
    "overflowingLayouts": 0,
-   "measuredCases": 1
+   "measuredCases": 16
   },
   "hudChrome": {
    "artifact": "art-hudChrome",
    "screenCoverPctMaxDuringPlay": 14,
-   "measuredCases": 1
+   "measuredCases": 4
+  },
+  "hierarchy": {
+   "artifact": "art-hierarchy",
+   "glancePassRate": 0.92,
+   "measuredCases": 12
   },
   "retryInput": {
    "artifact": "art-focus",
@@ -622,8 +539,8 @@
     "artifact": "sample-elementContrast-graphic-0",
     "element": "graphic",
     "state": "take-order",
-    "foreground": "#ffffff",
-    "background": "#202020"
+    "foreground": "#ffd84d",
+    "background": "#1b2330"
    },
    {
     "id": "graphic-1",
@@ -631,8 +548,8 @@
     "artifact": "sample-elementContrast-graphic-1",
     "element": "graphic",
     "state": "prepare-recipe",
-    "foreground": "#ffffff",
-    "background": "#202020"
+    "foreground": "#ff8a7a",
+    "background": "#2b1d22"
    },
    {
     "id": "graphic-2",
@@ -640,8 +557,8 @@
     "artifact": "sample-elementContrast-graphic-2",
     "element": "graphic",
     "state": "serve",
-    "foreground": "#ffffff",
-    "background": "#202020"
+    "foreground": "#8fd3a8",
+    "background": "#20262e"
    },
    {
     "id": "graphic-3",
@@ -649,8 +566,8 @@
     "artifact": "sample-elementContrast-graphic-3",
     "element": "graphic",
     "state": "results",
-    "foreground": "#ffffff",
-    "background": "#202020"
+    "foreground": "#ffd84d",
+    "background": "#2a3b52"
    },
    {
     "id": "focus-0",
@@ -658,8 +575,8 @@
     "artifact": "sample-elementContrast-focus-0",
     "element": "focus",
     "state": "take-order",
-    "foreground": "#ffffff",
-    "background": "#202020"
+    "foreground": "#7fd4ff",
+    "background": "#1b2330"
    },
    {
     "id": "focus-1",
@@ -667,8 +584,8 @@
     "artifact": "sample-elementContrast-focus-1",
     "element": "focus",
     "state": "prepare-recipe",
-    "foreground": "#ffffff",
-    "background": "#202020"
+    "foreground": "#7fd4ff",
+    "background": "#2b1d22"
    },
    {
     "id": "focus-2",
@@ -676,8 +593,8 @@
     "artifact": "sample-elementContrast-focus-2",
     "element": "focus",
     "state": "serve",
-    "foreground": "#ffffff",
-    "background": "#202020"
+    "foreground": "#7fd4ff",
+    "background": "#20262e"
    },
    {
     "id": "focus-3",
@@ -685,8 +602,8 @@
     "artifact": "sample-elementContrast-focus-3",
     "element": "focus",
     "state": "results",
-    "foreground": "#ffffff",
-    "background": "#202020"
+    "foreground": "#9fe0ff",
+    "background": "#2a3b52"
    }
   ],
   "actionBounds": [
@@ -697,44 +614,12 @@
     "control": "select",
     "input": "keyboard",
     "viewport": "desktop-1280",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "keyboard-select-phone-portrait",
-    "liveSha": "pp-031-live",
-    "artifact": "sample-actionBounds-keyboard-select-phone-portrait",
-    "control": "select",
-    "input": "keyboard",
-    "viewport": "phone-portrait",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "keyboard-select-phone-landscape",
-    "liveSha": "pp-031-live",
-    "artifact": "sample-actionBounds-keyboard-select-phone-landscape",
-    "control": "select",
-    "input": "keyboard",
-    "viewport": "phone-landscape",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
+    "left": 560,
+    "top": 620,
+    "right": 720,
+    "bottom": 676,
+    "viewportWidth": 1280,
+    "viewportHeight": 720,
     "reached": true,
     "focusReturned": true
    },
@@ -745,92 +630,12 @@
     "control": "select",
     "input": "pad",
     "viewport": "desktop-1280",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "pad-select-phone-portrait",
-    "liveSha": "pp-031-live",
-    "artifact": "sample-actionBounds-pad-select-phone-portrait",
-    "control": "select",
-    "input": "pad",
-    "viewport": "phone-portrait",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "pad-select-phone-landscape",
-    "liveSha": "pp-031-live",
-    "artifact": "sample-actionBounds-pad-select-phone-landscape",
-    "control": "select",
-    "input": "pad",
-    "viewport": "phone-landscape",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "touch-select-desktop-1280",
-    "liveSha": "pp-031-live",
-    "artifact": "sample-actionBounds-touch-select-desktop-1280",
-    "control": "select",
-    "input": "touch",
-    "viewport": "desktop-1280",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "touch-select-phone-portrait",
-    "liveSha": "pp-031-live",
-    "artifact": "sample-actionBounds-touch-select-phone-portrait",
-    "control": "select",
-    "input": "touch",
-    "viewport": "phone-portrait",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "touch-select-phone-landscape",
-    "liveSha": "pp-031-live",
-    "artifact": "sample-actionBounds-touch-select-phone-landscape",
-    "control": "select",
-    "input": "touch",
-    "viewport": "phone-landscape",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
+    "left": 560,
+    "top": 620,
+    "right": 720,
+    "bottom": 676,
+    "viewportWidth": 1280,
+    "viewportHeight": 720,
     "reached": true,
     "focusReturned": true
    },
@@ -841,44 +646,12 @@
     "control": "dismiss",
     "input": "keyboard",
     "viewport": "desktop-1280",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "keyboard-dismiss-phone-portrait",
-    "liveSha": "pp-031-live",
-    "artifact": "sample-actionBounds-keyboard-dismiss-phone-portrait",
-    "control": "dismiss",
-    "input": "keyboard",
-    "viewport": "phone-portrait",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "keyboard-dismiss-phone-landscape",
-    "liveSha": "pp-031-live",
-    "artifact": "sample-actionBounds-keyboard-dismiss-phone-landscape",
-    "control": "dismiss",
-    "input": "keyboard",
-    "viewport": "phone-landscape",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
+    "left": 1200,
+    "top": 16,
+    "right": 1256,
+    "bottom": 72,
+    "viewportWidth": 1280,
+    "viewportHeight": 720,
     "reached": true,
     "focusReturned": true
    },
@@ -889,92 +662,76 @@
     "control": "dismiss",
     "input": "pad",
     "viewport": "desktop-1280",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
+    "left": 1200,
+    "top": 16,
+    "right": 1256,
+    "bottom": 72,
+    "viewportWidth": 1280,
+    "viewportHeight": 720,
     "reached": true,
     "focusReturned": true
    },
    {
-    "id": "pad-dismiss-phone-portrait",
+    "id": "keyboard-select-desktop-1920",
     "liveSha": "pp-031-live",
-    "artifact": "sample-actionBounds-pad-dismiss-phone-portrait",
+    "artifact": "sample-actionBounds-keyboard-select-desktop-1920",
+    "control": "select",
+    "input": "keyboard",
+    "viewport": "desktop-1920",
+    "left": 840,
+    "top": 930,
+    "right": 1080,
+    "bottom": 1014,
+    "viewportWidth": 1920,
+    "viewportHeight": 1080,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "pad-select-desktop-1920",
+    "liveSha": "pp-031-live",
+    "artifact": "sample-actionBounds-pad-select-desktop-1920",
+    "control": "select",
+    "input": "pad",
+    "viewport": "desktop-1920",
+    "left": 840,
+    "top": 930,
+    "right": 1080,
+    "bottom": 1014,
+    "viewportWidth": 1920,
+    "viewportHeight": 1080,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "keyboard-dismiss-desktop-1920",
+    "liveSha": "pp-031-live",
+    "artifact": "sample-actionBounds-keyboard-dismiss-desktop-1920",
+    "control": "dismiss",
+    "input": "keyboard",
+    "viewport": "desktop-1920",
+    "left": 1800,
+    "top": 24,
+    "right": 1884,
+    "bottom": 108,
+    "viewportWidth": 1920,
+    "viewportHeight": 1080,
+    "reached": true,
+    "focusReturned": true
+   },
+   {
+    "id": "pad-dismiss-desktop-1920",
+    "liveSha": "pp-031-live",
+    "artifact": "sample-actionBounds-pad-dismiss-desktop-1920",
     "control": "dismiss",
     "input": "pad",
-    "viewport": "phone-portrait",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "pad-dismiss-phone-landscape",
-    "liveSha": "pp-031-live",
-    "artifact": "sample-actionBounds-pad-dismiss-phone-landscape",
-    "control": "dismiss",
-    "input": "pad",
-    "viewport": "phone-landscape",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "touch-dismiss-desktop-1280",
-    "liveSha": "pp-031-live",
-    "artifact": "sample-actionBounds-touch-dismiss-desktop-1280",
-    "control": "dismiss",
-    "input": "touch",
-    "viewport": "desktop-1280",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "touch-dismiss-phone-portrait",
-    "liveSha": "pp-031-live",
-    "artifact": "sample-actionBounds-touch-dismiss-phone-portrait",
-    "control": "dismiss",
-    "input": "touch",
-    "viewport": "phone-portrait",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
-    "reached": true,
-    "focusReturned": true
-   },
-   {
-    "id": "touch-dismiss-phone-landscape",
-    "liveSha": "pp-031-live",
-    "artifact": "sample-actionBounds-touch-dismiss-phone-landscape",
-    "control": "dismiss",
-    "input": "touch",
-    "viewport": "phone-landscape",
-    "left": 5,
-    "top": 8,
-    "right": 50,
-    "bottom": 60,
-    "viewportWidth": 360,
-    "viewportHeight": 640,
+    "viewport": "desktop-1920",
+    "left": 1800,
+    "top": 24,
+    "right": 1884,
+    "bottom": 108,
+    "viewportWidth": 1920,
+    "viewportHeight": 1080,
     "reached": true,
     "focusReturned": true
    }

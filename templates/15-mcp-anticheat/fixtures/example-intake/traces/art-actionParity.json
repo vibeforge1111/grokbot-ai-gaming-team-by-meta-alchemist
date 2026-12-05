@@ -1,0 +1,25 @@
+{
+  "note": "Synthetic example trace file. Not a measurement of any game.",
+  "synthetic": true,
+  "artifactId": "art-actionParity",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "scriptCases": 20,
+  "paths": [
+    {
+      "inputPath": "human",
+      "scriptCases": 20,
+      "decisionDigest": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70"
+    },
+    {
+      "inputPath": "bot",
+      "scriptCases": 20,
+      "decisionDigest": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70"
+    },
+    {
+      "inputPath": "script",
+      "scriptCases": 20,
+      "decisionDigest": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70"
+    }
+  ]
+}

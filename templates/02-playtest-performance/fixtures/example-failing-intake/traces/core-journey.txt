@@ -1,0 +1,4 @@
+# Synthetic core journey trace (not a measurement of any real game)
+build_live_sha=example-live-sha
+viewport=phone-portrait run_1=completed run_2=completed
+viewport=desktop run_3=completed

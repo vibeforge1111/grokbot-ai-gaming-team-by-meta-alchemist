@@ -8,7 +8,7 @@ The short name is Producer (12). It works for any team and any game: a solo deve
 
 [Install and run](HOW-TO-USE.md) | [Prompts](PROMPTS.md) | [Frozen rubric](RUBRIC.md)
 
-Rubric: `gbf-12-parallel-game-producer` v2.0.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-12-parallel-game-producer` v2.3.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect. Milestones with no pitch deck can select the approved `no-pitch` rubric profile; solo developers with no separate second verifier role can select `solo-team` (or combine `["no-pitch", "solo-team"]`).
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -19,7 +19,9 @@ Keep every message, post, upload, submission and tracker change as a local draft
 
 **When to use it.** At each milestone cut, before a go or hold decision, and before a pitch review.
 
-**Setup.** The Grok Bot share link is coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into a Grok Bot chat and say: "Save this as a skill." Save `parallel-game-producer-lens-engine` first, then `parallel-game-producer-getting-started`. Then save the rest: `decision-gates`, `evidence-pitch`, `ledger-reconciliation`, `milestone-scope`, `parallel-handoffs`. Paste each fact in [MEMORY.md](MEMORY.md) and say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
+**What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
+
+**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `parallel-game-producer-lens-engine`, `parallel-game-producer-lens-engine-part-2` and `parallel-game-producer-lens-engine-part-3` first, then `parallel-game-producer-getting-started`. Then save the rest: `decision-gates`, `evidence-pitch`, `ledger-reconciliation`, `milestone-scope`, `parallel-handoffs`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
@@ -27,18 +29,18 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the parallel-game-producer-getting-started skill. Ask me one question at a time. My game is <name or code name, genre, engine, platforms>. The milestone is <milestone>, the audience is <who decides> and the decision I need is <the ask>. The build to check is <commit and build id>. Tickets come from <tracker export file>.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/12-parallel-game-producer`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
 ```
 
-The synthetic worked example prints verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
+The synthetic worked example prints a long record. Near the end it shows verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
 <!-- start:end -->
 
 ## Quick start
 
-Run these in this folder (Node 18 or later):
+The planner, `engine/plan.mjs`, is the tool you will use most. It reads one project file and prints the plan, the pitch draft or the evidence pack. It changes nothing on disk. Run these in this folder (Node 18 or later):
 
 ```sh
 node engine/plan.mjs fixtures/project.json --plan     # waves, ledger rollup and go or hold decision (JSON)
@@ -57,12 +59,13 @@ To rebuild the installed recipe after editing a skill, memory fact or routine, r
 - **Project file (`project.json`):** one local snapshot of the milestone: tasks, run receipts, tickets, gates, risks, approved facts, slides and the deck review. The planner (`engine/plan.mjs`) reads it and writes nothing but standard output.
 - **Wave:** a group of tasks that can run at the same time. A task joins a wave only when everything it needs has finished and it shares no locked resource with another task in that wave.
 - **Role:** an anonymous label for who does the work (`design`, `art`, `capture`, `producer`). Never a person's name.
-- **Lock:** an exclusive resource key, such as a level file, a rules sheet or a build machine, that only one task may change at a time. A role is also a lock: one role cannot do two tasks in the same wave.
-- **Run receipt:** the record that a task actually ran: its wave, its source, both build ids, whether it passed and, optionally, when it expires (`expiresAtTick`, compared with the snapshot's `reviewTick`; a tick is any counter the team agrees on, such as a day or sprint number).
+- **Lock:** an exclusive resource key, such as a level file, a rules sheet or a build machine, that only one task may change at a time. A role is not a lock. Two tasks for the same role may share a wave when their hours together fit that role's capacity (`profile.hoursByRole`). When they do not fit, the planner gives the second task a later wave.
+- **Run receipt:** the record that a task actually ran: its wave, its source, both build ids, whether it passed and, optionally, `hoursSpent` (actual hours spent, preferred over task estimate when recorded) and when it expires (`expiresAtTick`, compared with the snapshot's `reviewTick`; a tick is any counter the team agrees on, such as a day or sprint number).
 - **Ledger:** the ticket rows from your tracker export. Totals are always derived from the rows, never copied from a brief.
 - **Gate:** a check that must pass before the go or hold decision, for example another template's grade record or a playable build check.
 - **Fact and slide:** a fact is an owner-approved sentence with a source, marked `observed` or `proposal`. A slide claim must equal its fact word for word.
 - **Deck review:** a reviewer's sign-off, per topic, on one exact version of the slides. The planner prints a digest (a fingerprint) of the slide content, audience and ask; editing any slide changes it and voids the old review.
+- **Lens:** the grading spec in `engine/lens.mjs` that turns evidence pack rows into line levels (0 to 4, or U).
 - **Evidence pack, game profile, U and NOT_RUN:** the pack is the JSON the engine grades; the profile (`pack.profile`) holds the owner's settings; U means no usable evidence (0 points, not a defect); NOT_RUN means a planned run did not happen.
 - **gitSha and liveSha:** the source revision you are reviewing, and the build players or testers actually run.
 
@@ -70,24 +73,24 @@ To rebuild the installed recipe after editing a skill, memory fact or routine, r
 
 For each line the engine takes the rows in its sample group, checks each row against the line's condition and divides the cases that met it by all observed cases. Then 0 when no case met it; 1 below `bands.floor`; 2 at or above the floor, below `bands.pass`; 3 at or above the pass share, below `bands.target`; 4 at or above the target. Example (illustrative bands 0.5, 0.75 and 1): 3 of 4 tasks with acceptance evidence is level 3.
 
-A row the planner cannot decide (for example a task with no current run receipt) makes its line U. A measured failure stays in the share. A consumer that ran before its predecessor passed, two tasks in one wave holding the same lock, a failed required gate, or an open P0 ticket sets the grade to 0 (BLOCKED). Read the grade with its supported points and its interval (the lowest and highest grade the U lines allow).
+A row the planner cannot decide (for example a task with no current run receipt) makes its line U, because an incomplete set has no full share; `--plan` still prints per-row status (including closure independence and verification in `ledger.states`) and emits a warning naming any measured failures sitting beside undecided rows so they are never hidden. Once every row is decided, every measured failure stays in the share. A consumer that ran before its predecessor passed, two clashing tasks on an exclusive lock where a clashing run failed or lacks a current passing receipt, a failed required gate, or an open P0 ticket sets the grade to 0 (BLOCKED). A lock clash whose clashing tasks both passed with current receipts scores `workstreams:2` below pass without blocking release. Read the grade with its supported points and its interval (the lowest and highest grade the U lines allow).
 
 ## Evidence contract
 
-Supply an owner-approved ledger export, task graph, time and capacity estimates, discipline receipts, approved pitch facts and a reviewed local deck, all in one project file. Build the pack with `node engine/plan.mjs project.json --pack`. The lens compares counts; only the planner derives them from ticket rows.
+Supply an owner-approved ledger export, task graph, time and capacity estimates, discipline receipts, approved pitch facts and a reviewed local deck, all in one project file. For a real project, run from `templates/12-parallel-game-producer`, writing `<project-dir>/pack.json` next to `<project-dir>/project.json` and its evidence files: `node engine/plan.mjs <project-dir>/project.json --pack > <project-dir>/pack.json`, stamp its evidence files and producer receipt with `node engine/build-pack.mjs <project-dir>/pack.json --out pack-dir`, and grade `pack-dir/pack.json`. For an unstamped real project without a `producerReceipt`, `--plan` reports `decision.status: "UNSTAMPED"` until you stamp and grade `pack-dir/pack.json`. The lens compares counts; only the planner derives them from ticket rows.
 
-Copy the structure of [the synthetic project](fixtures/project.json) and replace its profile, build ids and rows with your own. Set `synthetic` to false only for your own project. Use anonymous role labels and stable local task and ticket keys. Every run, gate, verification and review row must carry the pack's `gitSha` and `liveSha`, the profile `scope` and a non-empty `source`; a row from another build or scope is not current and leaves its case unmeasured. Each receipt in the pack pins `milestone`, `audience` and `ask` from the profile in its `context`.
+Copy the structure of [the synthetic project](fixtures/project.json) and replace its profile, build ids and rows with your own. Set `synthetic` to false only for your own project. Use anonymous role labels and stable local task and ticket keys. Every run, gate, verification and review row must carry the pack's `gitSha` and `liveSha`, the profile `scope` and a non-empty `source`; a row from another build or scope is not current and leaves its case unmeasured. Each receipt in the pack pins `milestone`, `audience` and `ask` from the profile in its `context`. In `artifactFiles.<group>`, supply `{ path, kind }` (or `{ path, sha256, kind }`) so the lens checks each artifact's declared evidence kind (`static`, `config`, `trace`, `capture`) against the rubric line.
 
 | Line | Group (evidence) | Row fields | The planner derives it from | Meets the condition when |
 |---|---|---|---|---|
 | `milestone:1` Milestone work has acceptance evidence | `scope` (static) | `{caseId, testable}` | Each task's `role`, `accept` and `proof`, and its current run receipt | role, done condition and proof are written and the task's current run cites `proof` as its `source` |
-| `milestone:2` Role load fits wave capacity | `capacity` (config) | `{caseId, role, hours}` | Task `hours` summed per role and observed wave | `hours` is at most `profile.hoursByRole[role]` |
+| `milestone:2` Role load fits wave capacity | `capacity` (config) | `{caseId, role, hours}` | `run.hoursSpent` when present (or task `hours` otherwise), summed per role and observed wave | `hours` is at most `profile.hoursByRole[role]` |
 | `workstreams:1` Predecessor receipts precede handoff | `dependency` (trace) | `{caseId, ready}` | Each edge from a predecessor to its consumer, with both run receipts | the predecessor passed, has not expired and ran in an earlier wave. A miss is a release blocker. |
-| `workstreams:2` Parallel tasks respect exclusive locks | `locks` (trace) | `{caseId, conflictFree}` | Observed waves and each task's `role` and `locks` | no other task in the same wave shares a lock or role. A clash is a release blocker. |
+| `workstreams:2` Parallel tasks respect exclusive locks | `locks` (trace) | `{caseId, conflictFree, unverifiedClash}` | Observed waves, each task's `locks` and each clashing run's receipt | no other task in the same wave shares a lock. A clash where a clashing run failed or lacks a current passing receipt (`unverifiedClash: true`) is a release blocker. |
 | `ledger:1` Backlog counts reconcile to ticket rows | `counts` (static) | `{caseId, derived, reported}` | Open ticket rows per severity, and `reportedCounts` from the brief | `derived` equals `reported` |
 | `ledger:2` Closure has independent live verification | `closure` (trace) | `{caseId, verified}` | Each closed ticket's `sourceFix`, `verification` and `configState` | a source fix, a current passing verification by a different role, and config `verified` or `unneeded` |
 | `release-decision:1` Required discipline gates pass | `gate` (trace) | `{caseId, passed}` | Each id in `profile.requiredGates` and its current gate row | `passed` is true. A measured failure is a release blocker. |
-| `release-decision:2` Risks have owned decision paths | `risk` (static) | `{caseId, actionable}` | Each risk's `role`, `trigger`, `fallback` and `decision` | all four are written |
+| `release-decision:2` Risks have owned decision paths | `risk` (static) | `{caseId, actionable}` | Each risk's `role`, `source` or `trigger`, `fallback` and `decision` | `role` is in `profile.hoursByRole`, `decision` names an existing task id or `profile.milestone`, `source` is non-empty (or `trigger` cites a known task, gate, ticket or proof), and `fallback` is written |
 | `pitch:1` Pitch claims trace to approved facts | `claims` (static) | `{caseId, grounded}` | Each required topic's slide and its fact | the fact is approved, has a source, is `observed` or `proposal`, and the slide claim equals it |
 | `pitch:2` Deck covers the reviewed decision | `review` (capture) | `{caseId, reviewed}` | `deckReview` for the current slide digest | the reviewer approved that topic on this digest, the claim is grounded and the slide has a speaker note |
 
@@ -96,7 +99,7 @@ The planner also counts `openP0`: every open P0 ticket, plus every closed P0 tic
 ## The project file
 
 - **Top level:** `synthetic`, `packId`, `gitSha`, `liveSha`, `profile`, `snapshot`, and for a real project `artifactFiles` and `producerReceipt` (see "First real pack" in [HOW-TO-USE.md](HOW-TO-USE.md)).
-- **`profile`:** `scope`, `bands`, `milestone`, `audience`, `ask`, `hoursByRole`, `firstTask` (the evidence capture every task waits for), `decisionTask` (the final go or hold, which waits for every task), `severities` (must include `P0`), `requiredGates` and `requiredTopics` (the slide topics).
+- **`profile`:** `scope`, `bands`, `milestone`, `audience`, `ask`, `hoursByRole`, optional `waveLengthDays` (days per wave) plus optional `milestoneDays` or `startDate`/`milestoneDate` (`YYYY-MM-DD`) so `--plan` reports wave end dates and calendar fit, `firstTask` (the evidence capture every task waits for), `decisionTask` (the final go or hold, which waits for every task), `severities` (must include `P0`), `requiredGates`, `requiredTopics` (the slide topics; optional when `rubricProfile` disables pitch lines), optional `rubricProfile` (`"no-pitch"`, `"solo-team"`, or both in a list), and optional informational `genre`.
 - **`snapshot`:** `gitSha`, `liveSha`, `scope`, `source`, `reviewTick`, then `tasks`, `runs`, `tickets`, `reportedCounts`, `gates`, `risks`, `facts`, `slides` and `deckReview`. The [synthetic project](fixtures/project.json) shows every field.
 
 ## Adapt to your game
@@ -122,7 +125,7 @@ A solo developer can use roles such as `code` and `art` with their own weekly ho
 
 ## Worked example
 
-Synthetic management simulation: one shift is playable. A capture task comes first, a design model and a cue review run in parallel in the second wave, and the producer decision closes the third. The ledger has two open tickets and one verified closure. The proposed second shift appears in the scope and ask slides as a proposal. Grade 100, verdict PASS.
+Synthetic management simulation: one shift is playable. A capture task comes first, a design model and a cue review run in parallel in the second wave, and the producer decision closes the third. The ledger has two open tickets and two verified closures, and the risk sheet has two owned risks (`bands.minCases: 2`). The proposed second shift appears in the scope and ask slides as a proposal. Grade 100, verdict PASS.
 
 - [fixtures/project.json](fixtures/project.json): the standalone project.
 - [fixtures/good-pack.json](fixtures/good-pack.json): the pack the planner builds from it.
@@ -130,30 +133,32 @@ Synthetic management simulation: one shift is playable. A capture task comes fir
 
 ## Team handoffs
 
-Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in your game project. Nothing is sent anywhere.
+Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in your game project. Nothing is sent anywhere. For an input, "required" means the template stops and asks when it is missing, and "optional" means it carries on and says what it could not check. An `evidence-pack` is also required; the planner builds it from the project file. The full generated table is in [HOW-TO-USE.md](HOW-TO-USE.md#works-with-other-templates).
 
-| Artifact | Direction | Required | Other end | If it is missing |
+| Artifact | Direction | Needed | Other end | If it is missing |
 |---|---|---|---|---|
 | `game-profile` | consumes | required | The owner, via the getting-started skill | Run the getting-started skill first |
-| `tracker-export` | consumes | required | The owner's tracker | `ledger:1` and `ledger:2` stay U; ask for a read-only export |
-| `ticket-draft` | consumes | optional | Bug Desk (18); P0 drafts also from Streamer and Patch Notes (20), Access, Input and Localization (21) and Live Service Trust (22) | Use the tracker export alone; ask the owner about known P0s |
+| `tracker-export` | consumes | optional | The owner's tracker | Reconcile only the ticket rows in the owner's project file, mark the source as the project file, and write "ASSUMPTION: no tracker-export available" in the report |
+| `ticket-draft` | consumes | optional | Bug Desk (18); P0 drafts also from Streamer and Patch Notes (20), Access, Input and Localization (21) and Live Service Trust (22) | Use the project file and tracker export alone; ask the owner about known P0s |
 | `grade-record` | consumes | optional | Any other template, used as a required gate | That gate stays unmeasured and the decision holds |
-| `work-plan` | produces | required | The owner; Streamer and Patch Notes (20) | The owner plans from the tracker alone; patch notes are written without the release plan |
-| `pitch-draft` | produces | optional | The owner; after human review, Trailer Director (10) and Store Page and Presskit Director (19) | They draft their copy from their own approved facts |
-| `grade-record` | produces | required | The owner | Nothing to compare at the next milestone; run the planner and engine again |
+| `cohort-report` | consumes | optional | Retention (27), used as a retention gate or approved pitch proof fact | Skip retention gates unless listed in `profile.requiredGates` (where a missing receipt stays unmeasured) |
+| `store-submission-checklist` | consumes | optional | App Store (28), used as a store-readiness gate | Skip store gates unless listed in `profile.requiredGates` (where a missing receipt stays unmeasured) |
+| `work-plan` | produces | every run | The owner; Streamer and Patch Notes (20) | The owner plans from the tracker alone; patch notes are written without the release plan |
+| `pitch-draft` | produces | when asked for | The owner; after human review, Trailer Director (10), Store Page and Presskit Director (19) and Studio Director (29) | They draft their copy from their own approved facts |
+| `grade-record` | produces | every run | The owner; kept for the next milestone | Nothing to compare at the next milestone; run the planner and engine again |
 
-The wave plan, ledger rollup and go or hold recommendation are saved as a local `work-plan`, and the slides as a local `pitch-draft`. Both are drafts for the owner. Only claims the owner approved after review should reach Trailer Director (10) or Store Page and Presskit Director (19).
+The wave plan, ledger rollup and go or hold recommendation are saved as a local `work-plan`, and the slides as a local `pitch-draft`. Both are drafts for the owner. Only claims the owner approved after review should reach Trailer Director (10), Store Page and Presskit Director (19) or Studio Director (29).
 
 ## Known limits
 
-- `release-decision:2` checks that each risk names a role, trigger, fallback and decision point; it does not judge whether the fallback is realistic. Review that by hand.
-- One observed case can earn level 4 on a line. Read lines backed by one or two tasks or tickets as thin evidence.
+- `release-decision:2` checks that each risk names a role in `profile.hoursByRole`, a measurable trigger source, a fallback, and a decision point matching a task id or `profile.milestone`; it does not judge whether the fallback is realistic. Optional `impact` and `likelihood` fields rank the risk list in `--plan` output. Review fallbacks by hand.
+- `profile.bands.minCases` (the worked example sets 2) applies to every scored line, including small census lists such as `profile.requiredGates`, `closure` and `risk`. Keep `minCases` at or below your smallest required list (set 1 or omit it for a single-gate milestone), and raise it to 2 or more only when every applicable line has at least that many rows.
 - Needs your own project snapshot; the worked example is synthetic.
 
 ## Files
 
 - `recipe.json`: the importable bot template. The `-lens-engine` skill carries the engine source; the `parallel-handoffs` skill carries the planner and the example project.
-- `engine/plan.mjs`: the planner (no dependencies, Node 18+). `engine/lens-kit.mjs`, `engine/lens.mjs`: the engine. `engine/team-memory.mjs`: the shared team memory helper.
+- `engine/plan.mjs`: the planner (no dependencies, Node 18+). `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/lens.spec.json`: the engine and its lens spec. `engine/team-memory.mjs`: the shared team memory helper.
 - `fixtures/project.json`, `fixtures/good-pack.json`, `fixtures/pitch-draft.md`: the worked example. `fixtures/mutations.json`: negative and missing-input cases.
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.
 

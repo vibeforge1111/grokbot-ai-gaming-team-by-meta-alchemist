@@ -1,0 +1,49 @@
+{
+  "synthetic": true,
+  "note": "Synthetic example capture for dialogue:1 (intent response on gesture channel). Not a real game capture.",
+  "lineId": "dialogue:1",
+  "scope": "exploration-guide-canon-a",
+  "channel": "gesture",
+  "records": [
+    {
+      "caseId": "intent-1",
+      "turnRef": "run-A/A3",
+      "playerIntent": "ask_route_direction",
+      "redactedInput": "[direction prompt]",
+      "observedGesture": "Points seaward toward open inlet channel",
+      "codedKey": "point to inlet"
+    },
+    {
+      "caseId": "intent-2",
+      "turnRef": "run-A/A7",
+      "playerIntent": "request_escort",
+      "redactedInput": "[follow prompt]",
+      "observedGesture": "Waves arm forward to beckon player along path",
+      "codedKey": "wave to follow"
+    },
+    {
+      "caseId": "intent-3",
+      "turnRef": "run-A/A9",
+      "playerIntent": "ask_return_west",
+      "redactedInput": "[turn back prompt]",
+      "observedGesture": "Shakes head twice while stepping aside",
+      "codedKey": "shake head"
+    },
+    {
+      "caseId": "intent-check-1",
+      "turnRef": "run-A/A0",
+      "playerIntent": "harness_init",
+      "redactedInput": "[session start, no player identifiers]",
+      "observedGesture": "Idle stance facing player",
+      "codedKey": "ready"
+    },
+    {
+      "caseId": "intent-check-2",
+      "turnRef": "run-A/A10",
+      "playerIntent": "harness_end",
+      "redactedInput": "[session end]",
+      "observedGesture": "3 of 3 intent captures coded against profile.intentKeys",
+      "codedKey": "summary"
+    }
+  ]
+}

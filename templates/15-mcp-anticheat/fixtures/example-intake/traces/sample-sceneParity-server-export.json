@@ -1,0 +1,52 @@
+{
+  "note": "Synthetic example trace file. Not a measurement of any game.",
+  "synthetic": true,
+  "artifactId": "sample-sceneParity-server-export",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "side": "server",
+  "scene": "sample-scene",
+  "coordinates": "right-handed-y-up-metres",
+  "colliders": [
+    {
+      "id": "wall-north",
+      "pos": [
+        0,
+        1.5,
+        10
+      ],
+      "rotQuat": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "size": [
+        20,
+        3,
+        0.5
+      ]
+    }
+  ],
+  "spawns": [
+    {
+      "id": "spawn-a",
+      "pos": [
+        -4,
+        0,
+        -4
+      ],
+      "rotQuat": [
+        0,
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "digests": [
+    "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
+    "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
+    "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43"
+  ]
+}

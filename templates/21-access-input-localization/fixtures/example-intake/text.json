@@ -1,0 +1,20 @@
+{
+  "artifact": "art-text",
+  "minPx": 12,
+  "pairs": [
+    [
+      "#ffffff",
+      "#1b2330"
+    ],
+    [
+      "#ffd54f",
+      "#2a2116"
+    ]
+  ],
+  "largePairs": [
+    [
+      "#ffd54f",
+      "#2a2116"
+    ]
+  ]
+}

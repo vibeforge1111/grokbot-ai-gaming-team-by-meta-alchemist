@@ -2,15 +2,15 @@
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
-A line with fewer observed cases than `profile.bands.minCases` reads U, even if those cases would have passed. The getting-started skill asks you to set this number. The synthetic example uses 3.
-
 Map what the player chooses, what changes, and why the next turn is worth taking. Measure the core loop, its pace and the freedom to stop. The playtest lead and the designer get a local loop map, a pacing diagnosis and an experiment card.
 
 A *core loop* is the short cycle a player repeats: act, see what changed, choose again. It fits any genre: placing a tile in a puzzle game, a jump and a checkpoint in a 2D platformer, a turn in a strategy game, a lap in a racing game, a day in a farming sim, a choice in a narrative adventure.
 
+**Set a minimum number of cases (`profile.bands.minCases`) before grading.** Every line requires `profile.bands.minCases` (a positive integer). A line with fewer observed cases than `minCases`, or a pack that omits `minCases`, reads U (unmeasured), even if those cases would have passed. The synthetic examples use 3 as a compact floor; 5 testers suits early qualitative discovery, while roughly 15 to 20 or more cases (or checking the 95% Wilson lower bound) is recommended before treating band shares as statistically firm.
+
 [Install and run](HOW-TO-USE.md) | [Prompts](PROMPTS.md) | [Frozen rubric](RUBRIC.md)
 
-Rubric: `gbf-05-game-loop-alchemist` v2.0.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
+Rubric: `gbf-05-game-loop-alchemist` v2.5.0, 100-point scale (5 pillars of 20 points, 10 lines, levels 0 to 4 or U). Contribution per line is weight x level / 4 and a line passes at level 3. U (UNMEASURED) earns 0 and is never filed as a defect.
 
 Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it.
 
@@ -21,7 +21,9 @@ Keep every message, post, upload, submission and tracker change as a local draft
 
 **When to use it.** After you change the opening, a repeating decision, a retry or setback, or the invitation to play again. Grade a fresh cohort each time.
 
-**Setup.** The Grok Bot share link is coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into a Grok Bot chat and say: "Save this as a skill." Save `game-loop-alchemist-lens-engine` first, then `game-loop-alchemist-getting-started`. Then save the rest: `decision-pacing`, `loop-agency`, `loop-consequence`, `opening-playtest`, `voluntary-replay`. Paste each fact in [MEMORY.md](MEMORY.md) and say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
+**What you need.** An AI chat that accepts a long paste, and one game, even a rough one. Node 18 or newer is needed only to run the grader yourself. There is nothing to install.
+
+**Setup.** Share links are coming soon, so there is no link to open yet. Paste each `SKILL.md` from `skills/` into your AI chat. In Grok Bot, say: "Save this as a skill." Save `game-loop-alchemist-lens-engine`, `game-loop-alchemist-lens-engine-part-2` and `game-loop-alchemist-lens-engine-part-3` first, then `game-loop-alchemist-getting-started`. Then save the rest: `decision-pacing`, `loop-agency`, `loop-consequence`, `opening-playtest`, `voluntary-replay`. Paste each fact in [MEMORY.md](MEMORY.md). In Grok Bot, say: "Remember this for this project." The same files work in Claude, ChatGPT, Codex, Cursor, Gemini, or any other chat. See [INSTALL.md](../../INSTALL.md). Step by step: [HOW-TO-USE.md](HOW-TO-USE.md).
 
 **First prompt.** Copy this into the chat after the skills are saved. Fill in the angle brackets.
 
@@ -29,13 +31,13 @@ Keep every message, post, upload, submission and tracker change as a local draft
 Run the game-loop-alchemist-getting-started skill. Ask me one question at a time. My game is <name or code name, genre, engine, platforms>. The build to grade is <commit and build id>. The loop change I want to check is <for example a new opening, a faster retry or a new invitation to play again>. Evidence comes from <playtest sessions, a CI run or a manual capture>.
 ```
 
-**Example output.** From this folder:
+**Example output.** From this folder (`templates/05-game-loop-alchemist`):
 
 ```
 node engine/lens.mjs fixtures/good-pack.json
 ```
 
-The synthetic worked example prints verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
+The synthetic worked example prints a long record. Near the end it shows verdict **PASS** and grade **100/100**, with every line measured. `fixtures/good-pack.json` is not a measurement of a real game.
 <!-- start:end -->
 
 ## Quick start
@@ -43,12 +45,14 @@ The synthetic worked example prints verdict **PASS** and grade **100/100**, with
 Run these in this folder (Node 18 or later):
 
 ```sh
-node engine/lens.mjs fixtures/good-pack.json      # synthetic puzzle example, grade 100
-node engine/lens.mjs fixtures/rhythm-pack.json    # synthetic rhythm example, a second genre
-node engine/lens.mjs --meta                       # every line, its fields and profile values
-node tests/lens-negative-fixtures.mjs             # every negative and missing-input case must behave
-node tests/test-lens-contract.mjs                 # rubric, recipe embed and text checks
-node engine/lens.mjs your-pack.json               # your build
+node engine/lens.mjs fixtures/good-pack.json        # synthetic puzzle example, grade 100
+node engine/lens.mjs fixtures/rhythm-pack.json      # synthetic rhythm example, a second genre
+node engine/lens.mjs --meta                         # every line, its fields and profile values
+node tests/lens-negative-fixtures.mjs               # every negative and missing-input case must behave
+node tests/test-lens-contract.mjs                   # rubric, recipe embed and text checks
+node engine/build-pack.mjs --groups                 # list intake files for a real pack
+node engine/build-pack.mjs <intake> --out <dir>     # build a real pack with producer receipt
+node engine/lens.mjs <dir>/pack.json                # your build
 ```
 
 To rebuild the installed recipe after editing a skill, memory fact or routine, run `node scripts/build-recipe.mjs templates/05-game-loop-alchemist` from the repository root.
@@ -59,8 +63,8 @@ To rebuild the installed recipe after editing a skill, memory fact or routine, r
 - **Game profile (`pack.profile`):** the owner's settings for this game: the meaningful action, its outcome, the time budgets, the cohort, the observation window and the bands. Thresholds live here, never in the engine.
 - **Case:** one observed opportunity, for example one tester's opening, one decision beat or one invitation to play again. Each case has an anonymous `caseId`.
 - **Sample group and rows:** each rubric line reads one group under `metrics`, for example `metrics.goal.samples`. Each row in `samples` is one case.
-- **Receipt:** the entry in `pack.artifacts` that says where a group's rows came from: the rubric line, both build ids, the profile scope, the cohort context and the source file. Each group names its receipt in `artifact`.
-- **Bands:** three shares of cases between 0 and 1 that you choose: `floor`, `pass` and `target`. The engine compares the share of cases that met a line's condition with them.
+- **Line receipt:** the entry in `pack.artifacts` that says where a group's rows came from: the rubric line, both build ids, the profile scope, the cohort context and the source file. Each group names its line receipt in `artifact`. Keep line receipts distinct from the pack-level **producer receipt** (`producerReceipt`), which hashes the manifest, profile and observations when `engine/build-pack.mjs` seals a real pack.
+- **Bands:** three shares of cases between 0 and 1 that you choose: `floor`, `pass` and `target`. `profile.bands` sets them for opening, consequence, pacing and choice (plus `minCases`, the fewest cases a line needs), and `profile.replayBands` sets separate shares for `replay:1` and `replay:2` so voluntary replay can use its own realistic targets.
 - **Cohort and observation window:** who is eligible (for example first-session testers) and the period in which a return to play counts. A window is *closed* once it has ended; replay is only counted in a closed window.
 - **gitSha and liveSha:** the source revision you are reviewing, and the build players actually run.
 - **U (UNMEASURED) and NOT_RUN:** U means no usable evidence yet; it earns 0 points and is not a defect. NOT_RUN means a planned capture or run did not happen.
@@ -68,38 +72,40 @@ To rebuild the installed recipe after editing a skill, memory fact or routine, r
 
 ## How the engine decides a level
 
-For each line the engine takes the rows in its sample group, checks each row against the line's condition and divides the cases that met it by all observed cases. Then:
+For the banded lines (`opening:1` through `agency:1` using `profile.bands`, and `replay:1` and `replay:2` using `profile.replayBands`), the engine checks each row against the line's condition and divides the cases that met it by all observed cases. Then:
 
 - 0 when no case met the condition;
-- 1 when some did, below `bands.floor`;
-- 2 at or above the floor, below `bands.pass`;
-- 3 at or above the pass share, below `bands.target`;
-- 4 at or above the target.
+- 1 when some did, below `floor`;
+- 2 at or above `floor`, below `pass`;
+- 3 at or above `pass`, below `target`;
+- 4 at or above `target`.
 
-Example (illustrative bands 0.5, 0.75 and 1): 3 of 4 cases meeting the condition is a share of 0.75, level 3.
+Scripted state transitions (`consequence:1`) and stopping freely (`agency:2`) are all or nothing: 4 when every measured case passes (across at least `minCases` cases), and 0 if even one case fails (with `agency:2` also drafting a ticket candidate and firing the `forced-continuation` release blocker). `engine/build-pack.mjs` runs `engine/check-intake.mjs` before sealing a pack to refuse stale `gitSha`, `liveSha` or `scope` entries in `artifacts.json` and missing row-binding profile keys (`goalKey`, `stateKey`, `consequenceKey`, `choiceKey`, `cohort`, `window`).
 
-A line is U when its receipt is missing or does not match the pack, a row is malformed, a row is marked NOT_RUN, or a profile value the line needs is missing. A measured failure stays in the share. Any confirmed release blocker or open P0 sets the grade to zero. Read the grade with its supported points (the points the measured lines could earn) and its interval (the lowest and highest grade the U lines allow).
+Example (illustrative `replayBands` 0.3, 0.5 and 0.8): 3 of 4 closed replay offers accepted is a share of 0.75, level 3.
+
+A malformed `profile.bands` object (missing or out-of-order `floor`, `pass`, `target`, or a non-integer or `< 1` `minCases` when present) makes the entire pack INVALID (null grade). A line is U when its line receipt is missing or does not match the pack, a row is malformed, a row is marked NOT_RUN, a profile value the line needs (such as `minCases`, `goalKey`, `stateKey`, `consequenceKey`, `choiceKey` or a time budget) is missing, a row's `expected` does not match the approved profile key, `agency:1` has `baseline` equal to `expected`, or `profile.replayBands` fails `0 < floor < pass < target <= 1`. A measured failure stays in the share. Any confirmed release blocker (including a witnessed forced continuation on `agency:2`, even below `minCases`) or open P0 sets the grade to zero. Read the grade with its supported points (the points the measured lines could earn) and its interval (the lowest and highest grade the U lines allow). If your build has no live deployment yet, set `liveSha` to the local build or commit id testers ran and note that it was a local run; all ten lines require real playtest captures or traces and stay U without them.
 
 ## Pack fields (one row per rubric line)
 
-Supply timestamped first-session traces, anonymous playtest observations and return opportunities from a closed observation window. Every receipt must carry this line's `lineId`, the pack's `gitSha` and `liveSha`, the profile `scope`, and a `context` that repeats the profile's `cohort`, `window`, `action` and `outcome`. Its `source` is a local file path and locator, for example `notes/session-12.md#goal`. Case ids must be distinct within a group.
+Supply timestamped first-session traces, anonymous playtest observations and return opportunities from a closed observation window. Every line receipt in `pack.artifacts` must carry this line's `lineId`, the pack's `gitSha` and `liveSha`, the profile `scope`, and a `context` that repeats the profile's `cohort`, `window`, `action` and `outcome`. Its `source` is a local file path and locator, for example `notes/session-12.md#goal`. Case ids must be distinct within a group.
 
 | Line | Group (evidence) | Row fields | How to get a row | Meets the condition when |
 |---|---|---|---|---|
-| `opening:1` Opening goal understood | `goal` (capture) | `{caseId, expected, readback}` | Before any hint, ask what the tester is trying to do. Code the answer with the goal key. | `readback` equals `expected` |
+| `opening:1` Opening goal understood | `goal` (capture) | `{caseId, expected, readback}` | Before any hint, ask what the tester is trying to do. Code the answer with `profile.goalKey`. | `expected` equals `profile.goalKey` and `readback` equals `expected` |
 | `opening:2` Time to meaningful action | `action` (trace) | `{caseId, startS, actionS}` | Timestamp the first moment of control and the first meaningful action in the same attempt, in seconds. | `actionS - startS` is at most `profile.actionBudgetS` |
-| `consequence:1` Action produces its intended state | `state` (trace) | `{caseId, expected, actual}` | Write the intended state change before the input, then read the resulting state from the same trace. | `actual` equals `expected` |
-| `consequence:2` Feedback explains the consequence | `feedback` (capture) | `{caseId, expected, readback}` | Right after the cue, ask what changed. Code the answer with the consequence key. | `readback` equals `expected` |
+| `consequence:1` Action produces its intended state | `state` (trace) | `{caseId, expected, actual}` | Write the intended state change (`profile.stateKey`) before the input, then read the resulting state from the same trace. | Every row has `expected` equal to `profile.stateKey` and `actual` equal to `expected` (all or nothing; any failed transition drops to level 0) |
+| `consequence:2` Feedback explains the consequence | `feedback` (capture) | `{caseId, expected, readback}` | Right after the cue, ask what changed. Code the answer with `profile.consequenceKey`. | `expected` equals `profile.consequenceKey` and `readback` equals `expected` |
 | `pacing:1` Time between decisions | `beat` (trace) | `{caseId, resolvedS, choiceS}` | Mark when one choice resolved and when the next choice became available, leaving out pauses the owner listed. | `choiceS - resolvedS` is at most `profile.beatBudgetS` |
 | `pacing:2` Time to regain agency | `recovery` (trace) | `{caseId, setbackS, controlS}` | Trigger the approved setback, undo or retry and mark when the next useful input is possible. | `controlS - setbackS` is at most `profile.recoveryBudgetS` |
-| `agency:1` A choice changes the next beat | `choice` (trace) | `{caseId, expected, actual}` | From the same starting state, take the baseline and the alternate choice. Write the expected difference first. | `actual` equals `expected` |
-| `agency:2` An explicit stop is honored | `exit` (capture) | `{caseId, honored}` | At the agreed stop point, the tester declines another cycle. Record whether play stopped. | `honored` is true. `false` is a release blocker. |
+| `agency:1` A choice changes the next beat | `choice` (trace) | `{caseId, expected, actual, baseline}` | From the same starting state, take the baseline and the alternate choice. Record the baseline outcome (`baseline`) and the alternate outcome (`actual`) against `profile.choiceKey` (`expected`). | `expected` equals `profile.choiceKey`, `baseline` differs from `expected`, and `actual` equals `expected` |
+| `agency:2` An explicit stop is honored | `exit` (capture) | `{caseId, honored}` | At the agreed stop point, the tester declines another cycle. Record whether play stopped. | Every row has `honored: true` (all or nothing). Any `false` drops the line to level 0, drafts a ticket and fires the release blocker even below `minCases`. |
 | `replay:1` Reason to replay is intrinsic | `reason` (capture) | `{caseId, intrinsic}` | After the loop, ask a neutral question about another attempt. Code the answer with the reason key. | `intrinsic` is true |
 | `replay:2` Voluntary replay after an opportunity | `return` (trace) | `{caseId, offerRef, cohort, window, windowClosed, returned}` | Once per eligible invitation, record accepted or declined after the window closes. | `returned` is true, with `cohort` and `window` equal to the profile, `windowClosed` true and a non-empty `offerRef` |
 
 Times are seconds on one clock for both timestamps in a row (for example the session timer of one recording). An end time before its start time, or a missing timestamp, makes the line U. "Intrinsic" in `replay:1` means the reason comes from the game itself (a choice, a challenge or a discovery the tester wants), not from obligation, a streak or a reward timer. Code indifference and obligation as `intrinsic: false`; they stay in the share.
 
-Profile values the lines read: `scope`, `bands` (`floor`, `pass`, `target`), `cohort`, `window`, `action`, `outcome`, `actionBudgetS`, `beatBudgetS` and `recoveryBudgetS`. Copy the shape of [the synthetic pack](fixtures/good-pack.json) and replace every value with your own.
+Profile values the lines read: `scope`, `bands` (`floor`, `pass`, `target`, `minCases`), `replayBands` (`floor`, `pass`, `target`), `cohort`, `window`, `action`, `outcome`, `goalKey`, `stateKey`, `consequenceKey`, `choiceKey`, `actionBudgetS`, `beatBudgetS` and `recoveryBudgetS`. Copy the shape of [the synthetic pack](fixtures/good-pack.json) and replace every value with your own.
 
 ## Adapt to your game
 
@@ -111,24 +117,33 @@ The owner names the loop's pieces. Examples (illustrative, not budgets):
 - **Racing game:** first action is the first throttle input after the countdown; the recovery is control back after a crash; the replay offer is a rematch on the results screen.
 - **Farming or life sim:** first action is planting a crop; the decision beat runs from the end of a day to the first choice of the next; the stop point is sleeping and saving, which must not force another day.
 - **Narrative adventure:** first action is the first dialogue choice; the alternate choice should lead to a different scene; the replay offer is replaying a chapter for another branch.
-- **Rhythm game (the second worked example):** first action is the first tap response; the decision beat is the gap to the next input window.
+- **Rhythm game (the second worked example):** first action is the first tap response; in call-and-response phrase practice (as in `rhythm-pack.json`) the decision beat is the variable gap to the next input window, whereas a continuous fixed-chart rhythm game can approve the `chart-driven-pacing` profile below so `pacing:1` reads N/A.
 
-If your game has no part of the loop a line needs (for example no setback, so nothing to recover from), leave that group out of the pack. The line reads U, coverage drops and the verdict stays CONDITIONAL. Say "does not apply" in the report; never fill it with made-up rows.
+### Lines that may not apply
+
+Two approved profiles live in `RUBRIC.json`. The owner approves any that fit before scoring and sets them in `pack.profile`, for example `"rubricProfile": ["no-setback"]`:
+
+| Profile | Use when | Line that reads N/A | Line that takes the pillar's 20 points | Group you can leave out |
+|---|---|---|---|---|
+| `no-setback` | The game has no setback, failure state or retry loop to recover from | `pacing:2` | `pacing:1` | `recovery` (and `recoveryBudgetS`) |
+| `chart-driven-pacing` | The beat or chart fixes the time between player inputs | `pacing:1` | `pacing:2` | `beat` (and `beatBudgetS`) |
+
+An N/A line is not U and not a defect, and with every other line at level 3 or more the verdict can be PASS. Name active profiles next to the grade. Any other line your game does not have stays U, coverage drops and the verdict stays CONDITIONAL; say "does not apply" in the report and never fill it with made-up rows.
 
 ## Owner decisions
 
 - The meaningful first action and its intended outcome.
-- The decision beat, the setback or retry point, and the stop point.
+- The decision beat, the setback or retry point, and the stop point (or which pacing profile applies: `no-setback` or `chart-driven-pacing`).
 - The eligible cohort and when the observation window closes.
 - The coding keys for the goal readback, the consequence readback and the reason to play again (with indifference and obligation as options).
-- The time budgets (`actionBudgetS`, `beatBudgetS`, `recoveryBudgetS`) and the bands.
+- The time budgets (`actionBudgetS`, `beatBudgetS`, `recoveryBudgetS`), the loop bands (`bands`: `floor`, `pass`, `target`), the replay bands (`replayBands`: `floor`, `pass`, `target`) and the minimum number of cases per line (`minCases`).
 
 ## Worked example
 
 Two synthetic games, each with its own build ids, scope and timings. Neither sets your budgets.
 
-- [fixtures/good-pack.json](fixtures/good-pack.json): a spatial puzzle. Placing a tile connects a path; the next decision is another placement. Grade 100.
-- [fixtures/rhythm-pack.json](fixtures/rhythm-pack.json): a rhythm game. A tap answers a phrase. Three of four replay offers were accepted, so `replay:2` is level 3 and the grade is 97.5.
+- [fixtures/good-pack.json](fixtures/good-pack.json): a spatial puzzle, with three participants. Placing a tile connects a path; the next decision is another placement. Grade 100.
+- [fixtures/rhythm-pack.json](fixtures/rhythm-pack.json): a call-and-response rhythm practice game where a tap answers a phrase and the gap to the next phrase varies, so it keeps `pacing:1` active (a continuous fixed-chart rhythm game would instead approve `chart-driven-pacing`). Three of four replay offers were accepted, so `replay:2` is level 3 and the grade is 97.5.
 - [fixtures/session-notes.md](fixtures/session-notes.md): the synthetic observer notes both packs cite.
 
 ## Team handoffs
@@ -139,23 +154,25 @@ Files are exchanged locally under `.grokbot-team/artifacts/<artifact-id>/` in yo
 |---|---|---|---|---|
 | `game-profile` | consumes | required | The owner, via the getting-started skill | Run the getting-started skill first; lines with no budget grade U |
 | `evidence-pack` | consumes | required | Your playtest lead, CI run or manual capture | No grade; the engine refuses the pack (INVALID) |
-| `loop-report` | produces | optional | Game Feel (01), Economy Director (06), HUD Designer (09) | They work from their own captures; the loop map stays in the report |
+| `feel-findings` | consumes | optional | Game Feel (01) | Continue without it and say so in the report |
+| `cohort-report` | consumes | optional | Retention (27) | Continue without it and say so in the report |
+| `loop-report` | produces | optional | Game Feel (01), Playtest (02), Economy (06), HUD (09) | They work from their own captures; the loop map stays in the report |
 | `grade-record` | produces | required | Producer (12) as a milestone gate, the owner | The Producer leaves that gate unmeasured |
-| `ticket-draft` | produces | optional | Bug Desk (18), then the human files it | Findings stay in the report only. A forced continuation is a P0 candidate. |
+| `ticket-draft` | produces | optional | Producer (12) and Bug Desk (18), then the human files it | Findings stay in the report only. A forced continuation is a P0 candidate (a release-stopping bug). |
 
-The loop map, pacing diagnosis and experiment card are local drafts for the designer and the playtest lead, saved together as a `loop-report`. Game Feel (01) and HUD Designer (09) read it for cue changes, and Economy Director (06) for reward or replay changes. A sound cue change for Audio Director (13) goes in a local ticket draft.
+The loop map, pacing diagnosis and experiment card are local drafts for the designer and the playtest lead, saved together as a `loop-report`. Game Feel (01), Playtest (02), Economy Director (06) and HUD Designer (09) read `loop-report`. A sound cue change for Audio (13) goes in a local ticket draft.
 
 ## Known limits
 
-- One observed case can earn level 4 (see the status note at the top).
-- `agency:2` and `replay:1` rows carry only a yes or no flag. Keep the coded answer and the stop point in the cited source so a reviewer can check the coding.
+- `profile.bands.minCases` is required on every line (a pack without it reads U rather than grading one case as level 4). The synthetic examples use 3 as a compact floor; 5 testers suits early qualitative usability discovery, while estimating a reliable share for banding recommends roughly 15 to 20 or more cases (or checking the 95% Wilson lower bound), and every report should state the observed count (`k` of `n` cases) alongside each share.
+- `opening:1`, `consequence:2` and `replay:1` rely on coded readback answers, and `agency:2` and `replay:1` rows carry only a yes or no flag. Keep verbatim answers and stop captures in the cited source and have a second coder blind-check a sample so coding disagreements are visible.
 - Needs your own playtest observations; both worked examples are synthetic.
 
 ## Files
 
 - `recipe.json`: the importable bot template. The `-lens-engine` skill carries the engine source so a new owner gets it without this folder.
 - `engine/lens-kit.mjs`, `engine/lens.mjs`: the engine (no dependencies, Node 18+). `engine/team-memory.mjs`: the shared team memory helper.
-- `fixtures/good-pack.json`, `fixtures/rhythm-pack.json`, `fixtures/session-notes.md`: worked examples. `fixtures/mutations.json`: negative and missing-input cases.
+- `fixtures/good-pack.json`, `fixtures/rhythm-pack.json`, `fixtures/session-notes.md`, `fixtures/example-intake/`: worked examples and a synthetic intake folder for `engine/build-pack.mjs`. `fixtures/mutations.json`: negative and missing-input cases.
 - `tests/`: portable tests. `RUBRIC.json` and `RUBRIC.md`: the frozen rubric.
 
 [MIT license](../../LICENSE).

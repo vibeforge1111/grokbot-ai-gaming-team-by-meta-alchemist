@@ -1,0 +1,14 @@
+{
+  "id": "art-gesture",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic first-input audio unlock handler timing on handheld target. Not from a real game.",
+  "device": "handheld",
+  "trials": [
+    { "run": 1, "inputType": "touchstart", "handlerMs": 12, "contextState": "running" },
+    { "run": 2, "inputType": "touchstart", "handlerMs": 18, "contextState": "running" },
+    { "run": 3, "inputType": "touchstart", "handlerMs": 22, "contextState": "running" },
+    { "run": 4, "inputType": "touchstart", "handlerMs": 27, "contextState": "running" },
+    { "run": 5, "inputType": "touchstart", "handlerMs": 19, "contextState": "running" }
+  ]
+}

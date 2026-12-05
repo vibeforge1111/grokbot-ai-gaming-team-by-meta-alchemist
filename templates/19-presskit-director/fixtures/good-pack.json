@@ -17,40 +17,39 @@
    "og:image",
    "twitter:card"
   ],
-  "minStoreArtContrast": 4.5,
   "cases": {
    "destinationFormats": [
     {
-     "id": "web-wide",
-     "destination": "web",
-     "format": "wide",
-     "version": "sample-web-v1",
-     "width": 800,
-     "height": 450
+     "id": "itch-cover",
+     "destination": "itch.io",
+     "format": "cover image",
+     "version": "sample-spec-read-for-this-pack",
+     "width": 630,
+     "height": 500
     },
     {
-     "id": "web-square",
-     "destination": "web",
-     "format": "square",
-     "version": "sample-web-v1",
-     "width": 400,
-     "height": 400
+     "id": "steam-header",
+     "destination": "steam",
+     "format": "header capsule",
+     "version": "sample-spec-read-for-this-pack",
+     "width": 920,
+     "height": 430
     },
     {
-     "id": "store-wide",
-     "destination": "store",
-     "format": "wide",
-     "version": "sample-store-v2",
-     "width": 800,
-     "height": 450
+     "id": "steam-small",
+     "destination": "steam",
+     "format": "small capsule",
+     "version": "sample-spec-read-for-this-pack",
+     "width": 462,
+     "height": 174
     },
     {
-     "id": "store-square",
-     "destination": "store",
-     "format": "square",
-     "version": "sample-store-v2",
-     "width": 400,
-     "height": 400
+     "id": "steam-library",
+     "destination": "steam",
+     "format": "library capsule",
+     "version": "sample-spec-read-for-this-pack",
+     "width": 600,
+     "height": 900
     }
    ],
    "archiveReview": [
@@ -60,12 +59,28 @@
    ],
    "decodedMedia": [
     {
-     "id": "preview",
-     "item": "preview"
+     "id": "trailer",
+     "item": "trailer"
     },
     {
-     "id": "still",
-     "item": "still"
+     "id": "screenshot-1",
+     "item": "screenshot-1"
+    },
+    {
+     "id": "screenshot-2",
+     "item": "screenshot-2"
+    },
+    {
+     "id": "screenshot-3",
+     "item": "screenshot-3"
+    },
+    {
+     "id": "screenshot-4",
+     "item": "screenshot-4"
+    },
+    {
+     "id": "screenshot-5",
+     "item": "screenshot-5"
     }
    ],
    "hookPreviews": [
@@ -79,12 +94,59 @@
      "viewport": "phone",
      "previewVersion": "sample-preview-v1"
     }
+   ],
+   "featureEvidence": [
+    {
+     "id": "single-player-campaign",
+     "feature": "single-player-campaign",
+     "evidence": "cap-feature-campaign"
+    },
+    {
+     "id": "controller-support",
+     "feature": "controller-support",
+     "evidence": "cap-feature-controller"
+    },
+    {
+     "id": "rebindable-keys",
+     "feature": "rebindable-keys",
+     "evidence": "cap-feature-rebind"
+    },
+    {
+     "id": "photo-mode",
+     "feature": "photo-mode",
+     "evidence": "cap-feature-photomode"
+    },
+    {
+     "id": "cloud-saves",
+     "feature": "cloud-saves",
+     "evidence": "cap-feature-cloudsaves"
+    },
+    {
+     "id": "achievements",
+     "feature": "achievements",
+     "evidence": "cap-feature-achievements"
+    }
    ]
-  }
+  },
+  "minPreviewDestinations": 2,
+  "requiredPresskit": [
+   "press-page",
+   "factsheet",
+   "logo-pack",
+   "screenshots",
+   "contact"
+  ],
+  "requiredObligations": [
+   "age",
+   "privacy",
+   "support"
+  ],
+  "minStoreArtContrastSmall": 4.5,
+  "minStoreArtContrastLarge": 3
  },
  "artifacts": [
   {
-   "id": "art-entrance",
+   "id": "art-firstScreen",
    "kind": "capture",
    "path": "captures/firstScreen.json",
    "sha256": null
@@ -102,7 +164,7 @@
    "sha256": null
   },
   {
-   "id": "art-cards",
+   "id": "art-linkPreviews",
    "kind": "capture",
    "path": "captures/linkPreviews.json",
    "sha256": null
@@ -126,7 +188,7 @@
    "sha256": null
   },
   {
-   "id": "art-capsules",
+   "id": "art-storeArtFormats",
    "kind": "capture",
    "path": "captures/storeArtFormats.json",
    "sha256": null
@@ -150,27 +212,27 @@
    "sha256": null
   },
   {
-   "id": "sample-destinationFormats-web-wide",
+   "id": "sample-destinationFormats-itch-cover",
    "kind": "capture",
-   "path": "receipts/destinationFormats/web-wide.json",
+   "path": "receipts/destinationFormats/itch-cover.json",
    "sha256": null
   },
   {
-   "id": "sample-destinationFormats-web-square",
+   "id": "sample-destinationFormats-steam-header",
    "kind": "capture",
-   "path": "receipts/destinationFormats/web-square.json",
+   "path": "receipts/destinationFormats/steam-header.json",
    "sha256": null
   },
   {
-   "id": "sample-destinationFormats-store-wide",
+   "id": "sample-destinationFormats-steam-small",
    "kind": "capture",
-   "path": "receipts/destinationFormats/store-wide.json",
+   "path": "receipts/destinationFormats/steam-small.json",
    "sha256": null
   },
   {
-   "id": "sample-destinationFormats-store-square",
+   "id": "sample-destinationFormats-steam-library",
    "kind": "capture",
-   "path": "receipts/destinationFormats/store-square.json",
+   "path": "receipts/destinationFormats/steam-library.json",
    "sha256": null
   },
   {
@@ -180,15 +242,39 @@
    "sha256": null
   },
   {
-   "id": "sample-decodedMedia-preview",
+   "id": "sample-decodedMedia-trailer",
    "kind": "capture",
-   "path": "receipts/decodedMedia/preview.json",
+   "path": "receipts/decodedMedia/trailer.json",
    "sha256": null
   },
   {
-   "id": "sample-decodedMedia-still",
+   "id": "sample-decodedMedia-screenshot-1",
    "kind": "capture",
-   "path": "receipts/decodedMedia/still.json",
+   "path": "receipts/decodedMedia/screenshot-1.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-decodedMedia-screenshot-2",
+   "kind": "capture",
+   "path": "receipts/decodedMedia/screenshot-2.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-decodedMedia-screenshot-3",
+   "kind": "capture",
+   "path": "receipts/decodedMedia/screenshot-3.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-decodedMedia-screenshot-4",
+   "kind": "capture",
+   "path": "receipts/decodedMedia/screenshot-4.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-decodedMedia-screenshot-5",
+   "kind": "capture",
+   "path": "receipts/decodedMedia/screenshot-5.json",
    "sha256": null
   },
   {
@@ -202,11 +288,83 @@
    "kind": "capture",
    "path": "receipts/hookPreviews/phone.json",
    "sha256": null
+  },
+  {
+   "id": "sample-featureEvidence-single-player-campaign",
+   "kind": "static",
+   "path": "receipts/featureEvidence/single-player-campaign.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-featureEvidence-controller-support",
+   "kind": "static",
+   "path": "receipts/featureEvidence/controller-support.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-featureEvidence-rebindable-keys",
+   "kind": "static",
+   "path": "receipts/featureEvidence/rebindable-keys.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-featureEvidence-photo-mode",
+   "kind": "static",
+   "path": "receipts/featureEvidence/photo-mode.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-featureEvidence-cloud-saves",
+   "kind": "static",
+   "path": "receipts/featureEvidence/cloud-saves.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-featureEvidence-achievements",
+   "kind": "static",
+   "path": "receipts/featureEvidence/achievements.json",
+   "sha256": null
+  },
+  {
+   "id": "cap-feature-campaign",
+   "kind": "capture",
+   "path": "captures/cap-feature-campaign.json",
+   "sha256": null
+  },
+  {
+   "id": "cap-feature-controller",
+   "kind": "capture",
+   "path": "captures/cap-feature-controller.json",
+   "sha256": null
+  },
+  {
+   "id": "cap-feature-rebind",
+   "kind": "capture",
+   "path": "captures/cap-feature-rebind.json",
+   "sha256": null
+  },
+  {
+   "id": "cap-feature-photomode",
+   "kind": "capture",
+   "path": "captures/cap-feature-photomode.json",
+   "sha256": null
+  },
+  {
+   "id": "cap-feature-cloudsaves",
+   "kind": "capture",
+   "path": "captures/cap-feature-cloudsaves.json",
+   "sha256": null
+  },
+  {
+   "id": "cap-feature-achievements",
+   "kind": "capture",
+   "path": "captures/cap-feature-achievements.json",
+   "sha256": null
   }
  ],
  "metrics": {
   "firstScreen": {
-   "artifact": "art-entrance",
+   "artifact": "art-firstScreen",
    "viewports": [
     "desktop",
     "phone"
@@ -219,7 +377,14 @@
   },
   "copy": {
    "artifact": "art-copy",
-   "features": 6,
+   "features": [
+    "single-player-campaign",
+    "controller-support",
+    "rebindable-keys",
+    "photo-mode",
+    "cloud-saves",
+    "achievements"
+   ],
    "featuresWithEvidence": 6
   },
   "meta": {
@@ -234,22 +399,31 @@
    ]
   },
   "linkPreviews": {
-   "artifact": "art-cards",
+   "artifact": "art-linkPreviews",
    "destinationsPreviewed": 3,
    "renderedOk": 3
   },
   "icons": {
    "artifact": "art-icons",
-   "urls": 6,
+   "urls": [
+    "favicon-32.png",
+    "icon-48.png",
+    "icon-96.png",
+    "icon-192.png",
+    "icon-512.png",
+    "apple-touch-icon.png"
+   ],
    "decodedLive": 6
   },
   "storeArt": {
    "artifact": "art-storeArt",
-   "textPairs": [
+   "smallTextPairs": [
     [
      "#ffffff",
      "#202833"
-    ],
+    ]
+   ],
+   "largeTextPairs": [
     [
      "#ffe066",
      "#30261a"
@@ -258,11 +432,18 @@
   },
   "media": {
    "artifact": "art-media",
-   "items": 2,
-   "decodedCurrentBuild": 2
+   "items": [
+    "trailer",
+    "screenshot-1",
+    "screenshot-2",
+    "screenshot-3",
+    "screenshot-4",
+    "screenshot-5"
+   ],
+   "decodedCurrentBuild": 6
   },
   "storeArtFormats": {
-   "artifact": "art-capsules",
+   "artifact": "art-storeArtFormats",
    "formatsChecked": 4,
    "formatsPassing": 4
   },
@@ -271,7 +452,9 @@
    "has": [
     "press-page",
     "factsheet",
-    "logo-pack"
+    "logo-pack",
+    "screenshots",
+    "contact"
    ],
    "archiveScanClean": true
   },
@@ -298,47 +481,47 @@
  "receipts": {
   "destinationFormats": [
    {
-    "id": "web-wide",
+    "id": "itch-cover",
     "liveSha": "example-live-sha",
-    "artifact": "sample-destinationFormats-web-wide",
-    "destination": "web",
-    "format": "wide",
-    "version": "sample-web-v1",
-    "width": 800,
-    "height": 450,
+    "artifact": "sample-destinationFormats-itch-cover",
+    "destination": "itch.io",
+    "format": "cover image",
+    "version": "sample-spec-read-for-this-pack",
+    "width": 630,
+    "height": 500,
     "safeZoneClear": true
    },
    {
-    "id": "web-square",
+    "id": "steam-header",
     "liveSha": "example-live-sha",
-    "artifact": "sample-destinationFormats-web-square",
-    "destination": "web",
-    "format": "square",
-    "version": "sample-web-v1",
-    "width": 400,
-    "height": 400,
+    "artifact": "sample-destinationFormats-steam-header",
+    "destination": "steam",
+    "format": "header capsule",
+    "version": "sample-spec-read-for-this-pack",
+    "width": 920,
+    "height": 430,
     "safeZoneClear": true
    },
    {
-    "id": "store-wide",
+    "id": "steam-small",
     "liveSha": "example-live-sha",
-    "artifact": "sample-destinationFormats-store-wide",
-    "destination": "store",
-    "format": "wide",
-    "version": "sample-store-v2",
-    "width": 800,
-    "height": 450,
+    "artifact": "sample-destinationFormats-steam-small",
+    "destination": "steam",
+    "format": "small capsule",
+    "version": "sample-spec-read-for-this-pack",
+    "width": 462,
+    "height": 174,
     "safeZoneClear": true
    },
    {
-    "id": "store-square",
+    "id": "steam-library",
     "liveSha": "example-live-sha",
-    "artifact": "sample-destinationFormats-store-square",
-    "destination": "store",
-    "format": "square",
-    "version": "sample-store-v2",
-    "width": 400,
-    "height": 400,
+    "artifact": "sample-destinationFormats-steam-library",
+    "destination": "steam",
+    "format": "library capsule",
+    "version": "sample-spec-read-for-this-pack",
+    "width": 600,
+    "height": 900,
     "safeZoneClear": true
    }
   ],
@@ -349,8 +532,8 @@
     "artifact": "sample-archiveReview-final",
     "finalDigest": "0eb3e36bfb24dcd9bb1d1bece1531216b59539a8fde17ee80224af0653c92aa3",
     "scannedDigest": "0eb3e36bfb24dcd9bb1d1bece1531216b59539a8fde17ee80224af0653c92aa3",
-    "members": 3,
-    "scanned": 3,
+    "members": 14,
+    "scanned": 14,
     "metadataHits": 0,
     "contentHits": 0,
     "reviewer": "review-role"
@@ -358,19 +541,55 @@
   ],
   "decodedMedia": [
    {
-    "id": "preview",
+    "id": "trailer",
     "liveSha": "example-live-sha",
-    "artifact": "sample-decodedMedia-preview",
-    "item": "preview",
+    "artifact": "sample-decodedMedia-trailer",
+    "item": "trailer",
     "decodedBuild": "example-live-sha",
     "license": "art-obligations",
     "decoded": true
    },
    {
-    "id": "still",
+    "id": "screenshot-1",
     "liveSha": "example-live-sha",
-    "artifact": "sample-decodedMedia-still",
-    "item": "still",
+    "artifact": "sample-decodedMedia-screenshot-1",
+    "item": "screenshot-1",
+    "decodedBuild": "example-live-sha",
+    "license": "art-obligations",
+    "decoded": true
+   },
+   {
+    "id": "screenshot-2",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-decodedMedia-screenshot-2",
+    "item": "screenshot-2",
+    "decodedBuild": "example-live-sha",
+    "license": "art-obligations",
+    "decoded": true
+   },
+   {
+    "id": "screenshot-3",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-decodedMedia-screenshot-3",
+    "item": "screenshot-3",
+    "decodedBuild": "example-live-sha",
+    "license": "art-obligations",
+    "decoded": true
+   },
+   {
+    "id": "screenshot-4",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-decodedMedia-screenshot-4",
+    "item": "screenshot-4",
+    "decodedBuild": "example-live-sha",
+    "license": "art-obligations",
+    "decoded": true
+   },
+   {
+    "id": "screenshot-5",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-decodedMedia-screenshot-5",
+    "item": "screenshot-5",
     "decodedBuild": "example-live-sha",
     "license": "art-obligations",
     "decoded": true
@@ -392,6 +611,56 @@
     "viewport": "phone",
     "previewVersion": "sample-preview-v1",
     "visible": true
+   }
+  ],
+  "featureEvidence": [
+   {
+    "id": "single-player-campaign",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-featureEvidence-single-player-campaign",
+    "feature": "single-player-campaign",
+    "evidence": "cap-feature-campaign",
+    "verified": true
+   },
+   {
+    "id": "controller-support",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-featureEvidence-controller-support",
+    "feature": "controller-support",
+    "evidence": "cap-feature-controller",
+    "verified": true
+   },
+   {
+    "id": "rebindable-keys",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-featureEvidence-rebindable-keys",
+    "feature": "rebindable-keys",
+    "evidence": "cap-feature-rebind",
+    "verified": true
+   },
+   {
+    "id": "photo-mode",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-featureEvidence-photo-mode",
+    "feature": "photo-mode",
+    "evidence": "cap-feature-photomode",
+    "verified": true
+   },
+   {
+    "id": "cloud-saves",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-featureEvidence-cloud-saves",
+    "feature": "cloud-saves",
+    "evidence": "cap-feature-cloudsaves",
+    "verified": true
+   },
+   {
+    "id": "achievements",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-featureEvidence-achievements",
+    "feature": "achievements",
+    "evidence": "cap-feature-achievements",
+    "verified": true
    }
   ]
  }

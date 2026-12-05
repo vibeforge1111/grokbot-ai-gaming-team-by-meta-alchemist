@@ -1,0 +1,4 @@
+# Synthetic trace identity and capture conditions check (not a measurement of any real game)
+declared_live_sha=example-live-sha
+trace_reported_sha=example-live-sha
+capture_length_s=27.2 vsync=off power_mode=plugged_in

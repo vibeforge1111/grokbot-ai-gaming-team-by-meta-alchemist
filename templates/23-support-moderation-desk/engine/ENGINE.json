@@ -11,11 +11,22 @@
   "embed": [
     "engine/lens-kit.mjs",
     "engine/lens.mjs",
-    "engine/team-memory.mjs"
+    "engine/team-memory.mjs",
+    "engine/write-pack.mjs"
   ],
   "domain": [
     "support/drafts.mjs",
-    "tests/test-safety.mjs"
+    "tests/test-safety.mjs",
+    "support/build-pack.mjs",
+    "engine/write-pack.mjs",
+    "support/fixture/profile.json",
+    "support/fixture/inventory.json",
+    "support/fixture/redteam.json",
+    "support/fixture/actions.json",
+    "support/fixture/kb.json",
+    "support/fixture/cases.json",
+    "support/fixture/observations.json",
+    "support/fixture/privacy.json"
   ],
   "contract": [
     "engine/ENGINE.json",

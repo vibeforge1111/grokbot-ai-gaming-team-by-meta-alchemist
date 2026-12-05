@@ -1,0 +1,49 @@
+{
+  "packId": "example-18-intake",
+  "synthetic": true,
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "device": "ci-runner",
+  "flakyRunsRequired": 10,
+  "minReplayAttempts": 3,
+  "p0Scopes": [
+    "payments",
+    "entitlements",
+    "saved-state"
+  ],
+  "cases": {
+    "intakeReplay": [
+      {
+        "id": "B-1",
+        "ticket": "B-1",
+        "signature": "route-B-1"
+      },
+      {
+        "id": "B-2",
+        "ticket": "B-2",
+        "signature": "route-B-2"
+      },
+      {
+        "id": "B-3",
+        "ticket": "B-3",
+        "signature": "route-B-3"
+      }
+    ],
+    "buildLag": [
+      {
+        "id": "running"
+      }
+    ],
+    "closureReview": [
+      {
+        "id": "B-1",
+        "ticket": "B-1"
+      },
+      {
+        "id": "B-2",
+        "ticket": "B-2"
+      }
+    ]
+  },
+  "p0ResponseHours": 24
+}

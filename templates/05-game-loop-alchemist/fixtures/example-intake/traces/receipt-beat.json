@@ -1,0 +1,13 @@
+{
+  "id": "receipt-beat",
+  "kind": "trace",
+  "synthetic": true,
+  "note": "Synthetic decision-beat trace matching fixtures/session-notes.md#beat. Not from real players.",
+  "source": "fixtures/session-notes.md#beat",
+  "clock": "session-timer-s",
+  "events": [
+    { "caseId": "beat-p1", "resolvedS": 12, "choiceS": 18, "elapsedS": 6 },
+    { "caseId": "beat-p2", "resolvedS": 10, "choiceS": 17, "elapsedS": 7 },
+    { "caseId": "beat-p3", "resolvedS": 16, "choiceS": 24, "elapsedS": 8 }
+  ]
+}

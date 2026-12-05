@@ -1,0 +1,8 @@
+{
+  "note": "Synthetic failing example lineage group extracted from config/cleaned-lineage.json. Not a measurement of any game.",
+  "artifact": "cleaned-lineage",
+  "sourceDigests": [
+    "5ee2aad68c0a5b67a64763fd918ee7e5e4db9125ea880428fb21ceaa6ad75463"
+  ],
+  "measuredCases": 1
+}

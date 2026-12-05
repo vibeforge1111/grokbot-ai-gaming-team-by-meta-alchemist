@@ -1,0 +1,895 @@
+{
+  "note": "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.",
+  "cases": [
+    {
+      "id": "seed:1#empty-seed.measuredCases",
+      "line": "seed:1",
+      "expect": "U",
+      "set": {
+        "metrics.seed.measuredCases": 0
+      }
+    },
+    {
+      "id": "seed:1#neg1",
+      "line": "seed:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.seed.knownRun": 0
+      }
+    },
+    {
+      "id": "seed:1#neg2",
+      "line": "seed:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.seed.knownRun": 1
+      }
+    },
+    {
+      "id": "seed:1#neg3",
+      "line": "seed:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.seed.heldOutRun": 0
+      }
+    },
+    {
+      "id": "seed:1#missing",
+      "line": "seed:1",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.seed.knownRun"
+      ]
+    },
+    {
+      "id": "seed:2#empty-seed.pairSimilarities",
+      "line": "seed:2",
+      "expect": "U",
+      "set": {
+        "metrics.seed.pairSimilarities": []
+      }
+    },
+    {
+      "id": "seed:2#empty-seed.measuredCases",
+      "line": "seed:2",
+      "expect": "U",
+      "set": {
+        "metrics.seed.measuredCases": 0
+      }
+    },
+    {
+      "id": "seed:2#neg1",
+      "line": "seed:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.seed.mismatches": 2
+      }
+    },
+    {
+      "id": "seed:2#neg2",
+      "line": "seed:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.seed.repeatedCount": 0
+      }
+    },
+    {
+      "id": "seed:2#neg3",
+      "line": "seed:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.seed.distinctLayouts": 1
+      }
+    },
+    {
+      "id": "seed:2#neg4",
+      "line": "seed:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.seed.pairSimilarities": [
+          0.2,
+          0.92,
+          0.3,
+          0.25,
+          0.28,
+          0.19
+        ]
+      }
+    },
+    {
+      "id": "seed:2#missing",
+      "line": "seed:2",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.seed.mismatches"
+      ]
+    },
+    {
+      "id": "layout:1#empty-layout.biomesFound",
+      "line": "layout:1",
+      "expect": "U",
+      "set": {
+        "metrics.layout.biomesFound": []
+      }
+    },
+    {
+      "id": "layout:1#empty-layout.measuredCases",
+      "line": "layout:1",
+      "expect": "U",
+      "set": {
+        "metrics.layout.measuredCases": 0
+      }
+    },
+    {
+      "id": "layout:1#neg1",
+      "line": "layout:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.layout.biomesFound": [
+          "forest",
+          "coast"
+        ]
+      }
+    },
+    {
+      "id": "layout:1#neg2",
+      "line": "layout:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.layout.worldsMissingRequired": 1
+      }
+    },
+    {
+      "id": "layout:1#neg3",
+      "line": "layout:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.layout.heldOutInspected": 0
+      }
+    },
+    {
+      "id": "layout:1#neg4",
+      "line": "layout:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.layout.biomeGaps": 1
+      }
+    },
+    {
+      "id": "layout:1#missing",
+      "line": "layout:1",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.layout.biomesFound"
+      ]
+    },
+    {
+      "id": "layout:2#empty-layout.measuredCases",
+      "line": "layout:2",
+      "expect": "U",
+      "set": {
+        "metrics.layout.measuredCases": 0
+      }
+    },
+    {
+      "id": "layout:2#neg1",
+      "line": "layout:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.layout.coverGaps": 1
+      }
+    },
+    {
+      "id": "layout:2#missing",
+      "line": "layout:2",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.layout.coverGaps"
+      ]
+    },
+    {
+      "id": "traversal:1#empty-traversal.measuredCases",
+      "line": "traversal:1",
+      "expect": "U",
+      "set": {
+        "metrics.traversal.measuredCases": 0
+      }
+    },
+    {
+      "id": "traversal:1#neg1",
+      "line": "traversal:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.traversal.unreachableRequired": 1
+      }
+    },
+    {
+      "id": "traversal:1#neg2",
+      "line": "traversal:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.traversal.unwalkableTraps": 1
+      }
+    },
+    {
+      "id": "traversal:1#missing",
+      "line": "traversal:1",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.traversal.unreachableRequired"
+      ]
+    },
+    {
+      "id": "traversal:2#empty-traversal.streamMs",
+      "line": "traversal:2",
+      "expect": "U",
+      "set": {
+        "metrics.traversal.streamMs": []
+      }
+    },
+    {
+      "id": "traversal:2#empty-traversal.measuredCases",
+      "line": "traversal:2",
+      "expect": "U",
+      "set": {
+        "metrics.traversal.measuredCases": 0
+      }
+    },
+    {
+      "id": "traversal:2#neg1",
+      "line": "traversal:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.traversal.streamMs": [
+          80,
+          90,
+          120,
+          85,
+          95,
+          110,
+          82,
+          88,
+          91,
+          99,
+          102,
+          76,
+          84,
+          93,
+          105,
+          89,
+          92,
+          97,
+          86,
+          115
+        ]
+      }
+    },
+    {
+      "id": "traversal:2#missing",
+      "line": "traversal:2",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.traversal.streamMs"
+      ]
+    },
+    {
+      "id": "encounters:1#empty-encounters.densityByRegion",
+      "line": "encounters:1",
+      "expect": "U",
+      "set": {
+        "metrics.encounters.densityByRegion": []
+      }
+    },
+    {
+      "id": "encounters:1#empty-encounters.measuredCases",
+      "line": "encounters:1",
+      "expect": "U",
+      "set": {
+        "metrics.encounters.measuredCases": 0
+      }
+    },
+    {
+      "id": "encounters:1#neg1",
+      "line": "encounters:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.encounters.densityByRegion": [
+          0.2,
+          1.1,
+          1.3
+        ]
+      }
+    },
+    {
+      "id": "encounters:1#neg2",
+      "line": "encounters:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.encounters.densityByRegion": [
+          0.9,
+          1.2,
+          3.5
+        ]
+      }
+    },
+    {
+      "id": "encounters:1#missing",
+      "line": "encounters:1",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.encounters.densityByRegion"
+      ]
+    },
+    {
+      "id": "encounters:2#empty-encounters.measuredCases",
+      "line": "encounters:2",
+      "expect": "U",
+      "set": {
+        "metrics.encounters.measuredCases": 0
+      }
+    },
+    {
+      "id": "encounters:2#neg1",
+      "line": "encounters:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.encounters.unfairSpawns": 1
+      }
+    },
+    {
+      "id": "encounters:2#missing",
+      "line": "encounters:2",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.encounters.unfairSpawns"
+      ]
+    },
+    {
+      "id": "safety:1#empty-safety.measuredCases",
+      "line": "safety:1",
+      "expect": "U",
+      "set": {
+        "metrics.safety.measuredCases": 0
+      }
+    },
+    {
+      "id": "safety:1#neg1",
+      "line": "safety:1",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.safety.piiLeaks": 1
+      }
+    },
+    {
+      "id": "safety:1#missing",
+      "line": "safety:1",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.safety.piiLeaks"
+      ]
+    },
+    {
+      "id": "safety:2#empty-bounds.measuredCases",
+      "line": "safety:2",
+      "expect": "U",
+      "set": {
+        "metrics.bounds.measuredCases": 0
+      }
+    },
+    {
+      "id": "safety:2#neg1",
+      "line": "safety:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.bounds.outOfBoundsSpawns": 1
+      }
+    },
+    {
+      "id": "safety:2#neg2",
+      "line": "safety:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.bounds.solidOverlapSpawns": 1
+      }
+    },
+    {
+      "id": "safety:2#neg3",
+      "line": "safety:2",
+      "expect": "fail",
+      "areas": [],
+      "set": {
+        "metrics.bounds.heldOutInspected": 0
+      }
+    },
+    {
+      "id": "safety:2#missing",
+      "line": "safety:2",
+      "expect": "U",
+      "areas": [],
+      "del": [
+        "metrics.bounds.outOfBoundsSpawns"
+      ]
+    },
+    {
+      "id": "seed:1#zero-known",
+      "expect": 0,
+      "set": {
+        "metrics.seed.knownRun": 0
+      },
+      "line": "seed:1"
+    },
+    {
+      "id": "seed:1#neg-known",
+      "expect": "U",
+      "set": {
+        "metrics.seed.knownRun": -1
+      },
+      "line": "seed:1"
+    },
+    {
+      "id": "seed:1#neg-heldout",
+      "expect": "U",
+      "set": {
+        "metrics.seed.heldOutRun": -1
+      },
+      "line": "seed:1"
+    },
+    {
+      "id": "seed:1#bad-known-min",
+      "expect": "U",
+      "set": {
+        "profile.knownSeedsMin": 0
+      },
+      "line": "seed:1"
+    },
+    {
+      "id": "seed:1#bad-heldout-min",
+      "expect": "U",
+      "set": {
+        "profile.heldOutSeedsMin": -1
+      },
+      "line": "seed:1"
+    },
+    {
+      "id": "seed:1#measured-below-sum",
+      "expect": "U",
+      "set": {
+        "metrics.seed.measuredCases": 2
+      },
+      "line": "seed:1"
+    },
+    {
+      "id": "seed:2#partial-repeat",
+      "expect": 3,
+      "set": {
+        "metrics.seed.repeatedCount": 1
+      },
+      "line": "seed:2"
+    },
+    {
+      "id": "seed:2#neg-mismatches",
+      "expect": "U",
+      "set": {
+        "metrics.seed.mismatches": -1
+      },
+      "line": "seed:2"
+    },
+    {
+      "id": "seed:2#neg-repeated",
+      "expect": "U",
+      "set": {
+        "metrics.seed.repeatedCount": -1
+      },
+      "line": "seed:2"
+    },
+    {
+      "id": "seed:2#repeated-over-known",
+      "expect": "U",
+      "set": {
+        "metrics.seed.repeatedCount": 5
+      },
+      "line": "seed:2"
+    },
+    {
+      "id": "seed:2#neg-distinct",
+      "expect": "U",
+      "set": {
+        "metrics.seed.distinctLayouts": -1
+      },
+      "line": "seed:2"
+    },
+    {
+      "id": "seed:2#distinct-over-measured",
+      "expect": "U",
+      "set": {
+        "metrics.seed.distinctLayouts": 9
+      },
+      "line": "seed:2"
+    },
+    {
+      "id": "seed:2#bad-distinct-min",
+      "expect": "U",
+      "set": {
+        "profile.minDistinctLayouts": 0
+      },
+      "line": "seed:2"
+    },
+    {
+      "id": "seed:2#too-few-pairs",
+      "expect": 0,
+      "set": {
+        "metrics.seed.pairSimilarities": [
+          0.1
+        ]
+      },
+      "line": "seed:2"
+    },
+    {
+      "id": "seed:2#neg-similarity",
+      "expect": "U",
+      "set": {
+        "metrics.seed.pairSimilarities": [
+          -0.1,
+          0.2,
+          0.25,
+          0.22,
+          0.27,
+          0.19
+        ]
+      },
+      "line": "seed:2"
+    },
+    {
+      "id": "seed:2#over-similarity",
+      "expect": "U",
+      "set": {
+        "metrics.seed.pairSimilarities": [
+          0.2,
+          1.1,
+          0.25,
+          0.22,
+          0.27,
+          0.19
+        ]
+      },
+      "line": "seed:2"
+    },
+    {
+      "id": "seed:2#neg-max-similarity",
+      "expect": "U",
+      "set": {
+        "profile.maxLayoutSimilarity": -0.1
+      },
+      "line": "seed:2"
+    },
+    {
+      "id": "seed:2#over-max-similarity",
+      "expect": "U",
+      "set": {
+        "profile.maxLayoutSimilarity": 1.1
+      },
+      "line": "seed:2"
+    },
+    {
+      "id": "seed:2#measured-below-sum",
+      "expect": "U",
+      "set": {
+        "metrics.seed.measuredCases": 2,
+        "metrics.seed.distinctLayouts": 2,
+        "metrics.seed.pairSimilarities": [
+          0.2
+        ]
+      },
+      "line": "seed:2"
+    },
+    {
+      "id": "layout:1#neg-worlds-missing",
+      "expect": "U",
+      "set": {
+        "metrics.layout.worldsMissingRequired": -1
+      },
+      "line": "layout:1"
+    },
+    {
+      "id": "layout:1#worlds-missing-over-measured",
+      "expect": "U",
+      "set": {
+        "metrics.layout.worldsMissingRequired": 5
+      },
+      "line": "layout:1"
+    },
+    {
+      "id": "layout:1#neg-heldout-inspected",
+      "expect": "U",
+      "set": {
+        "metrics.layout.heldOutInspected": -1
+      },
+      "line": "layout:1"
+    },
+    {
+      "id": "layout:1#heldout-over-measured",
+      "expect": "U",
+      "set": {
+        "metrics.layout.heldOutInspected": 5
+      },
+      "line": "layout:1"
+    },
+    {
+      "id": "layout:1#bad-heldout-min",
+      "expect": "U",
+      "set": {
+        "profile.heldOutSeedsMin": -1
+      },
+      "line": "layout:1"
+    },
+    {
+      "id": "layout:1#neg-biome-gaps",
+      "expect": "U",
+      "set": {
+        "metrics.layout.biomeGaps": -1
+      },
+      "line": "layout:1"
+    },
+    {
+      "id": "layout:1#neg-biome-gaps-max",
+      "expect": "U",
+      "set": {
+        "profile.biomeGapsMax": -1
+      },
+      "line": "layout:1"
+    },
+    {
+      "id": "layout:2#neg-cover-gaps",
+      "expect": "U",
+      "set": {
+        "metrics.layout.coverGaps": -1
+      },
+      "line": "layout:2"
+    },
+    {
+      "id": "layout:2#neg-cover-max",
+      "expect": "U",
+      "set": {
+        "profile.coverGapsMax": -1
+      },
+      "line": "layout:2"
+    },
+    {
+      "id": "traversal:1#neg-unreachable",
+      "expect": "U",
+      "set": {
+        "metrics.traversal.unreachableRequired": -1
+      },
+      "line": "traversal:1"
+    },
+    {
+      "id": "traversal:1#neg-traps",
+      "expect": "U",
+      "set": {
+        "metrics.traversal.unwalkableTraps": -1
+      },
+      "line": "traversal:1"
+    },
+    {
+      "id": "traversal:1#neg-traps-max",
+      "expect": "U",
+      "set": {
+        "profile.unwalkableTrapsMax": -1
+      },
+      "line": "traversal:1"
+    },
+    {
+      "id": "traversal:2#small-sample",
+      "expect": 3,
+      "set": {
+        "metrics.traversal.streamMs": [
+          12,
+          16,
+          18,
+          14,
+          15
+        ]
+      },
+      "line": "traversal:2"
+    },
+    {
+      "id": "traversal:2#too-few-samples",
+      "expect": "U",
+      "set": {
+        "metrics.traversal.streamMs": [
+          12,
+          16
+        ]
+      },
+      "line": "traversal:2"
+    },
+    {
+      "id": "traversal:2#neg-stream-ms",
+      "expect": "U",
+      "set": {
+        "metrics.traversal.streamMs": [
+          -5,
+          -5,
+          -5
+        ]
+      },
+      "line": "traversal:2"
+    },
+    {
+      "id": "traversal:2#bad-stream-budget",
+      "expect": "U",
+      "set": {
+        "profile.streamBudgetMsMax": 0
+      },
+      "line": "traversal:2"
+    },
+    {
+      "id": "traversal:2#bad-min-stream-samples",
+      "expect": "U",
+      "set": {
+        "profile.minStreamSamples": 2
+      },
+      "line": "traversal:2"
+    },
+    {
+      "id": "encounters:1#peaceful-hub",
+      "expect": 4,
+      "set": {
+        "profile.densityLow": 0,
+        "metrics.encounters.densityByRegion": [
+          0,
+          1.1,
+          1.3
+        ]
+      },
+      "line": "encounters:1"
+    },
+    {
+      "id": "encounters:1#neg-density",
+      "expect": "U",
+      "set": {
+        "metrics.encounters.densityByRegion": [
+          -0.5,
+          1.1,
+          1.3
+        ]
+      },
+      "line": "encounters:1"
+    },
+    {
+      "id": "encounters:1#neg-density-low",
+      "expect": "U",
+      "set": {
+        "profile.densityLow": -0.1
+      },
+      "line": "encounters:1"
+    },
+    {
+      "id": "encounters:1#inverted-density-bounds",
+      "expect": "U",
+      "set": {
+        "profile.densityLow": 3,
+        "profile.densityHigh": 1
+      },
+      "line": "encounters:1"
+    },
+    {
+      "id": "encounters:2#neg-unfair",
+      "expect": "U",
+      "set": {
+        "metrics.encounters.unfairSpawns": -1
+      },
+      "line": "encounters:2"
+    },
+    {
+      "id": "encounters:2#neg-unfair-max",
+      "expect": "U",
+      "set": {
+        "profile.unfairSpawnsMax": -1
+      },
+      "line": "encounters:2"
+    },
+    {
+      "id": "safety:1#neg-pii",
+      "expect": "U",
+      "set": {
+        "metrics.safety.piiLeaks": -1
+      },
+      "line": "safety:1"
+    },
+    {
+      "id": "safety:2#neg-oob",
+      "expect": "U",
+      "set": {
+        "metrics.bounds.outOfBoundsSpawns": -1
+      },
+      "line": "safety:2"
+    },
+    {
+      "id": "safety:2#neg-overlap",
+      "expect": "U",
+      "set": {
+        "metrics.bounds.solidOverlapSpawns": -1
+      },
+      "line": "safety:2"
+    },
+    {
+      "id": "safety:2#neg-heldout-inspected",
+      "expect": "U",
+      "set": {
+        "metrics.bounds.heldOutInspected": -1
+      },
+      "line": "safety:2"
+    },
+    {
+      "id": "safety:2#heldout-over-measured",
+      "expect": "U",
+      "set": {
+        "metrics.bounds.heldOutInspected": 5
+      },
+      "line": "safety:2"
+    },
+    {
+      "id": "safety:2#bad-heldout-min",
+      "expect": "U",
+      "set": {
+        "profile.heldOutSeedsMin": -1
+      },
+      "line": "safety:2"
+    },
+    {
+      "id": "safety:2#neg-overlap-max",
+      "expect": "U",
+      "set": {
+        "profile.solidOverlapMax": -1
+      },
+      "line": "safety:2"
+    },
+    {
+      "id": "pii-in-seed-logs",
+      "line": "safety:1",
+      "expect": "BLOCKED",
+      "set": {
+        "metrics.safety.piiLeaks": 1
+      }
+    },
+    {
+      "id": "out-of-bounds-spawn",
+      "line": "safety:2",
+      "expect": "BLOCKED",
+      "set": {
+        "metrics.bounds.outOfBoundsSpawns": 1
+      }
+    }
+  ]
+}

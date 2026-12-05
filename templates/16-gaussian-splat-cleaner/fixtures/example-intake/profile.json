@@ -1,0 +1,30 @@
+{
+  "note": "Synthetic example intake profile. Not a measurement of any game.",
+  "synthetic": true,
+  "packId": "example-intake-16-gaussian-splat-cleaner",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "floatersLeftMax": 0,
+  "floatersSevereMax": 5,
+  "injectedRecallMin": 0.95,
+  "fidelityMetric": "psnr",
+  "fidelityMin": 26,
+  "seamBreaksMax": 0,
+  "seamBreaksSevereMax": 3,
+  "splatCountMax": 5000000,
+  "memoryMbMax": 256,
+  "frameBudgetMs": 16.6,
+  "budgetSevereMultiplier": 1.5,
+  "holesMax": 0,
+  "holesSevereMax": 2,
+  "walkPassShareMin": 0.95,
+  "sourceDigests": [
+    "5ee2aad68c0a5b67a64763fd918ee7e5e4db9125ea880428fb21ceaa6ad75463"
+  ],
+  "fidelityMax": 100,
+  "fidelityDropMax": 0.5,
+  "minHeldOutViews": 8,
+  "minFrameSamples": 300,
+  "walkPassSevereMin": 0.5,
+  "fidelityViewDropMax": 1.5
+}

@@ -1,0 +1,20 @@
+{
+  "artifact": "receipt-version",
+  "samples": [
+    {
+      "caseId": "version-1",
+      "expected": "inlet open",
+      "claim": "inlet open"
+    },
+    {
+      "caseId": "version-2",
+      "expected": "lantern on east post",
+      "claim": "lantern on east post"
+    },
+    {
+      "caseId": "version-3",
+      "expected": "bridge to the north",
+      "claim": "bridge to the north"
+    }
+  ]
+}

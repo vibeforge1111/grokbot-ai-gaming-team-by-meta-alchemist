@@ -26,27 +26,63 @@
      "expectedReward": 1
     }
    ],
-   "sceneParity": [
+   "cadenceCases": [
     {
-     "id": "scene",
-     "scene": "sample-scene",
-     "coordinates": "right-handed-y-up-metres"
+     "id": "over-rate-burst",
+     "action": "primary-action",
+     "rateType": "over-rate",
+     "expected": "throttle"
+    },
+    {
+     "id": "valid-cadence",
+     "action": "primary-action",
+     "rateType": "valid",
+     "expected": "allow"
     }
    ],
    "assistDevices": [
     {
      "id": "pad",
-     "device": "pad"
+     "device": "pad",
+     "expectedPct": 30
     },
     {
-     "id": "touch",
-     "device": "touch"
+     "id": "mouse",
+     "device": "mouse",
+     "expectedPct": 0
+    }
+   ],
+   "parityCases": [
+    {
+     "id": "human",
+     "inputPath": "human"
+    },
+    {
+     "id": "bot",
+     "inputPath": "bot"
+    },
+    {
+     "id": "script",
+     "inputPath": "script"
     }
    ]
   },
   "assistDevices": [
    "pad",
-   "touch"
+   "mouse"
+  ],
+  "maxConnectionsPerSecond": 10,
+  "cadenceRateTypes": [
+   "over-rate",
+   "valid"
+  ],
+  "parityPaths": [
+   "human",
+   "bot",
+   "script"
+  ],
+  "cadenceActions": [
+   "primary-action"
   ]
  },
  "artifacts": [
@@ -87,7 +123,7 @@
    "sha256": null
   },
   {
-   "id": "art-interest",
+   "id": "art-hiddenInfo",
    "kind": "trace",
    "path": "traces/hiddenInfo.json",
    "sha256": null
@@ -111,7 +147,7 @@
    "sha256": null
   },
   {
-   "id": "art-multi-account",
+   "id": "art-multiAccount",
    "kind": "trace",
    "path": "traces/multi-account.json",
    "sha256": null
@@ -129,9 +165,15 @@
    "sha256": null
   },
   {
-   "id": "sample-sceneParity-scene",
+   "id": "sample-cadenceCases-over-rate-burst",
    "kind": "trace",
-   "path": "receipts/sceneParity/scene.json",
+   "path": "receipts/cadenceCases/over-rate-burst.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-cadenceCases-valid-cadence",
+   "kind": "trace",
+   "path": "receipts/cadenceCases/valid-cadence.json",
    "sha256": null
   },
   {
@@ -141,9 +183,39 @@
    "sha256": null
   },
   {
-   "id": "sample-assistDevices-touch",
+   "id": "sample-assistDevices-mouse",
    "kind": "trace",
-   "path": "receipts/assistDevices/touch.json",
+   "path": "receipts/assistDevices/mouse.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-parityCases-human",
+   "kind": "trace",
+   "path": "receipts/parityCases/human.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-parityCases-bot",
+   "kind": "trace",
+   "path": "receipts/parityCases/bot.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-parityCases-script",
+   "kind": "trace",
+   "path": "receipts/parityCases/script.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-sceneParity-client-export",
+   "kind": "trace",
+   "path": "traces/client-scene-export.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-sceneParity-server-export",
+   "kind": "trace",
+   "path": "traces/server-scene-export.json",
    "sha256": null
   }
  ],
@@ -176,52 +248,78 @@
   },
   "actionParity": {
    "artifact": "art-actionParity",
-   "humanRules": "r1",
-   "botRules": "r1",
-   "scriptRules": "r1",
-   "measuredCases": 1
+   "humanRules": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70",
+   "botRules": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70",
+   "scriptRules": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70",
+   "measuredCases": 20
   },
   "assist": {
    "artifact": "art-assist",
    "strengthByDevicePct": [
-    20,
-    20
-   ]
+    30,
+    0
+   ],
+   "maxDeviationPct": 0
   },
   "hiddenInfo": {
-   "artifact": "art-interest",
+   "artifact": "art-hiddenInfo",
    "hiddenStateSent": 0,
    "relyOnDistanceOnly": false,
-   "measuredCases": 1
+   "measuredCases": 40
   },
   "flood": {
    "artifact": "art-flood",
    "peakAcceptedPerSecond": 58,
+   "connectionsAcceptedPerSecond": 8,
    "malformedCrashes": 0,
-   "measuredCases": 1
+   "measuredCases": 5,
+   "submittedPerSecond": 1000,
+   "connectionsSubmittedPerSecond": 50
   },
   "joins": {
    "artifact": "art-joins",
    "duplicateJoinAccepted": 0,
    "reconnectStateLeaks": 0,
-   "measuredCases": 1
+   "measuredCases": 10,
+   "duplicateJoinsAttempted": 5,
+   "reconnectsTested": 5
   },
   "detection": {
    "artifact": "art-detection",
-   "fpRate": 0.0004,
-   "fnRate": 0.07,
    "assistiveInputIncluded": true,
-   "negativeCases": 2500,
+   "negativeCases": 4000,
    "positiveCases": 100,
-   "falsePositives": 1,
-   "falseNegatives": 7
+   "falsePositives": 0,
+   "falseNegatives": 4
   },
   "multiAccount": {
-   "artifact": "art-multi-account",
+   "artifact": "art-multiAccount",
    "flaggedClusters": 3,
    "reviewedByHuman": 3,
    "autoBans": 0,
    "rulesDocumented": true
+  },
+  "sceneClient": {
+   "artifact": "sample-sceneParity-client-export",
+   "scene": "sample-scene",
+   "coordinates": "right-handed-y-up-metres",
+   "digests": [
+    "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
+    "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
+    "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43"
+   ],
+   "measuredCases": 3
+  },
+  "sceneServer": {
+   "artifact": "sample-sceneParity-server-export",
+   "scene": "sample-scene",
+   "coordinates": "right-handed-y-up-metres",
+   "digests": [
+    "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
+    "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
+    "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43"
+   ],
+   "measuredCases": 3
   }
  },
  "receipts": {
@@ -247,21 +345,22 @@
     "rewardAfter": 1
    }
   ],
-  "sceneParity": [
+  "cadenceCases": [
    {
-    "id": "scene",
+    "id": "over-rate-burst",
     "liveSha": "example-live-sha",
-    "artifact": "sample-sceneParity-scene",
-    "scene": "sample-scene",
-    "coordinates": "right-handed-y-up-metres",
-    "clientGeometry": "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
-    "serverGeometry": "f58940a313992e6838ac3fc1f2356916cf8b53c42920a3f59cabc510f1236ec9",
-    "clientRotation": "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
-    "serverRotation": "224610f102890bc0e40c49ffb456bb93d45a6dee88dc9a7bef351fa10d3f8582",
-    "clientSpawn": "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43",
-    "serverSpawn": "a04afb368a4946b069ebf8e3ceeeba94ff114ddb477c7b5a5e133c5d52544d43",
-    "clientExport": "art-interest",
-    "serverExport": "art-authority"
+    "artifact": "sample-cadenceCases-over-rate-burst",
+    "action": "primary-action",
+    "rateType": "over-rate",
+    "decision": "throttle"
+   },
+   {
+    "id": "valid-cadence",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-cadenceCases-valid-cadence",
+    "action": "primary-action",
+    "rateType": "valid",
+    "decision": "allow"
    }
   ],
   "assistDevices": [
@@ -270,14 +369,42 @@
     "liveSha": "example-live-sha",
     "artifact": "sample-assistDevices-pad",
     "device": "pad",
-    "strengthPct": 20
+    "expectedPct": 30,
+    "strengthPct": 30
    },
    {
-    "id": "touch",
+    "id": "mouse",
     "liveSha": "example-live-sha",
-    "artifact": "sample-assistDevices-touch",
-    "device": "touch",
-    "strengthPct": 20
+    "artifact": "sample-assistDevices-mouse",
+    "device": "mouse",
+    "expectedPct": 0,
+    "strengthPct": 0
+   }
+  ],
+  "parityCases": [
+   {
+    "id": "human",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-parityCases-human",
+    "inputPath": "human",
+    "scriptCases": 20,
+    "decisionDigest": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70"
+   },
+   {
+    "id": "bot",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-parityCases-bot",
+    "inputPath": "bot",
+    "scriptCases": 20,
+    "decisionDigest": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70"
+   },
+   {
+    "id": "script",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-parityCases-script",
+    "inputPath": "script",
+    "scriptCases": 20,
+    "decisionDigest": "8c2e5a91b4f0c73d6e1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70"
    }
   ]
  }

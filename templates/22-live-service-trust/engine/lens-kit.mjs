@@ -1,11 +1,11 @@
-// lens-kit v1.3.1: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
+// lens-kit v1.4.0: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
 // Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-export const KIT_VERSION = "1.3.1";
+export const KIT_VERSION = "1.4.0";
 const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
 
 // ---------- numeric and perceptual helpers (all pure) ----------
@@ -25,7 +25,22 @@ const CVD = { protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.0
 const mul = (m, v) => m.map((r) => Math.min(1, Math.max(0, r[0] * v[0] + r[1] * v[1] + r[2] * v[2])));
 export function cvdMinDeltaE(palette) { const P = (palette || []).map((h) => hex(h).map(lin)); if (P.length < 2) return undefined; let min = Infinity; for (const m of Object.values(CVD)) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) min = Math.min(min, dE(toLab(mul(m, P[i])), toLab(mul(m, P[j])))); return min; }
 export function deltaE(a, b) { return dE(toLab(hex(a).map(lin)), toLab(hex(b).map(lin))); }
-export function flashesPerSecondMax(lum, fps) { const L = num(lum); if (!L.length || !(fps > 0)) return undefined; const ev = []; for (let i = 1; i < L.length; i++) { const hi = Math.max(L[i], L[i - 1]), lo = Math.min(L[i], L[i - 1]); if (hi - lo >= 0.1 && lo < 0.8) ev.push(i); } let best = 0; for (let i = 0; i < ev.length; i++) { let j = i; while (j < ev.length && ev[j] - ev[i] < fps) j++; best = Math.max(best, Math.floor((j - i) / 2)); } return best; }
+// WCAG 2.3.1: a flash is a pair of opposing changes in relative luminance of 0.1 or more where the darker state is
+// below 0.8. Changes are measured from the last peak or trough, not frame to frame, so a flash ramped over several
+// frames counts once (not zero times) and a fast hard cut counts once (not once per frame).
+export function flashesPerSecondMax(lum, fps) {
+  const L = num(lum); if (!L.length || !(fps > 0)) return undefined;
+  const ev = []; let hi = L[0], lo = L[0], dir = 0;
+  for (let i = 1; i < L.length; i++) {
+    const v = L[i];
+    if (dir !== -1) hi = Math.max(hi, v);
+    if (dir !== 1) lo = Math.min(lo, v);
+    if (dir !== -1 && hi - v >= 0.1 && v < 0.8) { ev.push(i); dir = -1; lo = v; continue; }
+    if (dir !== 1 && v - lo >= 0.1 && lo < 0.8) { ev.push(i); dir = 1; hi = v; }
+  }
+  let best = 0; for (let i = 0; i < ev.length; i++) { let j = i; while (j < ev.length && ev[j] - ev[i] < fps) j++; best = Math.max(best, Math.floor((j - i) / 2)); }
+  return best;
+}
 export function knnOutliers(points, k = 4, mult = 2) { const P = points || []; if (P.length <= k) return undefined; const d = P.map((p, i) => { const ds = P.map((q, j) => (i === j ? Infinity : Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]))).sort((x, y) => x - y); return ds.slice(0, k).reduce((s, v) => s + v, 0) / k; }); const mu = d.reduce((s, v) => s + v, 0) / d.length, sd = Math.sqrt(d.reduce((s, v) => s + (v - mu) ** 2, 0) / d.length); return d.map((v, i) => (v > mu + mult * sd ? i : -1)).filter((i) => i >= 0); }
 export function multiAttackerMaxErr(examples, model = "simultaneous") {
   if (!Array.isArray(examples) || !examples.length) return undefined;
@@ -121,6 +136,8 @@ export const FNS = {
   creatorLogComplete: rows => {
     if (!Array.isArray(rows) || rows.some(row => !row || !nonblank(row.observedOn) || !nonblank(row.sourceRef) || !nonblank(row.reason))) return undefined;
     if (rows.some(row => row.sourceOpened !== true)) return undefined;
+    // A review flag that is not true or false is malformed, so the log is not a measurement (never a failure).
+    if (rows.some(row => typeof row.reviewed !== "boolean")) return undefined;
     return rows.every(row => row.reviewed === true);
   },
   taggedLinks: (links, tag) => links.filter(link => {
@@ -195,26 +212,47 @@ const OPS = {
 const UNARY = new Set(["all", "none", "true", "false", "nonEmpty"]);
 
 // Evaluates one computed spec (rubric line or growth check). Missing data gives U; never a defect.
-export function evalComputed(spec, pack, profile, sampleFields = {}, line, evidenceType, receiptPolicy, receiptFields = []) {
+export function evalComputed(spec, pack, profile, sampleFields = {}, line, evidenceType, receiptPolicy, receiptFields = [], { caseFloor = true } = {}) {
   const used = { groups: new Set(), paths: [], profile: [] }, findings = [];
   let level = 4, missing = spec.conds.length ? null : "no measured conditions";
   if (spec.rowBinding) {
     const binding = spec.rowBinding;
     const rows = pack.metrics?.[binding.group]?.samples;
     if (!validRows(rows) || !rows.every(row => boundRow(row, binding, profile))) {
-      missing = `metrics.${binding.group} needs the declared case provenance`;
+      const keys = Object.values(binding.profile || {}).filter((k) => getPath(profile, k) === undefined);
+      missing = keys.length ? `metrics.${binding.group} rows are bound to profile ${keys.join(", ")}, which ${keys.length > 1 ? "are" : "is"} not set` : `metrics.${binding.group} needs the declared case provenance (rows must carry ${(binding.fields || []).join(", ")} matching the approved profile values)`;
     }
   }
+  // Values the pack did measure, kept on an unmeasured line so a missing threshold never hides a measurement.
+  const observedValues = {};
+  // An impossible value or a wrong type means the evidence is not a measurement; then no failure from it is surfaced.
+  let invalid = false;
   for (const c of spec.conds) {
     const [lhs, op, rhs, tier = "d"] = c;
     const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
-    if (a === undefined || (!UNARY.has(op) && b === undefined)) { missing = missing || `${lhs}${UNARY.has(op) ? "" : ` or ${rhs}`} not in pack`; continue; }
-    if ((["<", "<=", ">", ">="].includes(op) && (!Number.isFinite(a) || !Number.isFinite(b))) ||
-        (["true", "false"].includes(op) && typeof a !== "boolean")) {
-      missing ||= `invalid measured type for ${lhs}`;
+    if (a !== undefined && !/^P\./.test(String(lhs).trim())) observedValues[lhs] = a;
+    if (a === undefined || (!UNARY.has(op) && b === undefined)) {
+      // Name each side that has no usable value, and say whether its field is absent or present but unusable.
+      const present = (expr) => [...String(expr).matchAll(/(?<![A-Za-z0-9_.])(P\.)?([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)+)/g)]
+        .some((m) => (m[1] ? getPath(profile, m[2]) : getPath(pack.metrics || {}, m[2])) !== undefined);
+      const say = (expr) => `${expr} ${present(expr) ? "is present but not a usable value" : /^P\./.test(String(expr).trim()) ? "is not set in the profile" : "is not in the pack"}`;
+      missing = missing || [a === undefined ? say(lhs) : null, !UNARY.has(op) && b === undefined ? say(rhs) : null].filter((x) => x !== null).join("; ");
       continue;
     }
-    if (!OPS[op](a, b)) { findings.push(`${lhs} = ${JSON.stringify(a)} fails ${op}${UNARY.has(op) ? "" : ` ${rhs} (${JSON.stringify(b)})`}${c[4] ? `: ${c[4]}` : ""}`); level = Math.min(level, LEVEL_FOR_FAIL[tier] ?? 2); }
+    if ((["<", "<=", ">", ">="].includes(op) && (!Number.isFinite(a) || !Number.isFinite(b))) ||
+        (["true", "false"].includes(op) && typeof a !== "boolean") ||
+        // An equality between different types (a count written as the string "0") is a malformed field, not a failure.
+        (["==", "!="].includes(op) && (typeof a !== typeof b || Array.isArray(a) !== Array.isArray(b)))) {
+      const kind = (x) => (Array.isArray(x) ? "list" : x === null ? "null" : typeof x);
+      missing ||= ["==", "!="].includes(op) ? `${lhs} (${kind(a)}) and ${rhs} (${kind(b)}) are different types`
+        : ["true", "false"].includes(op) || !Number.isFinite(a) ? `${lhs} is not a usable ${["true", "false"].includes(op) ? "true or false" : "number"} (${kind(a)})`
+        : `${rhs} is not a usable number (${kind(b)})`;
+      invalid = true;
+      continue;
+    }
+    // Tier "u" is a range guard (a count below zero, a share above one): a value outside it is not a measurement.
+    if (tier === "u") { if (!OPS[op](a, b)) invalid = true, missing ||= `${lhs} = ${JSON.stringify(a)} ${["==", "!="].includes(op) ? `does not match ${rhs} (${JSON.stringify(b)}), so this evidence does not belong to this check` : `is outside its possible range (${op} ${rhs})`}`; continue; }
+    if (!OPS[op](a, b)) { findings.push(`${lhs} = ${JSON.stringify(a)} ${tier === "4" ? "misses the level 4 bar" : "fails"} ${op}${UNARY.has(op) ? "" : ` ${rhs} (${JSON.stringify(b)})`}${c[4] ? `: ${c[4]}` : ""}`); level = Math.min(level, LEVEL_FOR_FAIL[tier] ?? 2); }
   }
   const ids = artifactIds(pack), ev = [];
   for (const g of used.groups) {
@@ -224,8 +262,10 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
     for (const field of fields) {
       const value = group?.[field];
       const count = Array.isArray(value) && observed(value) ? value.length : value;
-      if (!Number.isSafeInteger(count) || count <= 0) missing ||= `metrics.${g}.${field} needs a nonempty sample or positive case count`;
-      const minCases = profile?.bands?.minCases;
+      // An empty sample measured nothing, so a minimum it misses is not a failure either.
+      if (!Number.isSafeInteger(count) || count <= 0) { missing ||= `metrics.${g}.${field} needs a nonempty sample or positive case count`; invalid = true; }
+      // The case floor guards a line's score. A release blocker skips it: one witnessed safety failure is enough.
+      const minCases = caseFloor ? profile?.bands?.minCases : undefined;
       if (Number.isSafeInteger(minCases) && minCases >= 1) {
         const observedCount = Array.isArray(value)
           ? value.filter(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN").length
@@ -251,7 +291,8 @@ export function evalComputed(spec, pack, profile, sampleFields = {}, line, evide
     }
   }
   if (evidenceType && !pack.artifacts.some(a => ev.includes(a.id) && a.kind === evidenceType)) missing ||= `line needs ${evidenceType} evidence`;
-  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared" };
+  // A line left U by a missing field still reports the failures it did measure, and grade() drafts their ticket.
+  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared", ...(Object.keys(observedValues).length ? { observed: observedValues } : {}), ...(findings.length && !invalid ? { findings, measuredLevel: level, evidenceIds: [...new Set(ev)] } : {}) };
   return { level, evidenceIds: [...new Set(ev)], findings, evidenceMode: "pack-declared" };
 }
 // Judged lines: a human or model judgement is accepted only with evidence that exists in this pack and matches the line's evidence type.
@@ -271,7 +312,7 @@ export function scoreLevels(rubric, levels, applicable = true, openP0 = 0) {
   let supported = 0, evaluated = 0, belowPass = 0;
   for (const l of rubric.lines) { const lv = levels[l.id]; if (lv !== undefined && lv !== "U" && lv !== "NA") { supported += (l.weight * lv) / 4; evaluated += l.weight; if (lv < l.passAt) belowPass++; } }
   const coverage = evaluated / 100;
-  return { supportedPoints: +supported.toFixed(2), coverage: +coverage.toFixed(2), grade: +supported.toFixed(2), verdict: openP0 > 0 ? "BLOCKED" : belowPass > 0 || coverage < 1 ? "CONDITIONAL" : "PASS",
+  return { supportedPoints: +supported.toFixed(2), coverage: +coverage.toFixed(2), grade: openP0 > 0 ? 0 : +supported.toFixed(2), verdict: openP0 > 0 ? "BLOCKED" : belowPass > 0 || coverage < 1 ? "CONDITIONAL" : "PASS",
     interval: { low: +supported.toFixed(2), high: +(supported + (100 - evaluated)).toFixed(2), note: "low treats UNMEASURED as 0, high as full credit" } };
 }
 const key = (...p) => crypto.createHash("sha256").update(p.join("|")).digest("hex").slice(0, 16);
@@ -338,16 +379,19 @@ function receiptLevel(rule, line, pack, profile, previous) {
   let level = previous.level;
   const mismatched = new Set();
   let mismatchCap = 3;
-  for (const entry of rows) {
+  // A stale or incomplete row makes the line unmeasured, but every complete row is still checked, so a failure
+  // another row proves is reported (and drafted as a ticket) instead of hidden.
+  let incomplete = null;
+  rowLoop: for (const entry of rows) {
     const row = { ...entry };
     const target = cases.get(row.id);
-    if (!target || row.liveSha !== pack.liveSha || (row.status !== undefined && row.status !== "RUN") || artifacts.get(row.artifact) !== line.evidence) return missing("needs a current " + line.evidence + " for " + row.id);
-    evidenceIds.add(row.artifact);
+    if (!target || row.liveSha !== pack.liveSha || (row.status !== undefined && row.status !== "RUN") || artifacts.get(row.artifact) !== line.evidence) { incomplete ||= "needs a current " + line.evidence + " for " + row.id; continue; }
     for (const [field, type] of Object.entries(rule.fields)) {
       const valid = type.startsWith("artifact:") ? artifacts.get(row[field]) === type.slice(9) : receiptTypes[type](row[field]);
-      if (!valid) return missing(row.id + " needs " + field + " (" + type + ")");
-      if (type.startsWith("artifact:")) evidenceIds.add(row[field]);
+      if (!valid) { incomplete ||= row.id + " needs " + field + " (" + type + ")"; continue rowLoop; }
     }
+    evidenceIds.add(row.artifact);
+    for (const [field, type] of Object.entries(rule.fields)) if (type.startsWith("artifact:")) evidenceIds.add(row[field]);
     for (const [field, [fn, left, right]] of Object.entries(rule.derive || {})) {
       const operations = { last: list => list.at(-1), ancestorBehind: (chain, live) => chain.includes(live) ? live !== chain.at(-1) : undefined, p95: FNS.p95, length: a => a.length, contrast, deltaE, diff: FNS.diff, ratio: FNS.ratio, absdiff: FNS.absdiff, different: (a, b) => a !== b };
       row[field] = operations[fn](row[left], row[right]);
@@ -356,15 +400,19 @@ function receiptLevel(rule, line, pack, profile, previous) {
       const match = typeof targetValue === "string" && /^(case|row|profile|pack)\.(.+)$/.exec(targetValue);
       const expected = match ? getPath({case: target, row, profile, pack}, targetValue) : targetValue;
       const actual = row[field];
-      if (typeof actual !== typeof expected || !observed(expected)) return missing(row.id + " needs a comparable " + targetValue);
+      if (typeof actual !== typeof expected || !observed(expected)) { incomplete ||= row.id + " needs a comparable " + targetValue; continue rowLoop; }
       if (!OPS[op](actual, expected)) {
-        findings.push(rule.name + "/" + row.id + ": " + field + " fails " + op + " " + targetValue);
+        findings.push(rule.name + "/" + row.id + ": " + field + " = " + JSON.stringify(actual) + " fails " + op + " " + targetValue + (match ? " (" + JSON.stringify(expected) + ")" : ""));
         if (rule.matchRate?.fields.includes(field)) {
           mismatched.add(row.id);
           mismatchCap = Math.min(mismatchCap, cap);
         } else level = Math.min(level, cap);
       }
     }
+  }
+  if (incomplete) {
+    const measuredFindings = findings.slice(previous.findings.length);
+    return { ...missing(incomplete), ...(measuredFindings.length ? { findings: measuredFindings, measuredLevel: level, evidenceIds: [...evidenceIds] } : {}) };
   }
   if (rule.matchRate) {
     const minimum = getPath(context, rule.matchRate.minimum), matched = rows.length - mismatched.size;
@@ -416,13 +464,14 @@ function verifyLive(pack, profile, directory) {
   try {
     const root = fs.realpathSync(directory);
     for (const a of pack.artifacts) {
-      if (!nonblank(a.path) || path.isAbsolute(a.path) || !/^[a-f0-9]{64}$/i.test(a.sha256 || "")) return "missing artifact path or SHA-256";
-      const file = fs.realpathSync(path.resolve(root, a.path));
+      if (!nonblank(a.path) || path.isAbsolute(a.path) || !/^[a-f0-9]{64}$/i.test(a.sha256 || "")) return `missing artifact path or SHA-256 for ${a.id}`;
+      let file;
+      try { file = fs.realpathSync(path.resolve(root, a.path)); } catch { return `artifact file unavailable: ${a.path} (${a.id})`; }
       const rel = path.relative(root, file);
-      if (!rel || rel.startsWith(".." + path.sep) || rel === ".." || path.isAbsolute(rel) || !fs.statSync(file).isFile()) return "artifact outside local evidence files";
-      if (hashFile(file) !== a.sha256.toLowerCase()) return "artifact bytes differ from producer receipt";
+      if (!rel || rel.startsWith(".." + path.sep) || rel === ".." || path.isAbsolute(rel) || !fs.statSync(file).isFile()) return `artifact outside local evidence files: ${a.path} (${a.id})`;
+      if (hashFile(file) !== a.sha256.toLowerCase()) return `artifact bytes differ from producer receipt: ${a.path} (${a.id})`;
     }
-  } catch { return "artifact file unavailable"; }
+  } catch (error) { return `artifact file unavailable (${error.message})`; }
   return null;
 }
 
@@ -492,9 +541,18 @@ export function grade(LENS, pack, profileOverride, directory) {
     if (rl.weight === 0) { levels[rl.id] = "NA"; lines.push({ id: rl.id, kind: "profile", level: "NA", evidenceIds: [], findings: [], reason: `N/A by approved rubric profile ${applied.names.join(", ")}` }); continue; }
     const spec = LENS.lines[rl.id];
     let r = !spec ? { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no lens for this line" } : spec.kind === "judged" ? evalJudged(rl.id, rl.evidence, pack) : evalComputed(spec, pack, profile, R.sampleFields, rl.id, rl.evidence, R.receiptPolicy, R.receiptFields);
+    const measured = r;
     for (const rule of rl.receipts || []) {
       if (r.level === "U" && !rule.inventorySource) break;
       r = receiptLevel(rule, rl, pack, profile, r);
+    }
+    // Missing case receipts leave the line unmeasured, but a failure the metrics already showed is still reported,
+    // and still gets a ticket draft, so it is never hidden behind U.
+    if (r.level === "U" && !(typeof r.measuredLevel === "number" && r.findings?.length) && typeof measured.level === "number" && measured.level < rl.passAt && measured.findings.length) {
+      r = { ...r, findings: measured.findings, measuredLevel: measured.level, evidenceIds: measured.evidenceIds };
+    }
+    if (r.level === "U" && typeof r.measuredLevel === "number" && r.measuredLevel < rl.passAt && r.findings?.length) {
+      tickets.push({ key: key(R.id, rl.id, r.findings[0]), lineId: rl.id, level: r.measuredLevel, finding: r.findings[0], evidenceIds: r.evidenceIds, state: "candidate", note: "the line reads U because some evidence is missing or stale, but this failure was measured" });
     }
     levels[rl.id] = r.level; lines.push({ id: rl.id, kind: spec?.kind ?? "none", ...r });
     if (typeof r.level === "number" && r.level < rl.passAt) tickets.push({ key: key(R.id, rl.id, r.findings[0] || ""), lineId: rl.id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" });
@@ -503,22 +561,50 @@ export function grade(LENS, pack, profileOverride, directory) {
   const blocking = [], unmeasuredBlockers = [];
   // A blocker on a line that the approved rubric profile marks not applicable (weight 0) does not apply.
   for (const rule of (R.releaseBlockers || []).filter((b) => RL.find((l) => l.id === b.line)?.weight !== 0 && !applied.offBlockers.has(b.id))) {
-    // Evaluate the safety evidence independently. A missing sibling metric cannot hide measured loss.
-    const result = evalComputed({ conds: [rule.condition] }, pack, profile, R.sampleFields, rule.line, rule.evidence, R.receiptPolicy, R.receiptFields);
+    // Evaluate the safety evidence independently. A missing sibling metric cannot hide measured loss, but the line's
+    // range guards on the same fields still apply: an impossible value is not a measurement, so it cannot fire a
+    // blocker either. It leaves the blocker unmeasured, which still keeps the verdict from PASS.
+    const fieldsIn = (expr) => new Set([...String(expr ?? "").matchAll(/(?<![A-Za-z0-9_.])(P\.)?([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)+)/g)].filter((m) => !m[1]).map((m) => m[2]));
+    const blockerFields = new Set([...fieldsIn(rule.condition[0]), ...fieldsIn(rule.condition[2])]);
+    // Only guards that check the evidence against itself (9 failures out of 5 tests). A guard against a profile value
+    // (a case floor, an expected device) is not an impossibility, so it never hides a witnessed failure.
+    const guards = (LENS.lines[rule.line]?.conds || []).filter((c) => c[3] === "u" && !/(^|[^A-Za-z0-9_.])P\./.test(`${c[0]} ${c[2]}`) && [...fieldsIn(c[0]), ...fieldsIn(c[2])].some((f) => blockerFields.has(f)));
+    const result = evalComputed({ conds: [...guards, rule.condition] }, pack, profile, R.sampleFields, rule.line, rule.evidence, R.receiptPolicy, R.receiptFields, { caseFloor: false });
     if (result.level === "U") unmeasuredBlockers.push(rule.id);
-    else if (result.findings.length) blocking.push({ id: rule.id, reason: rule.reason, evidenceIds: result.evidenceIds });
+    else if (result.findings.length) {
+      blocking.push({ id: rule.id, reason: rule.reason, evidenceIds: result.evidenceIds });
+      // The blocked line may itself read U (too few cases); the failure still gets a ticket.
+      const subject = (f) => String(f).split(/ (fails|misses the level 4 bar) /)[0];
+      const same = tickets.find((t) => t.lineId === rule.line && subject(t.finding) === subject(result.findings[0]));
+      if (same) same.note = same.note ? `${same.note}; release blocker ${rule.id}` : `release blocker ${rule.id}`;
+      else tickets.push({ key: key(R.id, rule.line, result.findings[0]), lineId: rule.line, level: 0, finding: result.findings[0], evidenceIds: result.evidenceIds, state: "candidate", note: `release blocker ${rule.id}` });
+    }
   }
   for (const line of RL) for (const rule of line.receipts || []) {
     if (!rule.blockOn || line.weight === 0) continue;
     const rows = pack.receipts?.[rule.name], cases = profile.cases?.[rule.name];
-    if (!Array.isArray(rows) || !Array.isArray(cases)) continue;
+    if (!Array.isArray(rows)) continue;
+    const blockTests = rule.tests.filter(([field]) => rule.blockOn.includes(field));
+    const fails = (row) => blockTests.filter(([field, op, target]) => {
+      const expected = typeof target === "string" && target.startsWith("profile.") ? getPath(profile, target.slice(8)) : target;
+      return receiptTypes[rule.fields[field]](row?.[field]) && typeof row[field] === typeof expected && !OPS[op](row[field], expected);
+    });
+    if (!Array.isArray(cases)) {
+      // Without the approved case list the rows cannot be verified, so nothing blocks; but a row that shows a
+      // blocking failure is reported as an unmeasured blocker and drafted as a ticket, never dropped.
+      for (const row of rows) for (const [field, op, target] of fails(row)) {
+        if (!unmeasuredBlockers.includes(rule.name)) unmeasuredBlockers.push(rule.name);
+        tickets.push({ key: key(R.id, line.id, rule.name + "/" + row.id + "/" + field), lineId: line.id, level: 0, finding: `${rule.name}/${row.id}: ${field} fails ${op} ${target}`, evidenceIds: row.artifact ? [row.artifact] : [], state: "candidate", note: `profile.cases.${rule.name} is missing, so this row could not be verified; with the case list it would block the release` });
+      }
+      continue;
+    }
     for (const row of rows) {
       if (!row || (row.status !== undefined && row.status !== "RUN") || row.liveSha !== pack.liveSha || !cases.some(c => c?.id === row.id) ||
           !pack.artifacts.some(a => a.id === row.artifact && a.kind === line.evidence)) continue;
       for (const [field, op, target] of rule.tests.filter(([field]) => rule.blockOn.includes(field))) {
         const expected = typeof target === "string" && target.startsWith("profile.") ? getPath(profile, target.slice(8)) : target;
         if (receiptTypes[rule.fields[field]](row[field]) && typeof row[field] === typeof expected && !OPS[op](row[field], expected)) {
-          blocking.push({ id: rule.name + "/" + row.id + "/" + field, reason: rule.description, evidenceIds: [row.artifact] });
+          blocking.push({ id: rule.name + "/" + row.id + "/" + field, reason: rule.blockReason ?? `${rule.name} case ${row.id}: ${field} = ${JSON.stringify(row[field])} fails ${op} ${target}`, evidenceIds: [row.artifact] });
         }
       }
     }
@@ -640,7 +726,9 @@ function inputs(spec) {
 // ---------- CLI ----------
 export function cli(LENS, metaUrl) {
   // Resolve both sides so spaces, Windows drive letters, and symlinks compare equal.
-  if (path.resolve(process.argv[1] || "") !== fileURLToPath(metaUrl)) return;
+  // Compare real paths, so a folder reached through a symlink (macOS /tmp, a linked checkout) still runs.
+  const real = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+  if (!process.argv[1] || real(path.resolve(process.argv[1])) !== real(fileURLToPath(metaUrl))) return;
   const a = process.argv.slice(2), get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
   if (a[0] === "--meta") {
     const lines = Object.fromEntries(Object.entries(LENS.lines).map(([k, v]) => {
@@ -656,10 +744,17 @@ export function cli(LENS, metaUrl) {
     })) }, null, 1));
     return;
   }
-  if (a[0] === "--mutations") { console.log(JSON.stringify(mutations(LENS, JSON.parse(fs.readFileSync(a[1], "utf8"))), null, 1)); return; }
+  if (a[0] === "--mutations") {
+    if (a.length !== 2 || !a[1]) { console.error("usage: node engine/lens.mjs --mutations <good-pack.json>"); process.exit(2); }
+    console.log(JSON.stringify(mutations(LENS, JSON.parse(fs.readFileSync(a[1], "utf8"))), null, 1));
+    return;
+  }
   if (a[0] === "--fixtures" || a[0] === "--selftest") {
     if (a.length !== 2 || !a[1]) { console.error("usage: node engine/lens.mjs --fixtures <good-pack.json>"); process.exit(2); }
-    const r = runFixtures(LENS, JSON.parse(fs.readFileSync(a[1], "utf8")));
+    let goodPack;
+    try { goodPack = JSON.parse(fs.readFileSync(a[1], "utf8")); }
+    catch (error) { console.error(`--fixtures: ${a[1]} is not a readable pack (${error.message})`); process.exit(1); }
+    const r = runFixtures(LENS, goodPack);
     console.log(JSON.stringify(r, null, 1));
     if (r.status !== "PASS") process.exit(1);
     return;
@@ -668,7 +763,10 @@ export function cli(LENS, metaUrl) {
   try {
     const pack = JSON.parse(fs.readFileSync(a[0], "utf8"));
     const prof = get("--profile") ? JSON.parse(fs.readFileSync(get("--profile"), "utf8")) : null;
-    console.log(JSON.stringify(grade(LENS, pack, prof, path.dirname(path.resolve(a[0]))), null, 1));
+    const record = grade(LENS, pack, prof, path.dirname(path.resolve(a[0])));
+    console.log(JSON.stringify(record, null, 1));
+    // A pack the engine refuses is a failed run for scripts and CI, not a quiet success.
+    if (record.verdict === "INVALID") process.exitCode = 1;
   } catch (error) {
     console.log(JSON.stringify({ ...grade(LENS, null), reason: error.message }, null, 1));
     process.exitCode = 1;

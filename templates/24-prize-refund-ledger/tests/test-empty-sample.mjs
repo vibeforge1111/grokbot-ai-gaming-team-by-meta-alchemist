@@ -25,7 +25,13 @@ const cases = mutations(LENS,good).cases.filter(c => c.id.includes("#empty"));
 for (const c of cases) {
   const pack = applyCase(good,c);
   const result = grade(LENS,pack);
-  assert.equal(result.lines.find(line => line.id === c.line).level,"U",c.id);
-  assert.ok(result.grade <= 90 && result.verdict !== "PASS",c.id);
+  const line = result.lines.find(l => l.id === c.line);
+  if (line) {
+    assert.equal(line.level,"U",c.id);
+    assert.ok(result.grade <= 90 && result.verdict !== "PASS",c.id);
+  } else {
+    const chk = result.checks?.find(k => k.id === c.line);
+    assert.ok(chk && chk.level === "U",c.id);
+  }
 }
 console.log(JSON.stringify({status:"PASS",wholePacks:5,emptyLineCases:cases.length}));

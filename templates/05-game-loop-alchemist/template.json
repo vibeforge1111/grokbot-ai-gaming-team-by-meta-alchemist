@@ -5,7 +5,7 @@
   "slug": "05-game-loop-alchemist",
   "name": "Game Loop Alchemist",
   "shortName": "Game Loop",
-  "version": "1.0.0",
+  "version": "1.6.0",
   "status": "shipping",
   "summary": "Map what the player chooses, what changes, and why the next turn is worth taking. Measure the core loop, its pace and the freedom to stop.",
   "stage": "Prototype and playtest",
@@ -23,7 +23,9 @@
     "loop-consequence",
     "opening-playtest",
     "voluntary-replay",
-    "game-loop-alchemist-lens-engine"
+    "game-loop-alchemist-lens-engine",
+    "game-loop-alchemist-lens-engine-part-2",
+    "game-loop-alchemist-lens-engine-part-3"
   ],
   "routines": [
     "game-loop-alchemist-review"
@@ -31,12 +33,16 @@
   "rubric": {
     "path": "RUBRIC.json",
     "id": "gbf-05-game-loop-alchemist",
-    "version": "2.0.0",
-    "hash": "sha256:c7916c67867c9ceeefee9f490730a995a56ad0297124a9e73664bb8c7bbb6d19"
+    "version": "2.5.0",
+    "hash": "sha256:97fde1f47d6d36adc603115b36330bb5274ff9da44ecc3bceb4e5a1fdef9f433"
   },
   "engine": {
     "cmd": "node engine/lens.mjs",
     "goodPack": "fixtures/good-pack.json"
+  },
+  "handoffs": {
+    "takesFrom": "Playtest traces and captures (the evidence pack) from your playtest team, a CI run or a manual capture; the owner's game profile; optionally feel-findings from Game Feel (01) and cohort-report from Retention (27).",
+    "handsTo": "Producer (12) reads the grade record as a milestone gate; Bug Desk (18) reads ticket drafts; Game Feel (01), Playtest (02), Economy (06) and HUD (09) read loop-report."
   },
   "teamSpec": "1.0.0",
   "compat": {
@@ -82,12 +88,14 @@
     {
       "artifact": "feel-findings",
       "required": false,
-      "schema": "spec/artifacts/feel-findings.schema.json"
+      "schema": "spec/artifacts/feel-findings.schema.json",
+      "whenMissing": "Continue without it, write \"ASSUMPTION: no feel-findings available\" in the report, and review feedback cues from your own playtest captures."
     },
     {
       "artifact": "cohort-report",
       "required": false,
-      "schema": "spec/artifacts/cohort-report.schema.json"
+      "schema": "spec/artifacts/cohort-report.schema.json",
+      "whenMissing": "Continue without it, write \"ASSUMPTION: no cohort-report available\" in the report, and use your own closed-window replay rows."
     }
   ],
   "memory": {

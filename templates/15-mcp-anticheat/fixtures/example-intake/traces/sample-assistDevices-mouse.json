@@ -1,0 +1,12 @@
+{
+  "note": "Synthetic example trace file. Not a measurement of any game.",
+  "synthetic": true,
+  "artifactId": "sample-assistDevices-mouse",
+  "gitSha": "example-git-sha",
+  "liveSha": "example-live-sha",
+  "caseId": "mouse",
+  "device": "mouse",
+  "expectedPct": 0,
+  "strengthPct": 0,
+  "trials": 50
+}

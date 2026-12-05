@@ -1,4 +1,4 @@
-# Stream-to-Devlog & Trailer Cut Director: recommended prompts
+# Trailer Director: recommended prompts
 
 Created by @meta_alchemist (https://x.com/meta_alchemist).
 
@@ -14,12 +14,12 @@ Run the trailer-director-getting-started skill. Ask me one question at a time. M
 
 Decisions the bot will ask you to make early, one question at a time:
 
-- Which delivery formats you need, and the loudness target, true-peak limit and maximum length for each platform.
-- Who reviews the story in each delivery format.
+- Which delivery formats you need, which profiles apply (`wide-only`, `no-captions-needed`, `no-music`), and the hook time (`maxHookS`), end-card items, loudness target, true-peak limit and maximum length for each platform.
+- Who reviews the story in the main wide cut (`readable-story:2`).
 
 ## 2. Routine prompts
 
-**Stream-to-Devlog & Trailer Cut Director: weekly grade** (create it as a routine; weekly by default, daily during a playtest week):
+**Trailer Director: weekly grade** (run it when a new cut or a new build is ready. A trailer is usually a one-off, so create a weekly routine only while you ship cuts every week, for example a devlog series):
 
 ```
 Use the owner-approved pack for the intended build and profile. If capture or execution is unavailable, record NOT_RUN locally. Run `node engine/lens.mjs <pack.json>`. Draft a local report with verdict, grade, supported points, coverage, interval and U lines. Record both build IDs and rubric hashes. Compare levels only for matching rubric hashes and profiles, and explain the cause of each change. Draft one local ticket candidate per measured finding with its pack and artifact IDs for human review. Only the human files or sends drafts. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default. Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -28,13 +28,13 @@ Use the owner-approved pack for the intended build and profile. If capture or ex
 Daily variant during an active playtest:
 
 ```
-Every day at <time>, check for a new evidence pack for Stream-to-Devlog & Trailer Cut Director. If there is one, grade it with `node engine/lens.mjs <pack.json>` and save a local three-line draft for human review: verdict, grade with coverage, and the single biggest change since yesterday. If there is no new pack, record NOT_RUN in the local draft. Only the human reviews and sends it.
+Every day at <time>, check for a new evidence pack for Trailer Director. If there is one, grade it with `node engine/lens.mjs <pack.json>` and save a local three-line draft for human review: verdict, grade with coverage, and the single biggest change since yesterday. If there is no new pack, record NOT_RUN in the local draft. Only the human reviews and sends it.
 ```
 
 ## 3. Audit prompts
 
 ```
-Grade <pack.json> with the trailer-director-lens-engine engine. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
+Grade <pack.json> with the trailer-director-lens-engine skill. Lead with verdict, grade and coverage. List every U line as not measured yet with the capture that would measure it. Draft one local ticket per measured finding for the human to review and file.
 ```
 
 - **gameplay-moment-finder**: Use when picking moments for a trailer, devlog or short from recorded gameplay: rank candidates from the game's own events and the footage, with a hand-picked fallback when no event fits.
@@ -58,7 +58,7 @@ Grade <pack.json> with the trailer-director-lens-engine engine. Lead with verdic
 ## 4. Polish loop prompt
 
 ```
-We are at <grade>/100 on gbf-10-trailer-cut-director. Pick the two lowest lines that are measured, propose the smallest fix for each, and tell me exactly what before and after evidence would prove it. Do not change thresholds. After I ship the fix, regrade the new pack and show the delta per line.
+We are at <grade>/100 on gbf-10-trailer-director. Pick the two lowest lines that are measured, propose the smallest fix for each, and tell me exactly what before and after evidence would prove it. Do not change thresholds. After I ship the fix, regrade the new pack and show the delta per line.
 ```
 
 ## 5. External judge prompt (optional)

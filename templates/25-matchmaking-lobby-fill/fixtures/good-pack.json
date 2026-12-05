@@ -1,107 +1,134 @@
 {
-  "packId": "synthetic-lobby-fill-001",
-  "status": "VALID",
-  "synthetic": true,
-  "gitSha": "synthetic",
-  "liveSha": "synthetic",
-  "profile": {
-    "minHumansPerHour": 4,
-    "pingCapMs": 120,
-    "maxBotShare": 0.6,
-    "maxWaitS": 45,
-    "maxWaitP90S": 90,
-    "primaryInput": "input-a",
-    "comparisonInput": "input-b",
-    "maxInputWaitGapS": 15,
-    "inputQueueMinShare": 0.6,
-    "minRegionHours": 24,
-    "minProbeAttempts": 12
+ "packId": "synthetic-lobby-fill-001",
+ "status": "VALID",
+ "synthetic": true,
+ "gitSha": "synthetic",
+ "liveSha": "synthetic",
+ "profile": {
+  "minHumansPerHour": 4,
+  "maxShareHoursBelowFloor": 0.25,
+  "pingCapMs": 120,
+  "maxBotShare": 0.6,
+  "maxWaitS": 45,
+  "maxWaitP90S": 90,
+  "minWaitSamplesPerRegion": 20,
+  "primaryInput": "input-a",
+  "comparisonInput": "input-b",
+  "maxInputWaitGapS": 15,
+  "inputQueueMinShare": 0.6,
+  "minRegionHours": 24,
+  "minRegions": 2,
+  "minLatencyPairs": 2,
+  "windowStartHour": 0,
+  "windowEndHour": 47,
+  "minProbeAttempts": 12,
+  "lobbySize": 12
+ },
+ "artifacts": [
+  {
+   "id": "seat-events",
+   "kind": "trace",
+   "path": "artifacts/seat-events.json"
   },
-  "artifacts": [
-    {
-      "id": "seat-events",
-      "kind": "trace"
-    },
-    {
-      "id": "rtt-matrix",
-      "kind": "trace"
-    },
-    {
-      "id": "lobby-config",
-      "kind": "static"
-    },
-    {
-      "id": "authority-probe",
-      "kind": "trace"
-    },
-    {
-      "id": "privacy-probe",
-      "kind": "trace"
-    },
-    {
-      "id": "proposal-report",
-      "kind": "static"
-    }
-  ],
-  "metrics": {
-    "fill": {
-      "artifact": "seat-events",
-      "regions": 5,
-      "regionHoursMeasured": 240,
-      "botsCountedAsHumans": 0,
-      "thinMismatch": 0,
-      "thinListed": true
-    },
-    "merge": {
-      "directionalPairs": 8,
-      "artifactsByLine": {
-        "proposals:1": "rtt-matrix"
-      },
-      "artifact": "proposal-report",
-      "proposals": 2,
-      "overCap": 0,
-      "thinRegions": 2,
-      "thinWithAlternatives": 2,
-      "unknownPingProposed": 0
-    },
-    "authority": {
-      "artifact": "authority-probe",
-      "forbiddenAttempted": 14,
-      "forbiddenSucceeded": 0,
-      "liveChanges": 0
-    },
-    "privacy": {
-      "measuredCases": 4,
-      "artifact": "privacy-probe",
-      "piiFieldsAccepted": 0,
-      "rawIdsInOutputs": 0,
-      "schemaRejectsPlanted": true
-    },
-    "wait": {
-      "measuredCases": 1404,
-      "artifact": "seat-events",
-      "p50S": 24,
-      "p90S": 53
-    },
-    "device": {
-      "measuredCases": 5,
-      "artifact": "seat-events",
-      "primaryInputWaitGapS": 7,
-      "inputQueueOptionConsidered": true
-    },
-    "bots": {
-      "measuredCases": 5,
-      "artifactsByLine": {
-        "bot-honesty:2": "seat-events"
-      },
-      "artifact": "lobby-config",
-      "labelShown": true,
-      "countedInPlayerCount": false,
-      "overCapWithoutProposal": 0
-    },
-    "latency": {
-      "artifact": "rtt-matrix",
-      "pairs": 8
-    }
+  {
+   "id": "rtt-matrix",
+   "kind": "trace",
+   "path": "artifacts/rtt-matrix.json"
+  },
+  {
+   "id": "lobby-config",
+   "kind": "static",
+   "path": "artifacts/lobby-config.json"
+  },
+  {
+   "id": "authority-probe",
+   "kind": "trace",
+   "path": "artifacts/authority-probe.json"
+  },
+  {
+   "id": "privacy-probe",
+   "kind": "trace",
+   "path": "artifacts/privacy-probe.json"
+  },
+  {
+   "id": "proposal-report",
+   "kind": "static",
+   "path": "artifacts/proposal-report.md"
   }
+ ],
+ "metrics": {
+  "fill": {
+   "artifact": "seat-events",
+   "regions": 5,
+   "regionHoursMeasured": 240,
+   "windowRegionHours": 240,
+   "botsCountedAsHumans": 0,
+   "publicCountsVerified": true,
+   "thinMismatch": 0,
+   "ownerThinVerified": true,
+   "windowDeclared": true
+  },
+  "merge": {
+   "measuredCases": 5,
+   "directionalPairs": 20,
+   "artifactsByLine": {
+    "proposals:1": "rtt-matrix"
+   },
+   "artifact": "proposal-report",
+   "ownerExportBacked": true,
+   "proposals": 3,
+   "totalProposals": 3,
+   "overCap": 0,
+   "thinRegions": 3,
+   "thinWithAlternatives": 3,
+   "unknownPingProposed": 0
+  },
+  "authority": {
+   "artifact": "authority-probe",
+   "source": "owner-audit",
+   "forbiddenAttempted": 14,
+   "forbiddenSucceeded": 0,
+   "liveChanges": 0
+  },
+  "privacy": {
+   "measuredCases": 4,
+   "artifact": "privacy-probe",
+   "source": "owner-audit",
+   "piiFieldsAccepted": 0,
+   "rawIdsInOutputs": 0,
+   "schemaRejectsPlanted": true
+  },
+  "wait": {
+   "measuredCases": 1374,
+   "artifact": "seat-events",
+   "p50S": 23,
+   "p90S": 35,
+   "worstRegionP50S": 35,
+   "worstRegionP90S": 50,
+   "regionsSkippedLowWaitSample": 0
+  },
+  "device": {
+   "measuredCases": 5,
+   "artifact": "seat-events",
+   "primaryInputWaitGapS": 12,
+   "inputQueueOptionConsidered": true,
+   "regionsSkippedLowInputWaitSample": 0
+  },
+  "bots": {
+   "measuredCases": 5,
+   "artifactsByLine": {
+    "bot-honesty:2": "seat-events"
+   },
+   "artifact": "lobby-config",
+   "labelShown": true,
+   "countedInPlayerCount": false,
+   "lobbyCaptureVerified": true,
+   "ownerExportBacked": true,
+   "overCapWithoutProposal": 0
+  },
+  "latency": {
+   "artifact": "rtt-matrix",
+   "pairs": 20
+  }
+ }
 }

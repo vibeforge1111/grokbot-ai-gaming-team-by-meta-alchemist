@@ -1,10 +1,10 @@
 {
  "templateId": "gbf-09-hud-ui-designer",
- "rubricVersion": "1.2.0",
- "rubricHash": "sha256:be3ed5b4badfd5254011e55efeab926074c12e8af7803501fae1944466f90f8d",
+ "rubricVersion": "2.2.0",
+ "rubricHash": "sha256:97abec8f4e8a8849037404a4dd0b9c94c399998d7fbb5f34058e8fff16dc8d72",
  "engine": {
-  "kit": "1.3.1",
-  "lens": "1.1.0"
+  "kit": "1.4.0",
+  "lens": "2.2.0"
  },
  "evidenceNote": "Synthetic examples use declared artifacts. For a real pack the engine checks local artifact bytes and the producer receipt. Measurements and producer identity still require owner review.",
  "packId": "pixel-pantry-09-0.3.1",
@@ -72,23 +72,13 @@
    "evidenceIds": [
     "art-focus",
     "sample-actionBounds-keyboard-select-desktop-1280",
-    "sample-actionBounds-keyboard-select-phone-portrait",
-    "sample-actionBounds-keyboard-select-phone-landscape",
     "sample-actionBounds-pad-select-desktop-1280",
-    "sample-actionBounds-pad-select-phone-portrait",
-    "sample-actionBounds-pad-select-phone-landscape",
-    "sample-actionBounds-touch-select-desktop-1280",
-    "sample-actionBounds-touch-select-phone-portrait",
-    "sample-actionBounds-touch-select-phone-landscape",
     "sample-actionBounds-keyboard-dismiss-desktop-1280",
-    "sample-actionBounds-keyboard-dismiss-phone-portrait",
-    "sample-actionBounds-keyboard-dismiss-phone-landscape",
     "sample-actionBounds-pad-dismiss-desktop-1280",
-    "sample-actionBounds-pad-dismiss-phone-portrait",
-    "sample-actionBounds-pad-dismiss-phone-landscape",
-    "sample-actionBounds-touch-dismiss-desktop-1280",
-    "sample-actionBounds-touch-dismiss-phone-portrait",
-    "sample-actionBounds-touch-dismiss-phone-landscape"
+    "sample-actionBounds-keyboard-select-desktop-1920",
+    "sample-actionBounds-pad-select-desktop-1920",
+    "sample-actionBounds-keyboard-dismiss-desktop-1920",
+    "sample-actionBounds-pad-dismiss-desktop-1920"
    ],
    "findings": [],
    "evidenceMode": "pack-declared"
@@ -168,6 +158,19 @@
    "evidenceMode": "pack-declared"
   },
   {
+   "id": "hud-hierarchy",
+   "areas": [
+    "hud-clarity"
+   ],
+   "pass": true,
+   "level": 4,
+   "evidenceIds": [
+    "art-hierarchy"
+   ],
+   "findings": [],
+   "evidenceMode": "pack-declared"
+  },
+  {
    "id": "optional-retry",
    "areas": [
     "navigation"
@@ -176,6 +179,19 @@
    "level": 4,
    "evidenceIds": [
     "art-focus"
+   ],
+   "findings": [],
+   "evidenceMode": "pack-declared"
+  },
+  {
+   "id": "secondary-palette-cvd",
+   "areas": [
+    "hud-accessibility"
+   ],
+   "pass": true,
+   "level": 4,
+   "evidenceIds": [
+    "art-cvd"
    ],
    "findings": [],
    "evidenceMode": "pack-declared"

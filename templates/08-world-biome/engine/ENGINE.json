@@ -1,0 +1,39 @@
+{
+  "cmd": [
+    "node",
+    "engine/lens.mjs"
+  ],
+  "meta": [
+    "node",
+    "engine/lens.mjs",
+    "--meta"
+  ],
+  "embed": [
+    "engine/lens-kit.mjs",
+    "engine/lens.mjs",
+    "engine/team-memory.mjs",
+    "engine/write-pack.mjs"
+  ],
+  "domain": [
+    "engine/build-pack.mjs",
+    "engine/write-pack.mjs"
+  ],
+  "contract": [
+    "engine/ENGINE.json",
+    "RUBRIC.json",
+    "fixtures/good-pack.json",
+    "fixtures/mutations.json",
+    "fixtures/example-intake/profile.json",
+    "fixtures/example-intake/seed.json",
+    "fixtures/example-intake/layout.json",
+    "fixtures/example-intake/traversal.json",
+    "fixtures/example-intake/encounters.json",
+    "fixtures/example-intake/safety.json",
+    "fixtures/example-intake/bounds.json",
+    "fixtures/example-intake/traces/traversal-trace.json",
+    "fixtures/example-intake/traces/encounters-trace.json",
+    "fixtures/example-intake/traces/bounds-trace.json",
+    "tests/test-lens-contract.mjs",
+    "tests/lens-negative-fixtures.mjs"
+  ]
+}

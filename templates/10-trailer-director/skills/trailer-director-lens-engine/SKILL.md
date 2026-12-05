@@ -1,708 +1,1129 @@
 ---
 name: trailer-director-lens-engine
-description: "Use before the first grade: write the Stream-to-Devlog & Trailer Cut Director engine files to disk byte for byte, then run them."
+description: "Use before the first grade: write the Trailer Director engine files to disk byte for byte, then run them."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
 > Keep every message, post, upload, submission and tracker change as a local draft. Only the human reviews and sends, publishes, uploads or files it. Work only on a working branch. Push only when the human asks and only to that branch. Never push to main. The human merges and deploys. Any feature switch you add is off by default.
 
-# Stream-to-Devlog & Trailer Cut Director: lens engine
+# Trailer Director: lens engine
 
-Write these four files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
+Write these six files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. The files come in three skills, so each paste stays under 64 KB: this one, `trailer-director-lens-engine-part-2` and `trailer-director-lens-engine-part-3`. Save all three. Each file starts with a heading that gives its path. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
 
 Run `node engine/lens.mjs --meta` for weights, metric fields and required populations. Record skipped captures as NOT_RUN.
 
-For a real pack set synthetic to false. Store artifact files under the pack directory with relative paths and bare hexadecimal SHA-256 digests. Include producerReceipt with schema game-evidence-v1, producer, profileId, packId, gitSha, liveSha, device, hook and gameplayArtifact (a capture or trace ID). Include artifactsSha256 for the artifact list, profileSha256 for the effective profile and observationsSha256 for the array [metrics, receipts, judgements, populations, openP0], using an empty object for absent collections and zero for an absent openP0. Hash compact UTF-8 JSON with object keys sorted recursively and array order preserved. The human verifies the producer and approves the profile before accepting a real grade.
+To build a real pack, put your files in an intake folder and run `node engine/build-pack.mjs <intake-folder> --out <pack-folder>`, then grade `<pack-folder>/pack.json`. `node engine/build-pack.mjs --groups` lists the files this template reads. The producer writes the artifact files, their digests and the producer receipt, and it refuses a real pack whose evidence files are missing. If you write a pack by hand instead: set synthetic to false. Store artifact files under the pack directory with relative paths and bare hexadecimal SHA-256 digests. Include producerReceipt with schema game-evidence-v1, producer, profileId, packId, gitSha, liveSha, device, hook and gameplayArtifact (a capture or trace ID). Include artifactsSha256 for the artifact list, profileSha256 for the effective profile and observationsSha256 for the array [metrics, receipts, judgements, populations, openP0], using an empty object for absent collections and zero for an absent openP0. Hash compact UTF-8 JSON with object keys sorted recursively and array order preserved. The human verifies the producer and approves the profile before accepting a real grade.
 
-## engine/lens-kit.mjs
+## When to stop
 
-```js
-// lens-kit v1.3.1: turns an evidence pack into contract v1 line levels. Zero dependencies, Node 18+.
-// Created by @meta_alchemist (https://x.com/meta_alchemist). Vendored byte for byte into each template as engine/lens-kit.mjs.
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
-
-export const KIT_VERSION = "1.3.1";
-const LEVEL_FOR_FAIL = { zero: 0, h: 1, d: 2, 4: 3 };
-
-// ---------- numeric and perceptual helpers (all pure) ----------
-const num = (a) => (Array.isArray(a) && a.every(Number.isFinite) ? a : []);
-const sorted = (a) => num(a).slice().sort((x, y) => x - y);
-export function pct(a, p) { const s = sorted(a); if (!s.length) return undefined; const i = Math.min(s.length - 1, Math.max(0, Math.ceil((p / 100) * s.length) - 1)); return s[i]; }
-export function slope(a) { const y = num(a), n = y.length; if (n < 2) return undefined; const mx = (n - 1) / 2, my = y.reduce((s, v) => s + v, 0) / n; let nu = 0, de = 0; y.forEach((v, i) => { nu += (i - mx) * (v - my); de += (i - mx) ** 2; }); return nu / de; }
-export function wilson(k, n, z = 1.96) { if (!(n > 0)) return undefined; const p = k / n, d = 1 + (z * z) / n, c = p + (z * z) / (2 * n), m = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n)); return [(c - m) / d, (c + m) / d]; }
-const hex = (h) => { const s = String(h).replace("#", ""); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255); };
-const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-export function relLum(h) { const [r, g, b] = hex(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
-export function contrast(a, b) { const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
-function toLab(rgbLin) { const [r, g, b] = rgbLin; let X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883; const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); [X, Y, Z] = [f(X), f(Y), f(Z)]; return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; }
-const dE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-// Machado et al. 2009 full-severity matrices, applied in linear RGB.
-const CVD = { protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]], tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]] };
-const mul = (m, v) => m.map((r) => Math.min(1, Math.max(0, r[0] * v[0] + r[1] * v[1] + r[2] * v[2])));
-export function cvdMinDeltaE(palette) { const P = (palette || []).map((h) => hex(h).map(lin)); if (P.length < 2) return undefined; let min = Infinity; for (const m of Object.values(CVD)) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) min = Math.min(min, dE(toLab(mul(m, P[i])), toLab(mul(m, P[j])))); return min; }
-export function deltaE(a, b) { return dE(toLab(hex(a).map(lin)), toLab(hex(b).map(lin))); }
-export function flashesPerSecondMax(lum, fps) { const L = num(lum); if (!L.length || !(fps > 0)) return undefined; const ev = []; for (let i = 1; i < L.length; i++) { const hi = Math.max(L[i], L[i - 1]), lo = Math.min(L[i], L[i - 1]); if (hi - lo >= 0.1 && lo < 0.8) ev.push(i); } let best = 0; for (let i = 0; i < ev.length; i++) { let j = i; while (j < ev.length && ev[j] - ev[i] < fps) j++; best = Math.max(best, Math.floor((j - i) / 2)); } return best; }
-export function knnOutliers(points, k = 4, mult = 2) { const P = points || []; if (P.length <= k) return undefined; const d = P.map((p, i) => { const ds = P.map((q, j) => (i === j ? Infinity : Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]))).sort((x, y) => x - y); return ds.slice(0, k).reduce((s, v) => s + v, 0) / k; }); const mu = d.reduce((s, v) => s + v, 0) / d.length, sd = Math.sqrt(d.reduce((s, v) => s + (v - mu) ** 2, 0) / d.length); return d.map((v, i) => (v > mu + mult * sd ? i : -1)).filter((i) => i >= 0); }
-export function multiAttackerMaxErr(examples, model = "simultaneous") {
-  if (!Array.isArray(examples) || !examples.length) return undefined;
-  let worst = 0;
-  for (const e of examples) {
-    if (!e || (e.model ?? "simultaneous") !== model || !Number.isFinite(e.hp) || e.hp <= 0 || !Number.isFinite(e.reportedTtkS) || e.reportedTtkS < 0) return undefined;
-    let predicted;
-    if (model === "simultaneous") {
-      if (!Number.isFinite(e.damage) || e.damage <= 0 || !Number.isSafeInteger(e.attackers) || e.attackers <= 0 || !Number.isFinite(e.intervalS) || e.intervalS <= 0) return undefined;
-      predicted = (Math.ceil(e.hp / (e.damage * e.attackers)) - 1) * e.intervalS;
-    } else if (model === "event-ledger" && Array.isArray(e.events)) {
-      let remaining = e.hp, previous = 0;
-      for (const event of e.events) {
-        if (!event || !Number.isFinite(event.timeS) || event.timeS < previous || !Number.isFinite(event.applied) || event.applied < 0) return undefined;
-        previous = event.timeS;
-        remaining -= event.applied;
-        if (remaining <= 0 && predicted === undefined) predicted = event.timeS;
-      }
-    }
-    if (!Number.isFinite(predicted)) return undefined;
-    worst = Math.max(worst, Math.abs(predicted - e.reportedTtkS));
-  }
-  return worst;
-}
-export function shingles(s, n = 3) { const t = String(s).toLowerCase().replace(/\d+/g, "#"); const out = new Set(); for (let i = 0; i + n <= t.length; i++) out.add(t.slice(i, i + n)); return out; }
-export function jaccard(a, b) { const A = shingles(a), B = shingles(b); let i = 0; for (const x of A) if (B.has(x)) i++; return i / (A.size + B.size - i || 1); }
-
-// ---------- case rows (used by rubrics with rowBinding or receiptPolicy) ----------
-const scalar = value => typeof value === "boolean" || Number.isFinite(value)
-  || (typeof value === "string" && value.trim().length > 0);
-const nonnegative = value => Number.isFinite(value) && value >= 0;
-function validRows(rows) {
-  return Array.isArray(rows) && rows.length > 0
-    && rows.every(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN")
-    && new Set(rows.map(row => row.caseId)).size === rows.length;
-}
-function boundRow(row, binding, profile) {
-  if (!row || !binding.fields.every(field => typeof row[field] === "string" && row[field].trim())) return false;
-  for (const [field, key] of Object.entries(binding.profile ?? {})) {
-    if (!scalar(profile[key]) || row[field] !== profile[key]) return false;
-  }
-  for (const [field, expected] of Object.entries(binding.values ?? {})) {
-    if (row[field] !== expected) return false;
-  }
-  return (binding.distinct ?? []).every(([a, b]) => row[a] !== row[b]);
-}
-function share(rows, predicate) {
-  if (!validRows(rows)) return undefined;
-  const results = rows.map(predicate);
-  if (results.includes(undefined)) return undefined;
-  return results.filter(result => result === true).length / rows.length;
-}
-function equalValue(a, b) {
-  if (scalar(a) && scalar(b) && typeof a === typeof b) return a === b;
-}
-// A witnessed failure remains blocking even if a separate outcome is unknown.
-function observedFailure(rows, key, value) {
-  if (!Array.isArray(rows) || !rows.length) return undefined;
-  if (rows.some(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN" && row[key] === value)) return true;
-  if (validRows(rows) && rows.every(row => equalValue(row[key], value) !== undefined)) return false;
-}
-
-export const FNS = {
-  equalShare: (rows, expected, actual) => share(rows, row => equalValue(row[expected], row[actual])),
-  valueShare: (rows, field, value) => share(rows, row => equalValue(row[field], value)),
-  elapsedShare: (rows, start, end, budget) => share(rows, row => {
-    if (nonnegative(budget) && nonnegative(row[start]) && nonnegative(row[end]) && row[end] >= row[start]) {
-      return row[end] - row[start] <= budget;
-    }
-  }),
-  withinShare: (rows, field, limits, roleField) => share(rows, row => {
-    const limit = roleField ? limits?.[row[roleField]] : limits;
-    if (nonnegative(row[field]) && nonnegative(limit)) return row[field] <= limit;
-  }),
-  observedFailure,
-  p50: (a) => pct(a, 50), p95: (a) => pct(a, 95), p99: (a) => pct(a, 99), max: (a) => (num(a).length ? Math.max(...num(a)) : undefined), min: (a) => (num(a).length ? Math.min(...num(a)) : undefined),
-  mean: (a) => (num(a).length ? num(a).reduce((s, v) => s + v, 0) / num(a).length : undefined), sum: (a) => num(a).reduce((s, v) => s + v, 0), len: (a) => (Array.isArray(a) ? a.length : a && typeof a === "object" ? Object.keys(a).length : undefined),
-  countTrue: (a) => (Array.isArray(a) ? a.filter(Boolean).length : undefined), countFalse: (a) => (Array.isArray(a) ? a.filter((x) => !x).length : undefined),
-  countEq: (a, v) => (Array.isArray(a) ? a.filter((x) => x === v).length : undefined), countGt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x > v).length : undefined), countLt: (a, v) => (Array.isArray(a) ? num(a).filter((x) => x < v).length : undefined),
-  absdiff: (a, b) => Math.abs(a - b), diff: (a, b) => a - b, ratio: (a, b) => (b ? a / b : undefined), slope, wilsonLow: (k, n) => wilson(k, n)?.[0], wilsonWidth: (k, n) => { const w = wilson(k, n); return w && w[1] - w[0]; },
-  contrastMin: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.min(...pairs.map(([f, b]) => contrast(f, b))) : undefined), cvdMinDeltaE, deltaEMax: (pairs) => (Array.isArray(pairs) && pairs.length ? Math.max(...pairs.map(([a, b]) => deltaE(a, b))) : undefined),
-  flashesPerSecondMax, outlierCount: (pts, k, m) => knnOutliers(pts, k, m)?.length, injectedCaught: (pts, idx) => { const o = knnOutliers(pts); return o && (idx || []).every((i) => o.includes(i)); },
-  multiAttackerMaxErr, missing: (have, need) => (Array.isArray(have) && Array.isArray(need) ? need.filter((x) => !have.includes(x)).length : undefined),
-  extra: (have, allowed) => (Array.isArray(have) && Array.isArray(allowed) ? have.filter((x) => !allowed.includes(x)).length : undefined),
-  dupCount: (a) => (Array.isArray(a) ? a.length - new Set(a.map((x) => JSON.stringify(x))).size : undefined),
-  allEq: (a) => (Array.isArray(a) && a.length ? a.length >= 2 && a.every((x) => JSON.stringify(x) === JSON.stringify(a[0])) : undefined),
-  countWhere: (a, key) => (Array.isArray(a) ? a.filter((x) => x && x[key]).length : undefined), countWhereNot: (a, key) => (Array.isArray(a) ? a.filter((x) => !(x && x[key])).length : undefined),
-  maxOf: (a, key) => (Array.isArray(a) && a.length ? Math.max(...a.map((x) => Number(x?.[key]))) : undefined), minOf: (a, key) => (Array.isArray(a) && a.length ? Math.min(...a.map((x) => Number(x?.[key]))) : undefined),
-  countFieldsEq: (a, k1, k2) => (Array.isArray(a) ? a.filter((x) => x && x[k1] === x[k2]).length : undefined),
-  maxSimilarDistinct: (pairs) => (Array.isArray(pairs) ? pairs.filter((p) => !p.sameRoot && p.autoMerged).length : undefined),
-  coversTasks: (rows, devices, tasks) => devices.every(device =>
-    tasks.every(task => rows.some(row => row.device === device && row.task === task))),
-  creatorLogComplete: rows => {
-    if (!Array.isArray(rows) || rows.some(row => !row || !nonblank(row.observedOn) || !nonblank(row.sourceRef) || !nonblank(row.reason))) return undefined;
-    if (rows.some(row => row.sourceOpened !== true)) return undefined;
-    return rows.every(row => row.reviewed === true);
-  },
-  taggedLinks: (links, tag) => links.filter(link => {
-    try {
-      const url = new URL(link);
-      return ["http:", "https:"].includes(url.protocol) && url.searchParams.getAll(tag.replace(/=$/, "")).some(Boolean);
-    } catch { return false; }
-  }).length,
-  matchCount: (a, re) => (Array.isArray(a) ? a.filter((s) => new RegExp(re, "i").test(String(s))).length : undefined),
-};
-
-// ---------- pack access ----------
-export function getPath(o, p) { return String(p).split(".").reduce((a, k) => (a == null ? undefined : a[k]), o); }
-export function setPath(o, p, v) { const ks = String(p).split("."); let c = o; for (const k of ks.slice(0, -1)) { if (c[k] == null || typeof c[k] !== "object") c[k] = {}; c = c[k]; } if (v === "__DELETE__") delete c[ks.at(-1)]; else c[ks.at(-1)] = v; }
-export function validatePack(pack) {
-  if (!pack || typeof pack !== "object") return "evidence pack missing";
-  if (pack.status !== "VALID") return `evidence pack status is ${pack.status ?? "absent"}, not VALID`;
-  if (typeof pack.liveSha !== "string" || !pack.liveSha.trim()) return "no liveSha in the pack: no grade without live build identity";
-  if (typeof pack.gitSha !== "string" || !pack.gitSha.trim()) return "no gitSha in the pack";
-  if (typeof pack.packId !== "string" || !pack.packId.trim()) return "no packId in the pack";
-  if (!Array.isArray(pack.artifacts) || pack.artifacts.some(a => !a || typeof a.id !== "string" || !a.id.trim())) return "invalid artifacts list";
-  if (pack.openP0 != null && (!Number.isSafeInteger(pack.openP0) || pack.openP0 < 0)) return "invalid open P0 population";
-  if (new Set(pack.artifacts.map(a => a.id)).size !== pack.artifacts.length) return "duplicate artifact id";
-  return null;
-}
-const artifactIds = (pack) => new Set((pack.artifacts || []).map((a) => a.id));
-
-function observed(value) {
-  if (value == null || (typeof value === "number" && !Number.isFinite(value))) return false;
-  if (typeof value === "string") return value.trim().length > 0;
-  if (Array.isArray(value)) return value.length > 0 && value.every(observed);
-  if (typeof value === "object") return Object.keys(value).length > 0;
-  return true;
-}
-
-function resolveArg(tok, pack, profile, used) {
-  const t = tok.trim();
-  if (/^-?\d+(\.\d+)?(e-?\d+)?$/i.test(t)) return Number(t);
-  if (/^".*"$/.test(t) || /^'.*'$/.test(t)) return t.slice(1, -1);
-  if (/^\[.*\]$/.test(t)) return JSON.parse(t);
-  if (t === "true" || t === "false") return t === "true";
-  if (t.startsWith("P.")) { const v = getPath(profile, t.slice(2)); used.profile.push(t); return observed(v) ? v : undefined; }
-  used.groups.add(t.split(".")[0]); used.paths.push(t);
-  const value = getPath(pack.metrics || {}, t);
-  return observed(value) ? value : undefined;
-}
-function evalExpr(e, pack, profile, used) {
-  if (typeof e !== "string") return e;
-  const m = e.match(/^(\w+)\((.*)\)$/);
-  if (!m) return resolveArg(e, pack, profile, used);
-  const fn = FNS[m[1]]; if (!fn) throw new Error(`unknown lens function ${m[1]}`);
-  const parts = []; let depth = 0, cur = "";
-  for (const ch of m[2]) { if ((ch === "(" || ch === "[") && ++depth) cur += ch; else if ((ch === ")" || ch === "]") && depth--) cur += ch; else if (ch === "," && depth === 0) { parts.push(cur); cur = ""; } else cur += ch; }
-  parts.push(cur);
-  const args = parts.map((a) => (/^\s*\w+\(.*\)\s*$/.test(a) ? evalExpr(a.trim(), pack, profile, used) : resolveArg(a, pack, profile, used)));
-  if (args.some((a) => a === undefined)) return undefined;
-  try {
-    const value = fn(...args);
-    return observed(value) ? value : undefined;
-  } catch (error) {
-    if (!(error instanceof TypeError || error instanceof RangeError)) throw error;
-    return undefined;
-  }
-}
-const OPS = {
-  "<=": (a, b) => a <= b, "<": (a, b) => a < b, ">=": (a, b) => a >= b, ">": (a, b) => a > b, "==": (a, b) => JSON.stringify(a) === JSON.stringify(b), "!=": (a, b) => JSON.stringify(a) !== JSON.stringify(b),
-  in: (a, b) => Array.isArray(b) && b.includes(a), covers: (a, b) => Array.isArray(a) && Array.isArray(b) && b.every((x) => a.includes(x)),
-  all: (a) => Array.isArray(a) ? a.length > 0 && a.every(Boolean) : a && typeof a === "object" ? Object.values(a).length > 0 && Object.values(a).every(Boolean) : false,
-  none: (a) => Array.isArray(a) ? a.every((x) => !x) : a && typeof a === "object" ? Object.values(a).every((x) => !x) : false,
-  true: (a) => a === true, false: (a) => a === false, nonEmpty: (a) => (Array.isArray(a) ? a.length > 0 : typeof a === "string" ? a.length > 0 : a && typeof a === "object" ? Object.keys(a).length > 0 : false),
-};
-const UNARY = new Set(["all", "none", "true", "false", "nonEmpty"]);
-
-// Evaluates one computed spec (rubric line or growth check). Missing data gives U; never a defect.
-export function evalComputed(spec, pack, profile, sampleFields = {}, line, evidenceType, receiptPolicy, receiptFields = []) {
-  const used = { groups: new Set(), paths: [], profile: [] }, findings = [];
-  let level = 4, missing = spec.conds.length ? null : "no measured conditions";
-  if (spec.rowBinding) {
-    const binding = spec.rowBinding;
-    const rows = pack.metrics?.[binding.group]?.samples;
-    if (!validRows(rows) || !rows.every(row => boundRow(row, binding, profile))) {
-      missing = `metrics.${binding.group} needs the declared case provenance`;
-    }
-  }
-  for (const c of spec.conds) {
-    const [lhs, op, rhs, tier = "d"] = c;
-    const a = evalExpr(lhs, pack, profile, used), b = UNARY.has(op) ? undefined : evalExpr(rhs, pack, profile, used);
-    if (a === undefined || (!UNARY.has(op) && b === undefined)) { missing = missing || `${lhs}${UNARY.has(op) ? "" : ` or ${rhs}`} not in pack`; continue; }
-    if ((["<", "<=", ">", ">="].includes(op) && (!Number.isFinite(a) || !Number.isFinite(b))) ||
-        (["true", "false"].includes(op) && typeof a !== "boolean")) {
-      missing ||= `invalid measured type for ${lhs}`;
-      continue;
-    }
-    if (!OPS[op](a, b)) { findings.push(`${lhs} = ${JSON.stringify(a)} fails ${op}${UNARY.has(op) ? "" : ` ${rhs} (${JSON.stringify(b)})`}${c[4] ? `: ${c[4]}` : ""}`); level = Math.min(level, LEVEL_FOR_FAIL[tier] ?? 2); }
-  }
-  const ids = artifactIds(pack), ev = [];
-  for (const g of used.groups) {
-    const group = pack.metrics?.[g];
-    const fields = new Set(sampleFields[g] || ["measuredCases"]);
-    if (group && "measuredCases" in Object(group)) fields.add("measuredCases");
-    for (const field of fields) {
-      const value = group?.[field];
-      const count = Array.isArray(value) && observed(value) ? value.length : value;
-      if (!Number.isSafeInteger(count) || count <= 0) missing ||= `metrics.${g}.${field} needs a nonempty sample or positive case count`;
-      const minCases = profile?.bands?.minCases;
-      if (Number.isSafeInteger(minCases) && minCases >= 1) {
-        const observedCount = Array.isArray(value)
-          ? value.filter(row => typeof row?.caseId === "string" && row.caseId.trim() && row.status !== "NOT_RUN").length
-          : (Number.isSafeInteger(count) ? count : 0);
-        if (observedCount < minCases) {
-          missing ||= `metrics.${g}.${field} has ${observedCount} observed case(s); profile.bands.minCases requires ${minCases}`;
-        }
-      }
-    }
-    const artifact = group?.artifactsByLine?.[line] ?? group?.artifact;
-    if (ids.has(artifact)) ev.push(artifact);
-    else missing ||= `metrics.${g} has no artifact id present in pack.artifacts`;
-    if (receiptPolicy === "build-scope-line-v1") {
-      const receipt = pack.artifacts.find(item => item.id === artifact);
-      const boundContext = receiptFields.every(field => scalar(profile[field])
-        && receipt?.context?.[field] === profile[field]);
-      if (!receipt || group?.status === "NOT_RUN" || receipt.status === "NOT_RUN" || !boundContext || typeof receipt.source !== "string" || !receipt.source.trim()
-          || receipt.gitSha !== pack.gitSha || receipt.liveSha !== pack.liveSha
-          || typeof profile.scope !== "string" || !profile.scope.trim()
-          || receipt.scope !== profile.scope || receipt.lineId !== line) {
-        missing ||= `metrics.${g} needs a receipt for this build, scope and line`;
-      }
-    }
-  }
-  if (evidenceType && !pack.artifacts.some(a => ev.includes(a.id) && a.kind === evidenceType)) missing ||= `line needs ${evidenceType} evidence`;
-  if (missing) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: ${missing}`, evidenceMode: "pack-declared" };
-  return { level, evidenceIds: [...new Set(ev)], findings, evidenceMode: "pack-declared" };
-}
-// Judged lines: a human or model judgement is accepted only with evidence that exists in this pack and matches the line's evidence type.
-export function evalJudged(id, evidenceType, pack) {
-  const j = pack.judgements?.[id];
-  if (!j) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no judgement recorded" };
-  const ids = artifactIds(pack), kinds = Object.fromEntries((pack.artifacts || []).map((a) => [a.id, a.kind]));
-  if (![0, 1, 2, 3, 4].includes(j.level)) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement level not 0 to 4" };
-  if (typeof j.judge !== "string" || !j.judge.trim()) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement has no named judge" };
-  if (!Array.isArray(j.evidenceIds) || !j.evidenceIds.length || !j.evidenceIds.every((e) => ids.has(e))) return { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: judgement cites evidence that is not in this pack" };
-  if (evidenceType && !j.evidenceIds.some((e) => kinds[e] === evidenceType)) return { level: "U", evidenceIds: [], findings: [], reason: `UNMEASURED: line needs ${evidenceType} evidence` };
-  return { level: j.level, evidenceIds: j.evidenceIds, findings: j.level < 3 ? [j.note || "judged below pass"] : [], judge: j.judge };
-}
-
-// Contribution = weight * level / 4.
-export function scoreLevels(rubric, levels, applicable = true, openP0 = 0) {
-  let supported = 0, evaluated = 0, belowPass = 0;
-  for (const l of rubric.lines) { const lv = levels[l.id]; if (lv !== undefined && lv !== "U" && lv !== "NA") { supported += (l.weight * lv) / 4; evaluated += l.weight; if (lv < l.passAt) belowPass++; } }
-  const coverage = evaluated / 100;
-  return { supportedPoints: +supported.toFixed(2), coverage: +coverage.toFixed(2), grade: +supported.toFixed(2), verdict: openP0 > 0 ? "BLOCKED" : belowPass > 0 || coverage < 1 ? "CONDITIONAL" : "PASS",
-    interval: { low: +supported.toFixed(2), high: +(supported + (100 - evaluated)).toFixed(2), note: "low treats UNMEASURED as 0, high as full credit" } };
-}
-const key = (...p) => crypto.createHash("sha256").update(p.join("|")).digest("hex").slice(0, 16);
-
-// A case inventory belongs to the approved profile. Each observation cites the live build
-// and an artifact of the line's declared kind. Incomplete coverage earns U.
-const nonblank = value => typeof value === "string" && value.trim().length > 0;
-const receiptTypes = {
-  ids: value => Array.isArray(value) && value.length > 0 && value.every(nonblank) && new Set(value).size === value.length,
-  samples: value => Array.isArray(value) && value.length > 0 && value.every(x => Number.isFinite(x) && x >= 0),
-  text: nonblank, count: value => Number.isSafeInteger(value) && value >= 0,
-  positive: value => Number.isSafeInteger(value) && value > 0,
-  number: Number.isFinite, bool: value => typeof value === "boolean",
-  sha256: value => typeof value === "string" && /^[a-f0-9]{64}$/i.test(value),
-  color: value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)
-};
-function receiptLevel(rule, line, pack, profile, previous) {
-  const inventory = profile.cases?.[rule.name], rows = pack.receipts?.[rule.name];
-  const missing = reason => ({ level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: " + rule.name + " " + reason });
-  if (rule.inventorySource) {
-    const exportRecord = pack.populations?.[rule.name];
-    if (exportRecord?.source !== "read-only-export" || exportRecord.liveSha !== pack.liveSha ||
-        !pack.artifacts.some(a => a.id === exportRecord.artifact && a.kind === rule.inventorySource) ||
-        !Number.isSafeInteger(exportRecord.count) || exportRecord.count < 0) return missing("needs the reviewed intake export");
-    if (!Array.isArray(inventory) || exportRecord.count !== inventory.length) return missing("case list disagrees with intake export");
-    const memberRows = getPath({ metrics: pack.metrics }, rule.members.path);
-    if (!exportRecord.count && Array.isArray(rows) && rows.length === 0 && Array.isArray(memberRows) && memberRows.length === 0) {
-      return missing("has a verified empty intake export; zero executed cases");
-    }
-  }
-  const keyed = entries => Array.isArray(entries) && entries.length > 0 &&
-    entries.every(e => nonblank(e?.id)) && new Set(entries.map(e => e.id)).size === entries.length;
-  if (!keyed(inventory) || !keyed(rows) || rows.length !== inventory.length) return missing("needs one row for each approved case");
-  const context = { profile, metrics: pack.metrics };
-  if (rule.population) {
-    const source = getPath(context, rule.population);
-    if (rows.length !== (Array.isArray(source) ? source.length : source)) return missing("does not match the measured population");
-  }
-  if (rule.members) {
-    const { path, field, caseField } = rule.members;
-    const source = getPath(context, path);
-    const keys = inventory.map(c => c[caseField]);
-    if (!Array.isArray(source) || source.length !== keys.length || new Set(keys).size !== keys.length ||
-        !keys.every(k => source.some(record => record?.[field] === k))) return missing("does not match the source case IDs");
-  }
-  if (rule.axes) {
-    const axes = Object.entries(rule.axes);
-    let size = 1;
-    for (const [field, source] of axes) {
-      const axis = getPath(context, source);
-      if (!Array.isArray(axis) || !axis.length || new Set(axis).size !== axis.length ||
-          !rows.every(row => axis.includes(row[field]))) return missing("needs the approved " + field + " axis");
-      size *= axis.length;
-    }
-    const combinations = rows.map(row => JSON.stringify(axes.map(([field]) => row[field])));
-    if (rows.length !== size || new Set(combinations).size !== size) return missing("needs the complete case matrix");
-  }
-  if (previous.level === "U") return previous;
-  const cases = new Map(inventory.map(e => [e.id, e]));
-  const artifacts = new Map(pack.artifacts.map(a => [a.id, a.kind]));
-  const evidenceIds = new Set(previous.evidenceIds);
-  if (rule.inventorySource) evidenceIds.add(pack.populations[rule.name].artifact);
-  const findings = [...previous.findings];
-  let level = previous.level;
-  const mismatched = new Set();
-  let mismatchCap = 3;
-  for (const entry of rows) {
-    const row = { ...entry };
-    const target = cases.get(row.id);
-    if (!target || row.liveSha !== pack.liveSha || (row.status !== undefined && row.status !== "RUN") || artifacts.get(row.artifact) !== line.evidence) return missing("needs a current " + line.evidence + " for " + row.id);
-    evidenceIds.add(row.artifact);
-    for (const [field, type] of Object.entries(rule.fields)) {
-      const valid = type.startsWith("artifact:") ? artifacts.get(row[field]) === type.slice(9) : receiptTypes[type](row[field]);
-      if (!valid) return missing(row.id + " needs " + field + " (" + type + ")");
-      if (type.startsWith("artifact:")) evidenceIds.add(row[field]);
-    }
-    for (const [field, [fn, left, right]] of Object.entries(rule.derive || {})) {
-      const operations = { last: list => list.at(-1), ancestorBehind: (chain, live) => chain.includes(live) ? live !== chain.at(-1) : undefined, p95: FNS.p95, length: a => a.length, contrast, deltaE, diff: FNS.diff, ratio: FNS.ratio, absdiff: FNS.absdiff, different: (a, b) => a !== b };
-      row[field] = operations[fn](row[left], row[right]);
-    }
-    for (const [field, op, targetValue, cap] of rule.tests) {
-      const match = typeof targetValue === "string" && /^(case|row|profile|pack)\.(.+)$/.exec(targetValue);
-      const expected = match ? getPath({case: target, row, profile, pack}, targetValue) : targetValue;
-      const actual = row[field];
-      if (typeof actual !== typeof expected || !observed(expected)) return missing(row.id + " needs a comparable " + targetValue);
-      if (!OPS[op](actual, expected)) {
-        findings.push(rule.name + "/" + row.id + ": " + field + " fails " + op + " " + targetValue);
-        if (rule.matchRate?.fields.includes(field)) {
-          mismatched.add(row.id);
-          mismatchCap = Math.min(mismatchCap, cap);
-        } else level = Math.min(level, cap);
-      }
-    }
-  }
-  if (rule.matchRate) {
-    const minimum = getPath(context, rule.matchRate.minimum), matched = rows.length - mismatched.size;
-    if (!Number.isFinite(minimum) || minimum < 0 || minimum > 1) return missing("needs a match rate between zero and one");
-    if (getPath(context, rule.matchRate.matched) !== matched) {
-      findings.push(rule.name + ": reported matches disagree with decoded events");
-      level = Math.min(level, 1);
-    } else if (mismatched.size) level = Math.min(level, matched / rows.length >= minimum ? 3 : mismatchCap);
-  }
-  if (rule.spread) {
-    const maximum = getPath(context, rule.spread.maximum);
-    if (rows.length < 2 || !Number.isFinite(maximum)) return missing("needs two devices and an approved spread");
-    const values = rows.map(row => row[rule.spread.field]);
-    if (Math.max(...values) - Math.min(...values) > maximum) {
-      findings.push(rule.name + ": measured device spread exceeds the approved maximum");
-      level = Math.min(level, 1);
-    }
-  }
-  return { ...previous, level, findings, evidenceIds: [...evidenceIds] };
-}
-
-
-// Non-synthetic packs identify a producer's reviewed profile and the local artifact bytes.
-function canonical(value) {
-  if (Array.isArray(value)) return value.map(canonical);
-  if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])]));
-  return value;
-}
-function hashFile(file) {
-  const hash = crypto.createHash("sha256");
-  const fd = fs.openSync(file, "r"), buffer = Buffer.alloc(65536);
-  try {
-    let length;
-    while ((length = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, length));
-    return hash.digest("hex");
-  } finally { fs.closeSync(fd); }
-}
-function verifyLive(pack, profile, directory) {
-  if (pack.synthetic === true) return null;
-  const r = pack.producerReceipt;
-  if (!r || r.schema !== "game-evidence-v1" || !nonblank(r.producer) || !nonblank(r.profileId) ||
-      r.packId !== pack.packId || r.gitSha !== pack.gitSha || r.liveSha !== pack.liveSha) return "missing or incompatible producer receipt";
-  if (!directory) return "local evidence directory required to verify artifact bytes";
-  const digest = value => crypto.createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
-  if (r.artifactsSha256 !== digest(pack.artifacts)) return "artifact manifest differs from producer receipt";
-  if (r.profileSha256 !== digest(profile)) return "profile differs from producer receipt";
-  if (r.observationsSha256 !== digest([pack.metrics ?? {}, pack.receipts ?? {}, pack.judgements ?? {}, pack.populations ?? {}, pack.openP0 ?? 0])) return "observations differ from producer receipt";
-  if (!nonblank(r.device) || !nonblank(r.hook) || !pack.artifacts.some(a => a.id === r.gameplayArtifact && ["capture", "trace"].includes(a.kind))) return "missing gameplay sample, hook or device";
-  try {
-    const root = fs.realpathSync(directory);
-    for (const a of pack.artifacts) {
-      if (!nonblank(a.path) || path.isAbsolute(a.path) || !/^[a-f0-9]{64}$/i.test(a.sha256 || "")) return "missing artifact path or SHA-256";
-      const file = fs.realpathSync(path.resolve(root, a.path));
-      const rel = path.relative(root, file);
-      if (!rel || rel.startsWith(".." + path.sep) || rel === ".." || path.isAbsolute(rel) || !fs.statSync(file).isFile()) return "artifact outside local evidence files";
-      if (hashFile(file) !== a.sha256.toLowerCase()) return "artifact bytes differ from producer receipt";
-    }
-  } catch { return "artifact file unavailable"; }
-  return null;
-}
-
-
-// Approved rubric profiles mark lines (and, optionally, release blockers) not applicable before scoring.
-// Rule: inside a pillar, the applicable line takes the pillar's points; when a whole pillar is not applicable,
-// its points are shared out over the remaining lines in proportion to their weights. A single profile keeps
-// the weights written in the rubric (the validator checks they follow this rule).
-export function ruleWeights(R, notApplicable) {
-  const w = Object.fromEntries(R.lines.map((l) => [l.id, l.weight]));
-  let freed = 0;
-  // Group by pillar; the engine's embedded rubric has no pillar names, and line ids are always "<pillar-slug>:<n>".
-  const pillars = new Map();
-  for (const l of R.lines) { const k = l.pillar ?? String(l.id).split(":")[0]; if (!pillars.has(k)) pillars.set(k, []); pillars.get(k).push(l); }
-  for (const lines of pillars.values()) {
-    const open = lines.filter((l) => !notApplicable.has(l.id));
-    const total = lines.reduce((t, l) => t + l.weight, 0), current = open.reduce((t, l) => t + l.weight, 0);
-    for (const l of lines) w[l.id] = notApplicable.has(l.id) ? 0 : current ? (l.weight * total) / current : 0;
-    if (!open.length) freed += total;
-  }
-  const open = R.lines.filter((l) => w[l.id] > 0), current = open.reduce((t, l) => t + w[l.id], 0);
-  if (!open.length) return null;
-  if (freed) for (const l of open) w[l.id] = (w[l.id] * (current + freed)) / current;
-  return w;
-}
-export function profileWeights(R, pname) {
-  if (pname == null || pname === "" || (Array.isArray(pname) && !pname.length)) return { weights: null, names: [], offBlockers: new Set() };
-  const names = [].concat(pname);
-  const unknown = names.find((n) => typeof n !== "string" || !R.profiles?.[n]);
-  if (unknown !== undefined) return { error: `unknown rubric profile ${unknown}` };
-  const offBlockers = new Set(names.flatMap((n) => R.profiles[n].blockersNotApplicable || []));
-  if (names.length === 1) return { weights: R.profiles[names[0]].weights, names, offBlockers };
-  const na = new Set(names.flatMap((n) => Object.entries(R.profiles[n].weights).filter(([, w]) => w === 0).map(([id]) => id)));
-  const weights = ruleWeights(R, na);
-  return weights ? { weights, names, offBlockers } : { error: `rubric profiles ${names.join(", ")} leave no line to score` };
-}
-
-export function grade(LENS, pack, profileOverride, directory) {
-  const profile = { ...(pack?.profile || {}), ...(profileOverride || {}) };
-  const R = LENS.rubric, bad = validatePack(pack) || verifyLive(pack, profile, directory);
-  const head = { templateId: R.id, rubricVersion: R.version, rubricHash: R.hash, engine: { kit: KIT_VERSION, lens: LENS.lensVersion }, evidenceNote: "Synthetic examples use declared artifacts. For a real pack the engine checks local artifact bytes and the producer receipt. Measurements and producer identity still require owner review." };
-  if (bad) return { ...head, packId: pack?.packId ?? null, gitSha: pack?.gitSha ?? null, liveSha: pack?.liveSha ?? null, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: bad };
-  const base = { ...head, packId: pack.packId, gitSha: pack.gitSha, liveSha: pack.liveSha, synthetic: !!pack.synthetic };
-  if (LENS.applicability) { const v = getPath(pack.metrics || {}, LENS.applicability.path); if (v === false || v === undefined || v === null) return { ...base, applicable: false, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "PASS", reason: `N/A: ${LENS.applicability.gate}` }; }
-  if (R.receiptPolicy === "build-scope-line-v1" && profile.bands != null) {
-    const { floor, pass, target } = profile.bands;
-    if ([floor, pass, target].some(value => !Number.isFinite(value)) || !(0 < floor && floor < pass && pass < target && target <= 1)) {
-      return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null,
-        verdict: "INVALID", reason: "profile.bands requires 0 < floor < pass < target <= 1" };
-    }
-  }
-  // Optional. When set, a line with fewer observed cases than minCases reads U.
-  if (profile.bands != null && profile.bands.minCases != null) {
-    const minCases = profile.bands.minCases;
-    if (!Number.isSafeInteger(minCases) || minCases < 1) {
-      return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null,
-        verdict: "INVALID", reason: "profile.bands.minCases must be a positive integer when set" };
-    }
-  }
-  const levels = {}, lines = [], tickets = [];
-  // Approved rubric profile (for example single-language): reweights lines; a weight-0 line is N/A by profile and never a defect.
-  // Several profiles may be combined (for example ["no-aiming", "offline-only"]); see profileWeights.
-  const pname = profile.rubricProfile, applied = profileWeights(R, pname), pw = applied.weights;
-  if (applied.error) return { ...base, applicable: true, lines: [], supportedPoints: 0, coverage: 0, grade: null, verdict: "INVALID", reason: applied.error };
-  const RL = R.lines.map((l) => (pw && l.id in pw ? { ...l, weight: pw[l.id] } : l)), RW = { ...R, lines: RL };
-  for (const rl of RL) {
-    if (rl.weight === 0) { levels[rl.id] = "NA"; lines.push({ id: rl.id, kind: "profile", level: "NA", evidenceIds: [], findings: [], reason: `N/A by approved rubric profile ${applied.names.join(", ")}` }); continue; }
-    const spec = LENS.lines[rl.id];
-    let r = !spec ? { level: "U", evidenceIds: [], findings: [], reason: "UNMEASURED: no lens for this line" } : spec.kind === "judged" ? evalJudged(rl.id, rl.evidence, pack) : evalComputed(spec, pack, profile, R.sampleFields, rl.id, rl.evidence, R.receiptPolicy, R.receiptFields);
-    for (const rule of rl.receipts || []) {
-      if (r.level === "U" && !rule.inventorySource) break;
-      r = receiptLevel(rule, rl, pack, profile, r);
-    }
-    levels[rl.id] = r.level; lines.push({ id: rl.id, kind: spec?.kind ?? "none", ...r });
-    if (typeof r.level === "number" && r.level < rl.passAt) tickets.push({ key: key(R.id, rl.id, r.findings[0] || ""), lineId: rl.id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" });
-  }
-  const checks = Object.entries(LENS.checks || {}).map(([id, spec]) => { const r = evalComputed(spec, pack, profile, R.sampleFields); if (typeof r.level === "number" && r.level < 3) tickets.push({ key: key(R.id, id, r.findings[0] || ""), checkId: id, level: r.level, finding: r.findings[0] || "", evidenceIds: r.evidenceIds, state: "candidate" }); return { id, areas: spec.areas || [], pass: typeof r.level === "number" ? r.level >= 3 : null, ...r }; });
-  const blocking = [], unmeasuredBlockers = [];
-  // A blocker on a line that the approved rubric profile marks not applicable (weight 0) does not apply.
-  for (const rule of (R.releaseBlockers || []).filter((b) => RL.find((l) => l.id === b.line)?.weight !== 0 && !applied.offBlockers.has(b.id))) {
-    // Evaluate the safety evidence independently. A missing sibling metric cannot hide measured loss.
-    const result = evalComputed({ conds: [rule.condition] }, pack, profile, R.sampleFields, rule.line, rule.evidence, R.receiptPolicy, R.receiptFields);
-    if (result.level === "U") unmeasuredBlockers.push(rule.id);
-    else if (result.findings.length) blocking.push({ id: rule.id, reason: rule.reason, evidenceIds: result.evidenceIds });
-  }
-  for (const line of RL) for (const rule of line.receipts || []) {
-    if (!rule.blockOn || line.weight === 0) continue;
-    const rows = pack.receipts?.[rule.name], cases = profile.cases?.[rule.name];
-    if (!Array.isArray(rows) || !Array.isArray(cases)) continue;
-    for (const row of rows) {
-      if (!row || (row.status !== undefined && row.status !== "RUN") || row.liveSha !== pack.liveSha || !cases.some(c => c?.id === row.id) ||
-          !pack.artifacts.some(a => a.id === row.artifact && a.kind === line.evidence)) continue;
-      for (const [field, op, target] of rule.tests.filter(([field]) => rule.blockOn.includes(field))) {
-        const expected = typeof target === "string" && target.startsWith("profile.") ? getPath(profile, target.slice(8)) : target;
-        if (receiptTypes[rule.fields[field]](row[field]) && typeof row[field] === typeof expected && !OPS[op](row[field], expected)) {
-          blocking.push({ id: rule.name + "/" + row.id + "/" + field, reason: rule.description, evidenceIds: [row.artifact] });
-        }
-      }
-    }
-  }
-  if (R.receiptPolicy === "build-scope-line-v1" && pack.openP0 > 0) {
-    blocking.push({ id: "open-p0", reason: "The pack reports an unresolved P0.", evidenceIds: [] });
-  }
-  const score = scoreLevels(RW, levels, true, pack.openP0 || 0);
-  if (blocking.length) { score.verdict = "BLOCKED"; score.grade = 0; }
-  else if (unmeasuredBlockers.length && score.verdict === "PASS") score.verdict = "CONDITIONAL";
-  return { ...base, applicable: true, lines, ...(pname ? { rubricProfile: pname } : {}), ...score, ...(blocking.length || R.releaseBlockers?.length ? { blocking, unmeasuredBlockers } : {}), checks, tickets };
-}
-
-// ---------- fixtures ----------
-// When a pack sets minCases, a one-row failure would read U. Repeat the provided rows so the fixture stays a measured miss.
-function padMutationSet(set, minCases) {
-  if (!(minCases >= 1) || !set) return set;
-  const out = { ...set };
-  for (const [key, value] of Object.entries(out)) {
-    if (!Array.isArray(value) || value.length === 0 || value.length >= minCases) continue;
-    if (!value.every(row => row && typeof row.caseId === "string" && row.caseId.trim())) continue;
-    const padded = [...value];
-    let i = 0;
-    while (padded.length < minCases) {
-      const src = value[i % value.length];
-      i += 1;
-      const row = { ...src, caseId: `${src.caseId}-x${padded.length + 1}` };
-      if (typeof src.offerRef === "string" && src.offerRef) row.offerRef = `${src.offerRef}-x${padded.length + 1}`;
-      padded.push(row);
-    }
-    out[key] = padded;
-  }
-  return out;
-}
-
-export function mutations(LENS, good) {
-  const cases = [];
-  const minCases = good?.profile?.bands?.minCases;
-  const all = [...Object.entries(LENS.lines).map(([id, s]) => [id, s]), ...Object.entries(LENS.checks || {}).map(([id, s]) => [id, s])];
-  for (const [id, s] of all) {
-    if (s.kind === "judged") {
-      cases.push({ id: `${id}#empty`, line: id, expect: "U", set: { [`judgements.${id}.evidenceIds`]: [] } });
-      continue;
-    }
-    const { groups, paths } = inputs(s);
-    const empty = new Map();
-    for (const path of paths) if (Array.isArray(getPath(good.metrics, path))) empty.set(path, []);
-    for (const group of groups) for (const field of LENS.rubric.sampleFields?.[group] || ["measuredCases"]) {
-      const path = `${group}.${field}`;
-      empty.set(path, Array.isArray(getPath(good.metrics, path)) ? [] : 0);
-    }
-    for (const [path, value] of empty) cases.push({ id: `${id}#empty-${path}`, line: id, expect: "U", set: { [`metrics.${path}`]: value } });
-    for (const [i, n] of (s.neg || []).entries()) cases.push({ id: `${id}#neg${i + 1}`, line: id, expect: "fail", areas: s.areas || [], set: padMutationSet(n, minCases) });
-    const first = s.miss || s.conds.map((c) => String(c[0]).match(/(?<![\w.])(?!P\.)[a-zA-Z]\w*\.[\w.]+/)?.[0]).find(Boolean);
-    if (first) cases.push({ id: `${id}#missing`, line: id, expect: "U", areas: [], del: [`metrics.${first}`] });
-  }
-  for (const line of LENS.rubric.lines) for (const rule of line.receipts || []) {
-    const path = "receipts." + rule.name;
-    const common = { line: line.id, expect: "U" };
-    cases.push({ ...common, id: rule.name + "#missing-row", set: { [path]: good.receipts[rule.name].slice(1) } });
-    cases.push({ ...common, id: rule.name + "#stale", set: { [path + ".0.liveSha"]: "other-build" } });
-    cases.push({ ...common, id: rule.name + "#artifact", set: { [path + ".0.artifact"]: "unknown-artifact" } });
-  }
-  for (const line of Object.keys(LENS.lines)) for (const fixture of LENS.lines[line].cases || []) cases.push({ ...fixture, line });
-  for (const rule of LENS.rubric.releaseBlockers || []) {
-    cases.push({ id: rule.id, line: rule.line, expect: "BLOCKED", set: padMutationSet(rule.fixture, minCases) });
-  }
-  if (LENS.rubric.receiptPolicy === "build-scope-line-v1") {
-    cases.push({ id: "open-p0", line: null, expect: "BLOCKED", set: { openP0: 1 } });
-  }
-  return { note: "Generated from the lens spec. Measured failures drop below pass. Empty or missing samples give U. Release-blocker cases require BLOCKED and grade 0.", cases };
-}
-export function applyCase(good, c) { const p = JSON.parse(JSON.stringify(good)); for (const [k, v] of Object.entries(c.set || {})) setPath(p, k, v); for (const k of c.del || []) setPath(p, k, "__DELETE__"); return p; }
-export function runFixtures(LENS, good, { line = null } = {}) {
-  const fails = [], lv = (rec, id) => (rec.lines.find((l) => l.id === id) || rec.checks?.find((c) => c.id === id))?.level;
-  const base = grade(LENS, good);
-  if (base.verdict !== "PASS") fails.push(`good pack refused: ${base.reason}`);
-  for (const [id, s] of Object.entries(LENS.lines)) if (line === null || line === id) { const v = lv(base, id); if (s.kind !== "judged" && v !== "NA" && !(typeof v === "number" && v >= 3)) fails.push(`good pack should pass ${id}, got ${v}`); }
-  const cases = mutations(LENS, good).cases.filter((c) => line === null || c.line === line);
-  if (!cases.length) fails.push(`no fixtures for ${line ?? "suite"}`);
-  for (const c of cases) {
-    const result = grade(LENS, applyCase(good, c));
-    if (c.expect === "BLOCKED") {
-      if (result.verdict !== "BLOCKED" || result.grade !== 0 || !result.blocking?.some(b => b.id === c.id)) {
-        fails.push(`${c.id}: measured safety failure must block with grade 0`);
-      }
-      continue;
-    }
-    const got = lv(result, c.line);
-    const ok = c.expect === "fail" ? typeof got === "number" && got < 3 : got === c.expect;
-    if (!ok) fails.push(`${c.id}: expected ${c.expect}, got ${got}`);
-  }
-  for (const [label, mut] of [["INVALID status", { status: "INVALID" }], ["no liveSha", { liveSha: null }], ["no pack id", { packId: null }]]) { const r = grade(LENS, { ...good, ...mut }); if (r.verdict !== "INVALID" || r.grade !== null) fails.push(`NEGATIVE: ${label} must be refused`); }
-  for (const [id, s] of Object.entries(LENS.lines)) if (s.kind === "judged" && (!line || line === id)) { const p = JSON.parse(JSON.stringify(good)); p.judgements = p.judgements || {}; p.judgements[id] = { level: 4, judge: "fixture", evidenceIds: ["made-up-artifact-id"] }; if (lv(grade(LENS, p), id) !== "U") fails.push(`NEGATIVE: judged ${id} accepted an evidence id not in the pack`); }
-  for (const [pn, pd] of Object.entries(LENS.rubric.profiles || {})) if (!line) {
-    const r = grade(LENS, { ...good, profile: { ...(good.profile || {}), rubricProfile: pn } }); const zero = Object.entries(pd.weights).filter(([, w]) => w === 0).map(([k]) => k);
-    if (r.verdict === "INVALID" || !zero.every((z) => r.lines.find((l) => l.id === z)?.level === "NA")) fails.push(`NEGATIVE: rubric profile ${pn} must mark ${zero.join(", ")} N/A`);
-    for (const rule of LENS.rubric.releaseBlockers || []) {
-      if (!zero.includes(rule.line) && !(pd.blockersNotApplicable || []).includes(rule.id)) continue;
-      const mutated = applyCase(good, { set: rule.fixture });
-      const blocked = grade(LENS, { ...mutated, profile: { ...(mutated.profile || {}), rubricProfile: pn } });
-      if (blocked.blocking?.some((b) => b.id === rule.id)) fails.push(`NEGATIVE: release blocker ${rule.id} must not apply under rubric profile ${pn}`);
-    }
-  }
-  if (LENS.applicability && !line) { const p = JSON.parse(JSON.stringify(good)); setPath(p.metrics, LENS.applicability.path, "__DELETE__"); const r = grade(LENS, p); if (r.applicable !== false || r.grade !== null) fails.push("NEGATIVE: absent applicability input must give N/A with grade null"); }
-  return { status: fails.length ? "FAIL" : "PASS", cases: cases.length, fails };
-}
-
-
-function inputs(spec) {
-  const used = { groups: new Set(), paths: [], profile: [] };
-  for (const [lhs, op, rhs] of spec.conds || []) {
-    evalExpr(lhs, {}, {}, used);
-    if (!UNARY.has(op)) evalExpr(rhs, {}, {}, used);
-  }
-  return used;
-}
-
-// ---------- CLI ----------
-export function cli(LENS, metaUrl) {
-  // Resolve both sides so spaces, Windows drive letters, and symlinks compare equal.
-  if (path.resolve(process.argv[1] || "") !== fileURLToPath(metaUrl)) return;
-  const a = process.argv.slice(2), get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
-  if (a[0] === "--meta") {
-    const lines = Object.fromEntries(Object.entries(LENS.lines).map(([k, v]) => {
-      const rl = (LENS.rubric.lines || []).find((l) => l.id === k) || {};
-      const { groups, paths, profile } = inputs(v);
-      const populations = [...groups].flatMap(g => (LENS.rubric.sampleFields?.[g] || ["measuredCases"]).map(f => g + "." + f));
-      return [k, { ...(rl.receipts ? { receipts: rl.receipts } : {}), weight: rl.weight, fields: [...new Set([...paths, ...populations])], profile: [...new Set(profile)], kind: v.kind, ...(v.rowBinding ? { rowBinding: v.rowBinding } : {}), areas: v.areas || [], why: v.why || "", name: rl.name || "", level4: rl.level4 || "", level0: rl.level0 || "" }];
-    }));
-    console.log(JSON.stringify({ templateId: LENS.rubric.id, lensVersion: LENS.lensVersion, ...(LENS.rubric.receiptFields ? { receiptFields: LENS.rubric.receiptFields } : {}), lines, checks: Object.fromEntries(Object.entries(LENS.checks || {}).map(([k, v]) => {
-      const { groups, paths, profile } = inputs(v);
-      const populations = [...groups].flatMap(g => (LENS.rubric.sampleFields?.[g] || ["measuredCases"]).map(f => g + "." + f));
-      return [k, { areas: v.areas || [], why: v.why || "", fields: [...new Set([...paths, ...populations])], profile: [...new Set(profile)] }];
-    })) }, null, 1));
-    return;
-  }
-  if (a[0] === "--mutations") { console.log(JSON.stringify(mutations(LENS, JSON.parse(fs.readFileSync(a[1], "utf8"))), null, 1)); return; }
-  if (a[0] === "--fixtures" || a[0] === "--selftest") {
-    if (a.length !== 2 || !a[1]) { console.error("usage: node engine/lens.mjs --fixtures <good-pack.json>"); process.exit(2); }
-    const r = runFixtures(LENS, JSON.parse(fs.readFileSync(a[1], "utf8")));
-    console.log(JSON.stringify(r, null, 1));
-    if (r.status !== "PASS") process.exit(1);
-    return;
-  }
-  if (!a[0]) { console.error("usage: node engine/lens.mjs <pack.json> [--profile profile.json] | --meta | --mutations <good-pack.json> | --fixtures <good-pack.json>"); process.exit(2); }
-  try {
-    const pack = JSON.parse(fs.readFileSync(a[0], "utf8"));
-    const prof = get("--profile") ? JSON.parse(fs.readFileSync(get("--profile"), "utf8")) : null;
-    console.log(JSON.stringify(grade(LENS, pack, prof, path.dirname(path.resolve(a[0]))), null, 1));
-  } catch (error) {
-    console.log(JSON.stringify({ ...grade(LENS, null), reason: error.message }, null, 1));
-    process.exitCode = 1;
-  }
-}
-```
+- A part is missing, or one of the six files is in no part you have: stop, say which, and grade nothing.
+- A file cannot be written exactly as shown, or `node engine/lens.mjs fixtures/good-pack.json` does not print verdict PASS and grade 97.5 (coverage 1): stop, say which file, and grade nothing.
+- `node tests/test-lens-contract.mjs` or `node tests/lens-negative-fixtures.mjs` fails, when you have those files: stop and report the failure. A grade from a broken engine is not a grade.
+- Node is not available: say so, record the grade as NOT_RUN, and do not estimate one.
 
 ## engine/lens.mjs
 
 ```js
-// Stream-to-Devlog & Trailer Cut Director lens 1.1.0 for rubric gbf-10-trailer-cut-director v1.3.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
+// Trailer Director lens 3.1.0 for rubric gbf-10-trailer-director v3.1.0. Created by @meta_alchemist (https://x.com/meta_alchemist).
 // Data-only spec evaluated by lens-kit.mjs. Run: node engine/lens.mjs <pack.json>   (or --meta)
 import { cli } from "./lens-kit.mjs";
-export const LENS = {"lensVersion":"1.1.0","rubric":{"id":"gbf-10-trailer-cut-director","version":"1.3.0","hash":"sha256:182be69cbbd9d39c54901a50a5cff6029488eb546263cc8ddddc125a00779b6e","sampleFields":{"shots":["total"],"claims":["claimsChecked"],"edl":["decisionsRecorded"],"cropFraming":["shots"],"redaction":["framesScanned","totalFrames"],"recovery":["interruptionsInjected"],"captions":["totalCues"],"licensing":["tracks"]},"releaseBlockers":[],"lines":[{"id":"authentic-gameplay:1","weight":10,"passAt":3,"evidence":"capture","name":"Build-bound shots","level4":"Every shot is from the graded build and named in the pack","level0":"Shots from an unknown build"},{"id":"authentic-gameplay:2","weight":10,"passAt":3,"evidence":"static","name":"No unavailable features implied","level4":"No claim implies gameplay that is not in the build","level0":"A shot or line implies an unavailable feature"},{"receipts":[{"name":"editDecisions","description":"Match each source shot and build to its final edit decision. Store in and out frames on the same timeline.","fields":{"shot":"text","sourceBuild":"text","sourceClip":"artifact:capture","inFrame":"count","outFrame":"positive","decision":"text"},"tests":[["shot","==","case.shot",1],["sourceBuild","==","pack.liveSha",1],["outFrame",">","row.inFrame",1]],"population":"metrics.shots.total"}],"id":"readable-story:1","weight":10,"passAt":3,"evidence":"static","name":"Edit decisions recorded","level4":"Source clips and edit decisions are recorded. Every approved editDecisions case passes.","level0":"No edit record"},{"id":"readable-story:2","weight":10,"passAt":3,"evidence":"capture","name":"Action readable in the main wide cut","level4":"Subjects and intended action read in the main wide cut at playback size","level0":"Action unreadable"},{"id":"composition:1","weight":10,"passAt":3,"evidence":"capture","name":"Action and essential UI kept in the approved crop","level4":"Required action and UI context survive the approved crop.","level0":"Crop loses the action"},{"receipts":[{"name":"finalReview","description":"Review every final cut and channel, including audio, picture, captions, titles, filename and embedded metadata. Review the rendered file after packaging.","fields":{"cut":"text","channel":"text","expectedUnits":"positive","checkedUnits":"positive","hits":"count","reviewer":"text","deliverable":"artifact:capture"},"tests":[["cut","==","case.cut",1],["channel","==","case.channel",1],["expectedUnits","==","case.expectedUnits",1],["checkedUnits","==","row.expectedUnits",1],["hits","==",0,0]],"axes":{"cut":"profile.deliveryCuts","channel":"profile.reviewChannels"}}],"id":"composition:2","weight":10,"passAt":3,"evidence":"capture","name":"Sensitive information redacted","level4":"Player names and other sensitive items are redacted where required. All approved `finalReview` cases pass on the reviewed build.","level0":"A final cut contains a confirmed unredacted sensitive item."},{"receipts":[{"name":"decodedCuts","description":"Compare independent decoder output against each required delivery format, including dimensions, frame rate and encoding.","fields":{"width":"positive","height":"positive","fps":"number","codec":"text","decoder":"text","rights":"artifact:static"},"tests":[["width","==","case.width",1],["height","==","case.height",1],["fps","==","case.fps",1],["codec","==","case.codec",1]],"axes":{"id":"profile.deliveryCuts"}}],"id":"technical-export:1","weight":10,"passAt":3,"evidence":"capture","name":"Approved delivery cuts exported and decoded","level4":"Every approved delivery cut: size, length, frames, independent decode and audio sync all pass; unrendered means 0. All approved `decodedCuts` cases pass on the reviewed build.","level0":"No real export (unrendered scores 0)"},{"id":"technical-export:2","weight":10,"passAt":3,"evidence":"capture","name":"Recovery after interruption","level4":"Recording and export recover after interruption without corrupting the clip","level0":"An interrupted export corrupts the clip"},{"receipts":[{"name":"captionAlignment","description":"Match each expected speech cue to the decoded caption track by ID and time.","fields":{"cue":"text","caption":"text","offsetMs":"count"},"tests":[["cue","==","case.cue",1],["caption","==","case.caption",1],["offsetMs","<=","case.maxOffsetMs",2]],"population":"metrics.captions.totalCues","matchRate":{"fields":["caption","offsetMs"],"minimum":"profile.minCaptionMatch","matched":"metrics.captions.matchedCues"}}],"id":"accessible-delivery:1","weight":10,"passAt":3,"evidence":"capture","name":"Captions","level4":"Captions match speech and key sounds. All approved `captionAlignment` cases pass on the reviewed build.","level0":"No captions"},{"id":"accessible-delivery:2","weight":10,"passAt":3,"evidence":"capture","name":"Sound check","level4":"Loudness and sync checked on the decoded file","level0":"Loudness or true peak outside the profile on the decoded file"}]},"lines":{"authentic-gameplay:1":{"kind":"computed","why":"every shot from the graded build and named","conds":[["shots.fromGradedBuild","==","shots.total","h"],["shots.namedInPack","==","shots.total"]],"neg":[{"metrics.shots.fromGradedBuild":12}]},"authentic-gameplay:2":{"kind":"computed","why":"no claim implies missing gameplay","conds":[["claims.claimsChecked",">=",1],["claims.unavailableImplied","==",0,"h"]],"neg":[{"metrics.claims.unavailableImplied":1}]},"readable-story:1":{"kind":"computed","why":"source clips and edit decisions recorded","conds":[["edl.sourceClipsRecorded","true",null],["edl.decisionsRecorded",">=","shots.total"]],"neg":[{"metrics.edl.decisionsRecorded":2}],"cases":[{"id":"editDecisions#empty-segment","expect":1,"set":{"receipts.editDecisions.0.outFrame":10}}]},"readable-story:2":{"kind":"judged","why":"whether action reads in 16:9 is a viewing judgement"},"composition:1":{"kind":"computed","why":"every 9:16 shot keeps an action point and HUD context","conds":[["cropFraming.shotsWithActionPoint","==","cropFraming.shots"],["cropFraming.hudContextKept","true",null],["cropFraming.cut","in","P.deliveryCuts","h"]],"neg":[{"metrics.cropFraming.shotsWithActionPoint":9}],"areas":["safe-zones"]},"composition:2":{"kind":"computed","areas":["redaction"],"why":"no unredacted player names","conds":[["redaction.framesScanned",">",0],["redaction.namesVisibleUnredacted","==",0,"h"],["redaction.framesScanned","==","redaction.totalFrames","h"]],"neg":[{"metrics.redaction.namesVisibleUnredacted":1},{"metrics.redaction.framesScanned":2399}],"cases":[{"id":"finalReview#unscanned","expect":1,"set":{"receipts.finalReview.0.checkedUnits":1199}},{"id":"finalReview#sensitive-hit","expect":0,"set":{"receipts.finalReview.0.hits":1}}]},"technical-export:1":{"kind":"computed","why":"desktop and phone exports: size, length, decode, sync; unrendered gives 0","conds":[["exports.rendered","true",null,"h"],["exports.lengthS","<=","P.maxLengthS"],["exports.independentDecodeOk","true",null],["exports.avSyncMs","<=","P.maxAvSyncMs"]],"neg":[{"metrics.exports.avSyncMs":120}],"areas":["platform-exports","export-decode-sync"],"cases":[{"id":"decodedCuts#wrong-size","expect":1,"set":{"receipts.decodedCuts.0.width":120}}]},"technical-export:2":{"kind":"computed","why":"interrupted recordings recover without corruption","conds":[["recovery.interruptionsInjected",">=",1],["recovery.corruptedOutputs","==",0,"h"]],"neg":[{"metrics.recovery.corruptedOutputs":1}]},"accessible-delivery:1":{"kind":"computed","why":"caption cue match rate","conds":[["ratio(captions.matchedCues,captions.totalCues)",">=","P.minCaptionMatch"],["captions.matchedCues","<=","captions.totalCues"]],"neg":[{"metrics.captions.matchedCues":0,"receipts.captionAlignment.0.caption":"wrong","receipts.captionAlignment.1.caption":"wrong"},{"metrics.captions.matchedCues":3}],"cases":[{"id":"captionAlignment#wrong-caption","expect":1,"set":{"receipts.captionAlignment.0.caption":"other","metrics.captions.matchedCues":1}},{"id":"caption-match-at-approved-floor","expect":3,"set":{"receipts.captionAlignment.0.caption":"other","metrics.captions.matchedCues":1,"profile.minCaptionMatch":0.5}}]},"accessible-delivery:2":{"kind":"computed","areas":["loudness"],"why":"integrated loudness on the decoded file","conds":[["sound.checkedOnDecodedFile","true",null,"h"],["absdiff(sound.integratedLufs,P.targetLufs)","<=","P.lufsTolerance"],["sound.truePeakDb","<=","P.maxTruePeakDb"]],"neg":[{"metrics.sound.integratedLufs":-8}]}},"checks":{"licensed-music":{"areas":["licensing"],"why":"every music track licensed","conds":[["licensing.licensedTracks","==","licensing.tracks"]],"neg":[{"metrics.licensing.licensedTracks":0}]}}};
+export const LENS = {"lensVersion":"3.1.0","rubric":{"id":"gbf-10-trailer-director","version":"3.1.0","hash":"sha256:4bbc30b36a1e384dcf07b17e4eac67dd2f04beddc5178e4ff11739c9e797ece1","sampleFields":{"shots":["total"],"claims":["claimsMade"],"edl":["decisionsRecorded"],"cropFraming":["shots"],"redaction":["framesScanned","totalFrames"],"safeAreas":["cutsChecked"],"recovery":["interruptionsInjected"],"captions":["totalCues"],"licensing":["tracks"]},"releaseBlockers":[{"id":"unlicensed-music","line":"technical-export:1","evidence":"static","reason":"unlicensed-music: The cut uses an unlicensed music track (licensing.licensedTracks != licensing.tracks). Clear or replace every track before release.","condition":["licensing.licensedTracks","==","licensing.tracks"],"fixture":{"metrics.licensing.licensedTracks":0}},{"id":"unredacted-sensitive","line":"composition:2","evidence":"capture","reason":"unredacted-sensitive: Unredacted player names or sensitive information appear in the exported cut (redaction.namesVisibleUnredacted > 0 or any finalReview channel hits > 0).","condition":["redaction.namesVisibleUnredacted","==",0],"fixture":{"metrics.redaction.namesVisibleUnredacted":1}}],"lines":[{"id":"authentic-gameplay:1","weight":10,"passAt":3,"evidence":"capture","name":"Build-bound shots","level4":"Every shot is named in the pack and comes from the graded build (or, for a before-and-after devlog, is an approved comparison shot visibly labelled on screen as an earlier build).","level0":"A shot comes from an unapproved build or an older-build devlog comparison shot lacks an on-screen label (shots.unlabelledOlderBuildShots > 0 or non-comparison shots != shots.fromGradedBuild)."},{"id":"authentic-gameplay:2","weight":10,"passAt":3,"evidence":"static","name":"No unavailable features implied","level4":"Every claim made in the cut (claims.claimsChecked == claims.claimsMade) is audited against the build and none implies unavailable gameplay.","level0":"A shot, caption or title implies gameplay or a feature absent from the build (claims.unavailableImplied > 0)."},{"receipts":[{"name":"editDecisions","description":"Match each source shot and its owner-approved expectedBuild to its final edit decision on the same timeline. For devlog before-and-after comparison shots from an earlier build, set case.requireBuildLabel to true and verify the on-screen earlier-build label.","fields":{"shot":"text","sourceBuild":"text","buildLabelVisible":"bool","sourceClip":"artifact:capture","inFrame":"count","outFrame":"positive","decision":"text"},"tests":[["shot","==","case.shot",1],["sourceBuild","==","case.expectedBuild",1],["buildLabelVisible","==","case.requireBuildLabel",1],["outFrame",">","row.inFrame",1]],"population":"metrics.shots.total"}],"id":"readable-story:1","weight":10,"passAt":3,"evidence":"static","name":"Opening hook, end card and edit decisions","level4":"Real gameplay appears within profile.maxHookS, the end card includes every item in profile.endCardItems, and every approved editDecisions receipt passes.","level0":"No source clip record exists (edl.sourceClipsRecorded is false)."},{"id":"readable-story:2","weight":10,"passAt":3,"evidence":"capture","name":"Action readable in the main wide cut","level4":"Subjects, pacing and intended action read effortlessly at playback size throughout the main wide cut.","level0":"A named reviewer judges the action unreadable at playback size in the main wide cut."},{"receipts":[{"name":"cropChecks","description":"Verify framing for every non-wide cropped cut listed in profile.cropCuts (such as 9:16 vertical, 1:1 square or 4:5 portrait).","fields":{"cut":"text","shots":"positive","shotsWithActionPoint":"count","hudContextKept":"bool"},"tests":[["cut","==","case.cut",1],["shots","==","case.shots",1],["shotsWithActionPoint","==","row.shots",0],["hudContextKept","==",true,2]],"axes":{"cut":"profile.cropCuts"}}],"id":"composition:1","weight":10,"passAt":3,"evidence":"capture","name":"Action and essential UI kept in every approved crop","level4":"Every shot in every cropped cut listed in profile.cropCuts keeps its action point and essential UI context, and all cropChecks receipts pass (wide-only deliveries mark this N/A via wide-only).","level0":"A cropped cut loses an action point in at least one shot (cropFraming.shotsWithActionPoint != cropFraming.shots or a cropChecks receipt has shotsWithActionPoint != shots)."},{"receipts":[{"name":"finalReview","description":"Review every final cut and channel, including audio, picture, captions, titles, filename and embedded metadata. Review the rendered file after packaging.","fields":{"cut":"text","channel":"text","expectedUnits":"positive","checkedUnits":"positive","hits":"count","reviewer":"text","deliverable":"artifact:capture"},"tests":[["cut","==","case.cut",1],["channel","==","case.channel",1],["expectedUnits","==","case.expectedUnits",1],["checkedUnits","==","row.expectedUnits",1],["hits","==",0,0]],"axes":{"cut":"profile.deliveryCuts","channel":"profile.reviewChannels"},"blockOn":["hits"],"blockReason":"unredacted-sensitive: Confirmed unredacted sensitive item in a finalReview channel."}],"id":"composition:2","weight":10,"passAt":3,"evidence":"capture","name":"Sensitive information redacted","level4":"Every frame and review channel of every final cut is scanned with zero unredacted player names or sensitive items, and all finalReview receipts pass.","level0":"A final cut contains a confirmed unredacted sensitive item (redaction.namesVisibleUnredacted > 0 or a finalReview receipt hits > 0; also blocks release)."},{"receipts":[{"name":"decodedCuts","description":"Compare independent decoder output against each required delivery format, including dimensions, frame rate, encoding, per-cut length and rights artifact (loudness and true peak are checked under accessible-delivery:2 cutLoudness).","fields":{"width":"positive","height":"positive","fps":"number","codec":"text","lengthS":"number","decoder":"text","rights":"artifact:static"},"tests":[["width","==","case.width",1],["height","==","case.height",1],["fps","==","case.fps",1],["codec","==","case.codec",1],["lengthS","<=","case.maxLengthS",2]],"axes":{"id":"profile.deliveryCuts"}}],"id":"technical-export:1","weight":10,"passAt":3,"evidence":"capture","name":"Approved delivery cuts exported and decoded","level4":"Every approved delivery cut renders and decodes independently at its target width, height, fps, codec and per-cut maxLengthS, within profile.maxAvSyncMs.","level0":"No real rendered export exists (exports.rendered is false)."},{"id":"technical-export:2","weight":10,"passAt":3,"evidence":"capture","name":"Safe areas and platform overlay clearance","level4":"Every delivery cut in profile.deliveryCuts keeps titles, captions and essential UI inside safe areas and clear of destination platform buttons.","level0":"Captions, titles or essential UI are clipped outside safe areas in an exported cut (safeAreas.clippedCaptionsOrUi > 0)."},{"receipts":[{"name":"captionAlignment","description":"Match each expected speech cue to the decoded caption track by ID and timestamps in milliseconds (captionMs and cueMs; offsetMs is derived as absdiff(captionMs, cueMs) so both early and late captions are measured).","fields":{"cue":"text","caption":"text","captionMs":"count","cueMs":"count"},"tests":[["cue","==","case.cue",1],["caption","==","case.caption",1],["offsetMs","<=","case.maxOffsetMs",2]],"derive":{"offsetMs":["absdiff","captionMs","cueMs"]},"population":"metrics.captions.totalCues","matchRate":{"fields":["caption","offsetMs"],"minimum":"profile.minCaptionMatch","matched":"metrics.captions.matchedCues"}}],"id":"accessible-delivery:1","weight":10,"passAt":3,"evidence":"capture","name":"Captions","level4":"Decoded captions match speech and key sounds across every approved captionAlignment case (cuts with no speech or key sounds to caption mark this N/A via no-captions-needed).","level0":"Not emitted by this automated line; missing caption tracks or impossible caption counts read U, cue or text mismatches below profile.minCaptionMatch give level 1, and when the matched share falls below profile.minCaptionMatch, a timing offset above case.maxOffsetMs gives level 2."},{"receipts":[{"name":"cutLoudness","description":"Measure integrated loudness (LUFS) and true peak (dBTP) on every decoded delivery cut in profile.deliveryCuts (single authoritative loudness gate; not duplicated in technical-export:1).","fields":{"integratedLufs":"number","targetLufs":"number","truePeakDb":"number","decoder":"text"},"tests":[["targetLufs","==","case.targetLufs",1],["lufsDelta","<=","case.lufsTolerance",2],["truePeakDb","<=","case.maxTruePeakDb",1]],"axes":{"id":"profile.deliveryCuts"},"derive":{"lufsDelta":["absdiff","integratedLufs","targetLufs"]}}],"id":"accessible-delivery:2","weight":10,"passAt":3,"evidence":"capture","name":"Sound check","level4":"Integrated loudness and true peak are measured on every decoded delivery cut and stay within profile.targetLufs, profile.lufsTolerance, profile.maxTruePeakDb and every approved cutLoudness case.","level0":"Loudness was not measured on the decoded export file (sound.checkedOnDecodedFile is false)."}],"profiles":{"wide-only":{"reason":"The trailer or devlog ships in wide format only, with no cropped cut. Select only after the owner approves it, before scoring.","weights":{"composition:1":0,"composition:2":20}},"no-captions-needed":{"reason":"The cut has no speech, narration or essential non-visual audio cues to caption. Select only after the owner approves it, before scoring.","weights":{"accessible-delivery:1":0,"accessible-delivery:2":20}},"no-music":{"reason":"The cut contains no music tracks, so the unlicensed-music release blocker does not apply (all line weights stay unchanged). Select only after the owner approves it, before scoring.","weights":{"technical-export:1":10},"blockersNotApplicable":["unlicensed-music"]}}},"lines":{"authentic-gameplay:1":{"kind":"computed","why":"every shot is named and from the graded build (or an approved, on-screen-labelled earlier-build comparison shot in a devlog)","conds":[["diff(shots.total,shots.labelledComparisonShots)","==","shots.fromGradedBuild","zero"],["shots.unlabelledOlderBuildShots","==",0,"zero"],["shots.namedInPack","==","shots.total","d"],["shots.fromGradedBuild",">=",0,"u"],["shots.labelledComparisonShots",">=",0,"u"],["shots.unlabelledOlderBuildShots",">=",0,"u"],["shots.namedInPack",">=",0,"u"],["shots.namedInPack","<=","shots.total","u"]],"neg":[{"metrics.shots.fromGradedBuild":10},{"metrics.shots.unlabelledOlderBuildShots":1},{"metrics.shots.namedInPack":11}],"cases":[{"id":"shots#neg-fromGraded","expect":"U","set":{"metrics.shots.fromGradedBuild":-1}},{"id":"shots#neg-comparison","expect":"U","set":{"metrics.shots.labelledComparisonShots":-1}},{"id":"shots#neg-unlabelled","expect":"U","set":{"metrics.shots.unlabelledOlderBuildShots":-1}},{"id":"shots#neg-named","expect":"U","set":{"metrics.shots.namedInPack":-1}},{"id":"shots#named-gt-total","expect":"U","set":{"metrics.shots.namedInPack":15}}]},"authentic-gameplay:2":{"kind":"computed","why":"every claim is audited and none implies unavailable gameplay","conds":[["claims.claimsChecked","==","claims.claimsMade","d"],["claims.unavailableImplied","==",0,"zero"],["claims.claimsChecked",">=",0,"u"],["claims.claimsChecked","<=","claims.claimsMade","u"],["claims.unavailableImplied",">=",0,"u"]],"neg":[{"metrics.claims.claimsChecked":7},{"metrics.claims.unavailableImplied":1}],"cases":[{"id":"claims#neg-checked","expect":"U","set":{"metrics.claims.claimsChecked":-1}},{"id":"claims#checked-gt-made","expect":"U","set":{"metrics.claims.claimsChecked":12}},{"id":"claims#neg-unavailable","expect":"U","set":{"metrics.claims.unavailableImplied":-1}}]},"readable-story:1":{"kind":"computed","why":"opening gameplay hook within budget, complete end card and full edit decision list","conds":[["edl.sourceClipsRecorded","true",null,"zero"],["edl.decisionsRecorded",">=","shots.total","h"],["edl.firstGameplayS","<=","P.maxHookS","d"],["edl.endCardHas","covers","P.endCardItems","d"],["edl.firstGameplayS",">=",0,"u"]],"neg":[{"metrics.edl.sourceClipsRecorded":false},{"metrics.edl.decisionsRecorded":10},{"metrics.edl.firstGameplayS":9.5},{"metrics.edl.endCardHas":["title","platforms"]}],"cases":[{"id":"editDecisions#empty-segment","expect":1,"set":{"receipts.editDecisions.0.inFrame":120,"receipts.editDecisions.0.outFrame":120}},{"id":"editDecisions#wrong-build","expect":1,"set":{"receipts.editDecisions.0.sourceBuild":"unapproved-sha"}},{"id":"editDecisions#wrong-shot","expect":1,"set":{"receipts.editDecisions.0.shot":"other-shot"}},{"id":"editDecisions#wrong-build-label","expect":1,"set":{"receipts.editDecisions.0.buildLabelVisible":true}},{"id":"edl#neg-hook","expect":"U","set":{"metrics.edl.firstGameplayS":-1}}]},"readable-story:2":{"kind":"judged","why":"whether subjects and action read clearly in the main wide cut at playback size (viewing judgement)","cases":[{"id":"readable-story:2#wrong-kind","expect":"U","set":{"judgements.readable-story:2.evidenceIds":["art-edl"]}},{"id":"readable-story:2#made-up-id","expect":"U","set":{"judgements.readable-story:2.evidenceIds":["no-such-capture"]}},{"id":"readable-story:2#below-pass","expect":"fail","set":{"judgements.readable-story:2.level":2}}]},"composition:1":{"kind":"computed","why":"every shot in every approved cropped cut keeps an action point and essential UI context","conds":[["cropFraming.shotsWithActionPoint","==","cropFraming.shots","zero"],["cropFraming.hudContextKept","true",null,"d"],["cropFraming.cutsChecked","covers","P.cropCuts","h"],["P.deliveryCuts","covers","P.cropCuts","u"],["cropFraming.shotsWithActionPoint",">=",0,"u"],["cropFraming.shotsWithActionPoint","<=","cropFraming.shots","u"]],"neg":[{"metrics.cropFraming.shotsWithActionPoint":9},{"metrics.cropFraming.hudContextKept":false},{"metrics.cropFraming.cutsChecked":["wide"]}],"areas":["safe-zones"],"cases":[{"id":"cropChecks#lost-action","expect":0,"set":{"receipts.cropChecks.0.shotsWithActionPoint":11}},{"id":"cropChecks#lost-hud","expect":2,"set":{"receipts.cropChecks.0.hudContextKept":false}},{"id":"cropChecks#wrong-shots","expect":1,"set":{"receipts.cropChecks.0.shots":11,"receipts.cropChecks.0.shotsWithActionPoint":11}},{"id":"cropFraming#unlisted-cropCut","expect":"U","set":{"profile.deliveryCuts":["wide"]}},{"id":"cropFraming#neg-action","expect":"U","set":{"metrics.cropFraming.shotsWithActionPoint":-1}},{"id":"cropFraming#action-gt-shots","expect":"U","set":{"metrics.cropFraming.shotsWithActionPoint":15}}]},"composition:2":{"kind":"computed","areas":["redaction"],"why":"every frame and channel scanned with zero unredacted player names or sensitive items","conds":[["redaction.framesScanned","==","redaction.totalFrames","h"],["redaction.namesVisibleUnredacted","==",0,"zero"],["redaction.framesScanned","<=","redaction.totalFrames","u"],["redaction.namesVisibleUnredacted",">=",0,"u"]],"neg":[{"metrics.redaction.namesVisibleUnredacted":1},{"metrics.redaction.framesScanned":2399}],"cases":[{"id":"finalReview#unscanned","expect":1,"set":{"receipts.finalReview.0.checkedUnits":1199}},{"id":"finalReview#wrong-expectedUnits","expect":1,"set":{"receipts.finalReview.0.expectedUnits":900,"receipts.finalReview.0.checkedUnits":900}},{"id":"finalReview#wrong-cut","expect":1,"set":{"receipts.finalReview.0.cut":"vertical","receipts.finalReview.6.cut":"wide"}},{"id":"finalReview#wrong-channel","expect":1,"set":{"receipts.finalReview.0.channel":"audio","receipts.finalReview.1.channel":"picture"}},{"id":"finalReview/wide-picture/hits","expect":"BLOCKED","set":{"receipts.finalReview.0.hits":1}},{"id":"finalReview/wide-audio/hits","expect":"BLOCKED","set":{"receipts.finalReview.1.hits":1}},{"id":"redaction#scanned-gt-total","expect":"U","set":{"metrics.redaction.framesScanned":2500}},{"id":"redaction#neg-unredacted","expect":"U","set":{"metrics.redaction.namesVisibleUnredacted":-1}}]},"technical-export:1":{"kind":"computed","why":"every approved delivery cut meets size, fps, codec, per-cut length, independent decode and audio-video sync limits; unrendered gives 0","conds":[["exports.rendered","true",null,"zero"],["exports.lengthS","<=","P.maxLengthS","d"],["exports.independentDecodeOk","true",null,"h"],["exports.avSyncMs","<=","P.maxAvSyncMs","d"],["exports.lengthS",">",0,"u"],["exports.avSyncMs",">=",0,"u"]],"neg":[{"metrics.exports.rendered":false},{"metrics.exports.lengthS":120},{"metrics.exports.independentDecodeOk":false},{"metrics.exports.avSyncMs":120}],"areas":["platform-exports","export-decode-sync"],"cases":[{"id":"decodedCuts#wrong-width","expect":1,"set":{"receipts.decodedCuts.0.width":120}},{"id":"decodedCuts#wrong-height","expect":1,"set":{"receipts.decodedCuts.0.height":720}},{"id":"decodedCuts#wrong-fps","expect":1,"set":{"receipts.decodedCuts.0.fps":24}},{"id":"decodedCuts#wrong-codec","expect":1,"set":{"receipts.decodedCuts.0.codec":"vp9"}},{"id":"decodedCuts#vertical-too-long","expect":2,"set":{"receipts.decodedCuts.1.lengthS":85}},{"id":"exports#zero-length","expect":"U","set":{"metrics.exports.lengthS":0}},{"id":"exports#neg-avSync","expect":"U","set":{"metrics.exports.avSyncMs":-5}}]},"technical-export:2":{"kind":"computed","areas":["safe-zones"],"why":"every delivery cut keeps captions, titles and essential UI inside safe areas and clear of platform buttons","conds":[["safeAreas.cutsChecked","covers","P.deliveryCuts","h"],["safeAreas.clippedCaptionsOrUi","==",0,"zero"],["safeAreas.platformOverlayCollisions","==",0,"d"],["safeAreas.clippedCaptionsOrUi",">=",0,"u"],["safeAreas.platformOverlayCollisions",">=",0,"u"]],"neg":[{"metrics.safeAreas.cutsChecked":["wide"]},{"metrics.safeAreas.clippedCaptionsOrUi":1},{"metrics.safeAreas.platformOverlayCollisions":1}],"cases":[{"id":"safeAreas#neg-clipped","expect":"U","set":{"metrics.safeAreas.clippedCaptionsOrUi":-1}},{"id":"safeAreas#neg-collisions","expect":"U","set":{"metrics.safeAreas.platformOverlayCollisions":-1}}]},"accessible-delivery:1":{"kind":"computed","why":"caption cue match rate and absolute timing alignment against decoded caption tracks","conds":[["captions.matchedCues","<=","captions.totalCues","u"],["captions.matchedCues",">=",0,"u"]],"neg":[],"cases":[{"id":"captions#matched-exceeds-total","expect":"U","set":{"metrics.captions.matchedCues":9}},{"id":"captionAlignment#wrong-cue","expect":1,"set":{"receipts.captionAlignment.0.cue":"wrong-cue"}},{"id":"captionAlignment#wrong-caption","expect":1,"set":{"receipts.captionAlignment.0.caption":"other","metrics.captions.matchedCues":7}},{"id":"captionAlignment#early-and-late-cues-below-floor","expect":2,"set":{"receipts.captionAlignment.0.captionMs":1100,"receipts.captionAlignment.1.captionMs":6900,"metrics.captions.matchedCues":6}},{"id":"caption-match-at-approved-floor","expect":3,"set":{"receipts.captionAlignment.0.caption":"other","metrics.captions.matchedCues":7,"profile.minCaptionMatch":0.85}},{"id":"captions#neg-matched","expect":"U","set":{"metrics.captions.matchedCues":-1}}]},"accessible-delivery:2":{"kind":"computed","areas":["loudness"],"why":"integrated loudness and true peak measured on every decoded delivery cut","conds":[["sound.checkedOnDecodedFile","true",null,"zero"],["absdiff(sound.integratedLufs,P.targetLufs)","<=","P.lufsTolerance","d"],["sound.truePeakDb","<=","P.maxTruePeakDb","h"]],"neg":[{"metrics.sound.checkedOnDecodedFile":false},{"metrics.sound.integratedLufs":-8},{"metrics.sound.truePeakDb":0.5}],"cases":[{"id":"cutLoudness#wrong-target","expect":1,"set":{"receipts.cutLoudness.0.targetLufs":-16}},{"id":"cutLoudness#cut-loudness-off","expect":2,"set":{"receipts.cutLoudness.1.integratedLufs":-8}},{"id":"cutLoudness#cut-true-peak-hot","expect":1,"set":{"receipts.cutLoudness.1.truePeakDb":0.5}}]}},"checks":{"licensed-music":{"areas":["licensing"],"why":"every music track is licensed (also enforced as a release blocker unless the no-music profile is approved)","conds":[["licensing.licensedTracks","==","licensing.tracks","zero"],["licensing.licensedTracks",">=",0,"u"],["licensing.licensedTracks","<=","licensing.tracks","u"]],"neg":[{"metrics.licensing.licensedTracks":0}]},"export-recovery":{"areas":["platform-exports"],"why":"interrupted recordings and renders recover without corrupting the output clip","conds":[["recovery.corruptedOutputs","==",0,"h"],["recovery.corruptedOutputs",">=",0,"u"]],"neg":[{"metrics.recovery.corruptedOutputs":1}]}}};
 cli(LENS, import.meta.url);
+```
+
+## fixtures/good-pack.json (synthetic)
+
+```json
+{
+ "packId": "example-10-pack",
+ "status": "VALID",
+ "gitSha": "example-git-sha",
+ "liveSha": "example-live-sha",
+ "synthetic": true,
+ "note": "Synthetic worked example for engine tests and onboarding: a 40-second 30 fps trailer (1,200 picture frames per cut, 12 shots, 8 caption cues) exported in wide and vertical formats. Not a measurement of any game; replace every value with data from your own evidence pack.",
+ "profile": {
+  "maxLengthS": 90,
+  "maxHookS": 5,
+  "endCardItems": [
+   "title",
+   "platforms",
+   "release-window",
+   "call-to-action"
+  ],
+  "targetLufs": -14,
+  "lufsTolerance": 1,
+  "maxTruePeakDb": -1,
+  "maxAvSyncMs": 45,
+  "minCaptionMatch": 0.95,
+  "deliveryCuts": [
+   "wide",
+   "vertical"
+  ],
+  "cropCuts": [
+   "vertical"
+  ],
+  "reviewChannels": [
+   "picture",
+   "audio",
+   "captions",
+   "title",
+   "filename",
+   "metadata"
+  ],
+  "cases": {
+   "finalReview": [
+    {
+     "id": "wide-picture",
+     "cut": "wide",
+     "channel": "picture",
+     "expectedUnits": 1200
+    },
+    {
+     "id": "wide-audio",
+     "cut": "wide",
+     "channel": "audio",
+     "expectedUnits": 40
+    },
+    {
+     "id": "wide-captions",
+     "cut": "wide",
+     "channel": "captions",
+     "expectedUnits": 8
+    },
+    {
+     "id": "wide-title",
+     "cut": "wide",
+     "channel": "title",
+     "expectedUnits": 1
+    },
+    {
+     "id": "wide-filename",
+     "cut": "wide",
+     "channel": "filename",
+     "expectedUnits": 1
+    },
+    {
+     "id": "wide-metadata",
+     "cut": "wide",
+     "channel": "metadata",
+     "expectedUnits": 1
+    },
+    {
+     "id": "vertical-picture",
+     "cut": "vertical",
+     "channel": "picture",
+     "expectedUnits": 1200
+    },
+    {
+     "id": "vertical-audio",
+     "cut": "vertical",
+     "channel": "audio",
+     "expectedUnits": 40
+    },
+    {
+     "id": "vertical-captions",
+     "cut": "vertical",
+     "channel": "captions",
+     "expectedUnits": 8
+    },
+    {
+     "id": "vertical-title",
+     "cut": "vertical",
+     "channel": "title",
+     "expectedUnits": 1
+    },
+    {
+     "id": "vertical-filename",
+     "cut": "vertical",
+     "channel": "filename",
+     "expectedUnits": 1
+    },
+    {
+     "id": "vertical-metadata",
+     "cut": "vertical",
+     "channel": "metadata",
+     "expectedUnits": 1
+    }
+   ],
+   "cropChecks": [
+    {
+     "id": "vertical",
+     "cut": "vertical",
+     "shots": 12
+    }
+   ],
+   "decodedCuts": [
+    {
+     "id": "wide",
+     "width": 1920,
+     "height": 1080,
+     "fps": 30,
+     "codec": "h264",
+     "maxLengthS": 90
+    },
+    {
+     "id": "vertical",
+     "width": 1080,
+     "height": 1920,
+     "fps": 30,
+     "codec": "h264",
+     "maxLengthS": 60
+    }
+   ],
+   "cutLoudness": [
+    {
+     "id": "wide",
+     "targetLufs": -14,
+     "lufsTolerance": 1,
+     "maxTruePeakDb": -1
+    },
+    {
+     "id": "vertical",
+     "targetLufs": -14,
+     "lufsTolerance": 1,
+     "maxTruePeakDb": -1
+    }
+   ],
+   "captionAlignment": [
+    {
+     "id": "cue-01",
+     "cue": "cue-01",
+     "caption": "cue-01",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-02",
+     "cue": "cue-02",
+     "caption": "cue-02",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-03",
+     "cue": "cue-03",
+     "caption": "cue-03",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-04",
+     "cue": "cue-04",
+     "caption": "cue-04",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-05",
+     "cue": "cue-05",
+     "caption": "cue-05",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-06",
+     "cue": "cue-06",
+     "caption": "cue-06",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-07",
+     "cue": "cue-07",
+     "caption": "cue-07",
+     "maxOffsetMs": 90
+    },
+    {
+     "id": "cue-08",
+     "cue": "cue-08",
+     "caption": "cue-08",
+     "maxOffsetMs": 90
+    }
+   ],
+   "editDecisions": [
+    {
+     "id": "shot-01",
+     "shot": "opening-hook",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-02",
+     "shot": "core-move",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-03",
+     "shot": "challenge-1",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-04",
+     "shot": "mechanics-1",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-05",
+     "shot": "mechanics-2",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-06",
+     "shot": "progression",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-07",
+     "shot": "variety-1",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-08",
+     "shot": "variety-2",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-09",
+     "shot": "climax-1",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-10",
+     "shot": "climax-2",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-11",
+     "shot": "payoff",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    },
+    {
+     "id": "shot-12",
+     "shot": "end-card",
+     "expectedBuild": "example-live-sha",
+     "requireBuildLabel": false
+    }
+   ]
+  }
+ },
+ "artifacts": [
+  {
+   "id": "art-shots",
+   "kind": "capture",
+   "path": "captures/shots.json",
+   "sha256": null
+  },
+  {
+   "id": "art-claims",
+   "kind": "static",
+   "path": "static/claims.json",
+   "sha256": null
+  },
+  {
+   "id": "art-edl",
+   "kind": "static",
+   "path": "static/edl.json",
+   "sha256": null
+  },
+  {
+   "id": "art-cropFraming",
+   "kind": "capture",
+   "path": "captures/cropFraming.json",
+   "sha256": null
+  },
+  {
+   "id": "art-redaction",
+   "kind": "capture",
+   "path": "captures/redaction.json",
+   "sha256": null
+  },
+  {
+   "id": "art-exports",
+   "kind": "capture",
+   "path": "captures/exports.json",
+   "sha256": null
+  },
+  {
+   "id": "art-safeAreas",
+   "kind": "capture",
+   "path": "captures/safeAreas.json",
+   "sha256": null
+  },
+  {
+   "id": "art-recovery",
+   "kind": "capture",
+   "path": "captures/recovery.json",
+   "sha256": null
+  },
+  {
+   "id": "art-captions",
+   "kind": "capture",
+   "path": "captures/captions.json",
+   "sha256": null
+  },
+  {
+   "id": "art-sound",
+   "kind": "capture",
+   "path": "captures/sound.json",
+   "sha256": null
+  },
+  {
+   "id": "art-licensing",
+   "kind": "static",
+   "path": "static/licensing.json",
+   "sha256": null
+  },
+  {
+   "id": "cap-169-review",
+   "kind": "capture",
+   "path": "captures/cap-169-review.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-finalReview-wide-picture",
+   "kind": "capture",
+   "path": "receipts/finalReview/wide-picture.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-finalReview-wide-audio",
+   "kind": "capture",
+   "path": "receipts/finalReview/wide-audio.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-finalReview-wide-captions",
+   "kind": "capture",
+   "path": "receipts/finalReview/wide-captions.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-finalReview-wide-title",
+   "kind": "capture",
+   "path": "receipts/finalReview/wide-title.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-finalReview-wide-filename",
+   "kind": "capture",
+   "path": "receipts/finalReview/wide-filename.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-finalReview-wide-metadata",
+   "kind": "capture",
+   "path": "receipts/finalReview/wide-metadata.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-finalReview-vertical-picture",
+   "kind": "capture",
+   "path": "receipts/finalReview/vertical-picture.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-finalReview-vertical-audio",
+   "kind": "capture",
+   "path": "receipts/finalReview/vertical-audio.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-finalReview-vertical-captions",
+   "kind": "capture",
+   "path": "receipts/finalReview/vertical-captions.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-finalReview-vertical-title",
+   "kind": "capture",
+   "path": "receipts/finalReview/vertical-title.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-finalReview-vertical-filename",
+   "kind": "capture",
+   "path": "receipts/finalReview/vertical-filename.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-finalReview-vertical-metadata",
+   "kind": "capture",
+   "path": "receipts/finalReview/vertical-metadata.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-decodedCuts-wide",
+   "kind": "capture",
+   "path": "receipts/decodedCuts/wide.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-decodedCuts-vertical",
+   "kind": "capture",
+   "path": "receipts/decodedCuts/vertical.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-captionAlignment-cue-01",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-01.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-captionAlignment-cue-02",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-02.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-captionAlignment-cue-03",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-03.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-captionAlignment-cue-04",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-04.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-captionAlignment-cue-05",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-05.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-captionAlignment-cue-06",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-06.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-captionAlignment-cue-07",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-07.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-captionAlignment-cue-08",
+   "kind": "capture",
+   "path": "receipts/captionAlignment/cue-08.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-01",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-01.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-02",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-02.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-03",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-03.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-04",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-04.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-05",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-05.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-06",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-06.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-07",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-07.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-08",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-08.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-09",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-09.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-10",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-10.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-11",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-11.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-editDecisions-shot-12",
+   "kind": "static",
+   "path": "receipts/editDecisions/shot-12.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-cropChecks-vertical",
+   "kind": "capture",
+   "path": "receipts/cropChecks/vertical.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-cutLoudness-wide",
+   "kind": "capture",
+   "path": "receipts/cutLoudness/wide.json",
+   "sha256": null
+  },
+  {
+   "id": "sample-cutLoudness-vertical",
+   "kind": "capture",
+   "path": "receipts/cutLoudness/vertical.json",
+   "sha256": null
+  }
+ ],
+ "metrics": {
+  "shots": {
+   "artifact": "art-shots",
+   "total": 12,
+   "fromGradedBuild": 12,
+   "labelledComparisonShots": 0,
+   "unlabelledOlderBuildShots": 0,
+   "namedInPack": 12
+  },
+  "claims": {
+   "artifact": "art-claims",
+   "claimsMade": 9,
+   "claimsChecked": 9,
+   "unavailableImplied": 0
+  },
+  "edl": {
+   "artifact": "art-edl",
+   "sourceClipsRecorded": true,
+   "decisionsRecorded": 12,
+   "firstGameplayS": 2.5,
+   "endCardHas": [
+    "title",
+    "platforms",
+    "release-window",
+    "call-to-action"
+   ]
+  },
+  "cropFraming": {
+   "artifact": "art-cropFraming",
+   "shotsWithActionPoint": 12,
+   "shots": 12,
+   "hudContextKept": true,
+   "cutsChecked": [
+    "vertical"
+   ]
+  },
+  "redaction": {
+   "artifact": "art-redaction",
+   "namesVisibleUnredacted": 0,
+   "framesScanned": 2400,
+   "totalFrames": 2400
+  },
+  "exports": {
+   "artifact": "art-exports",
+   "lengthS": 40,
+   "independentDecodeOk": true,
+   "avSyncMs": 18,
+   "rendered": true,
+   "measuredCases": 2
+  },
+  "safeAreas": {
+   "artifact": "art-safeAreas",
+   "cutsChecked": [
+    "wide",
+    "vertical"
+   ],
+   "clippedCaptionsOrUi": 0,
+   "platformOverlayCollisions": 0
+  },
+  "recovery": {
+   "artifact": "art-recovery",
+   "interruptionsInjected": 2,
+   "corruptedOutputs": 0
+  },
+  "captions": {
+   "artifact": "art-captions",
+   "matchedCues": 8,
+   "totalCues": 8
+  },
+  "sound": {
+   "artifact": "art-sound",
+   "integratedLufs": -14.2,
+   "truePeakDb": -1.2,
+   "checkedOnDecodedFile": true,
+   "measuredCases": 2
+  },
+  "licensing": {
+   "artifact": "art-licensing",
+   "tracks": 2,
+   "licensedTracks": 2
+  }
+ },
+ "judgements": {
+  "readable-story:2": {
+   "level": 3,
+   "judge": "owner-review",
+   "evidenceIds": [
+    "cap-169-review"
+   ],
+   "note": "Example only: a named reviewer watched the main wide cut."
+  }
+ },
+ "receipts": {
+  "finalReview": [
+   {
+    "id": "wide-picture",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-finalReview-wide-picture",
+    "cut": "wide",
+    "channel": "picture",
+    "expectedUnits": 1200,
+    "checkedUnits": 1200,
+    "hits": 0,
+    "reviewer": "review-role",
+    "deliverable": "art-exports"
+   },
+   {
+    "id": "wide-audio",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-finalReview-wide-audio",
+    "cut": "wide",
+    "channel": "audio",
+    "expectedUnits": 40,
+    "checkedUnits": 40,
+    "hits": 0,
+    "reviewer": "review-role",
+    "deliverable": "art-exports"
+   },
+   {
+    "id": "wide-captions",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-finalReview-wide-captions",
+    "cut": "wide",
+    "channel": "captions",
+    "expectedUnits": 8,
+    "checkedUnits": 8,
+    "hits": 0,
+    "reviewer": "review-role",
+    "deliverable": "art-exports"
+   },
+   {
+    "id": "wide-title",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-finalReview-wide-title",
+    "cut": "wide",
+    "channel": "title",
+    "expectedUnits": 1,
+    "checkedUnits": 1,
+    "hits": 0,
+    "reviewer": "review-role",
+    "deliverable": "art-exports"
+   },
+   {
+    "id": "wide-filename",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-finalReview-wide-filename",
+    "cut": "wide",
+    "channel": "filename",
+    "expectedUnits": 1,
+    "checkedUnits": 1,
+    "hits": 0,
+    "reviewer": "review-role",
+    "deliverable": "art-exports"
+   },
+   {
+    "id": "wide-metadata",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-finalReview-wide-metadata",
+    "cut": "wide",
+    "channel": "metadata",
+    "expectedUnits": 1,
+    "checkedUnits": 1,
+    "hits": 0,
+    "reviewer": "review-role",
+    "deliverable": "art-exports"
+   },
+   {
+    "id": "vertical-picture",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-finalReview-vertical-picture",
+    "cut": "vertical",
+    "channel": "picture",
+    "expectedUnits": 1200,
+    "checkedUnits": 1200,
+    "hits": 0,
+    "reviewer": "review-role",
+    "deliverable": "art-exports"
+   },
+   {
+    "id": "vertical-audio",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-finalReview-vertical-audio",
+    "cut": "vertical",
+    "channel": "audio",
+    "expectedUnits": 40,
+    "checkedUnits": 40,
+    "hits": 0,
+    "reviewer": "review-role",
+    "deliverable": "art-exports"
+   },
+   {
+    "id": "vertical-captions",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-finalReview-vertical-captions",
+    "cut": "vertical",
+    "channel": "captions",
+    "expectedUnits": 8,
+    "checkedUnits": 8,
+    "hits": 0,
+    "reviewer": "review-role",
+    "deliverable": "art-exports"
+   },
+   {
+    "id": "vertical-title",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-finalReview-vertical-title",
+    "cut": "vertical",
+    "channel": "title",
+    "expectedUnits": 1,
+    "checkedUnits": 1,
+    "hits": 0,
+    "reviewer": "review-role",
+    "deliverable": "art-exports"
+   },
+   {
+    "id": "vertical-filename",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-finalReview-vertical-filename",
+    "cut": "vertical",
+    "channel": "filename",
+    "expectedUnits": 1,
+    "checkedUnits": 1,
+    "hits": 0,
+    "reviewer": "review-role",
+    "deliverable": "art-exports"
+   },
+   {
+    "id": "vertical-metadata",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-finalReview-vertical-metadata",
+    "cut": "vertical",
+    "channel": "metadata",
+    "expectedUnits": 1,
+    "checkedUnits": 1,
+    "hits": 0,
+    "reviewer": "review-role",
+    "deliverable": "art-exports"
+   }
+  ],
+  "cropChecks": [
+   {
+    "id": "vertical",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-cropChecks-vertical",
+    "cut": "vertical",
+    "shots": 12,
+    "shotsWithActionPoint": 12,
+    "hudContextKept": true
+   }
+  ],
+  "decodedCuts": [
+   {
+    "id": "wide",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-decodedCuts-wide",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "codec": "h264",
+    "decoder": "independent-reader",
+    "rights": "art-licensing",
+    "lengthS": 40
+   },
+   {
+    "id": "vertical",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-decodedCuts-vertical",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "codec": "h264",
+    "decoder": "independent-reader",
+    "rights": "art-licensing",
+    "lengthS": 40
+   }
+  ],
+  "cutLoudness": [
+   {
+    "id": "wide",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-cutLoudness-wide",
+    "integratedLufs": -14.2,
+    "targetLufs": -14,
+    "truePeakDb": -1.2,
+    "decoder": "independent-reader"
+   },
+   {
+    "id": "vertical",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-cutLoudness-vertical",
+    "integratedLufs": -14,
+    "targetLufs": -14,
+    "truePeakDb": -1.1,
+    "decoder": "independent-reader"
+   }
+  ],
+  "captionAlignment": [
+   {
+    "id": "cue-01",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-01",
+    "cue": "cue-01",
+    "caption": "cue-01",
+    "captionMs": 1985,
+    "cueMs": 2000
+   },
+   {
+    "id": "cue-02",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-02",
+    "cue": "cue-02",
+    "caption": "cue-02",
+    "captionMs": 6020,
+    "cueMs": 6000
+   },
+   {
+    "id": "cue-03",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-03",
+    "cue": "cue-03",
+    "caption": "cue-03",
+    "captionMs": 10982,
+    "cueMs": 11000
+   },
+   {
+    "id": "cue-04",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-04",
+    "cue": "cue-04",
+    "caption": "cue-04",
+    "captionMs": 16025,
+    "cueMs": 16000
+   },
+   {
+    "id": "cue-05",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-05",
+    "cue": "cue-05",
+    "caption": "cue-05",
+    "captionMs": 20988,
+    "cueMs": 21000
+   },
+   {
+    "id": "cue-06",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-06",
+    "cue": "cue-06",
+    "caption": "cue-06",
+    "captionMs": 26022,
+    "cueMs": 26000
+   },
+   {
+    "id": "cue-07",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-07",
+    "cue": "cue-07",
+    "caption": "cue-07",
+    "captionMs": 30981,
+    "cueMs": 31000
+   },
+   {
+    "id": "cue-08",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-captionAlignment-cue-08",
+    "cue": "cue-08",
+    "caption": "cue-08",
+    "captionMs": 36016,
+    "cueMs": 36000
+   }
+  ],
+  "editDecisions": [
+   {
+    "id": "shot-01",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-01",
+    "shot": "opening-hook",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 0,
+    "outFrame": 100,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-02",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-02",
+    "shot": "core-move",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 100,
+    "outFrame": 200,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-03",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-03",
+    "shot": "challenge-1",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 200,
+    "outFrame": 300,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-04",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-04",
+    "shot": "mechanics-1",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 300,
+    "outFrame": 400,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-05",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-05",
+    "shot": "mechanics-2",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 400,
+    "outFrame": 500,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-06",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-06",
+    "shot": "progression",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 500,
+    "outFrame": 600,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-07",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-07",
+    "shot": "variety-1",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 600,
+    "outFrame": 700,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-08",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-08",
+    "shot": "variety-2",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 700,
+    "outFrame": 800,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-09",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-09",
+    "shot": "climax-1",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 800,
+    "outFrame": 900,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-10",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-10",
+    "shot": "climax-2",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 900,
+    "outFrame": 1000,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-11",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-11",
+    "shot": "payoff",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 1000,
+    "outFrame": 1100,
+    "decision": "keep"
+   },
+   {
+    "id": "shot-12",
+    "liveSha": "example-live-sha",
+    "artifact": "sample-editDecisions-shot-12",
+    "shot": "end-card",
+    "sourceBuild": "example-live-sha",
+    "buildLabelVisible": false,
+    "sourceClip": "art-shots",
+    "inFrame": 1100,
+    "outFrame": 1200,
+    "decision": "keep"
+   }
+  ]
+ }
+}
 ```
 
 ## engine/team-memory.mjs
@@ -906,7 +1327,9 @@ export function append(root, record, { writes }) {
 }
 
 // ---------- CLI ----------
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Compare real paths, so the helper runs from a folder reached through a symlink (macOS /tmp, a linked checkout).
+const realPath = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && realPath(path.resolve(process.argv[1])) === realPath(fileURLToPath(import.meta.url))) {
   const [cmd, ...rest] = process.argv.slice(2);
   const flag = (k) => (rest.includes(k) ? rest[rest.indexOf(k) + 1] : undefined);
   try {
@@ -935,636 +1358,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.error(err.message);
     process.exit(1);
   }
-}
-```
-
-## fixtures/good-pack.json (synthetic)
-
-```json
-{
- "packId": "example-10-pack",
- "status": "VALID",
- "gitSha": "example-git-sha",
- "liveSha": "example-live-sha",
- "synthetic": true,
- "note": "Synthetic worked example for engine tests and onboarding. Not a measurement of any game; replace every value with data from your own evidence pack.",
- "profile": {
-  "maxLengthS": 90,
-  "targetLufs": -14,
-  "lufsTolerance": 1,
-  "maxAvSyncMs": 45,
-  "minCaptionMatch": 0.95,
-  "cases": {
-   "finalReview": [
-    {
-     "id": "wide-picture",
-     "cut": "wide",
-     "channel": "picture",
-     "expectedUnits": 1200
-    },
-    {
-     "id": "wide-audio",
-     "cut": "wide",
-     "channel": "audio",
-     "expectedUnits": 60
-    },
-    {
-     "id": "wide-captions",
-     "cut": "wide",
-     "channel": "captions",
-     "expectedUnits": 30
-    },
-    {
-     "id": "wide-title",
-     "cut": "wide",
-     "channel": "title",
-     "expectedUnits": 1
-    },
-    {
-     "id": "wide-filename",
-     "cut": "wide",
-     "channel": "filename",
-     "expectedUnits": 1
-    },
-    {
-     "id": "wide-metadata",
-     "cut": "wide",
-     "channel": "metadata",
-     "expectedUnits": 1
-    },
-    {
-     "id": "vertical-picture",
-     "cut": "vertical",
-     "channel": "picture",
-     "expectedUnits": 1200
-    },
-    {
-     "id": "vertical-audio",
-     "cut": "vertical",
-     "channel": "audio",
-     "expectedUnits": 60
-    },
-    {
-     "id": "vertical-captions",
-     "cut": "vertical",
-     "channel": "captions",
-     "expectedUnits": 30
-    },
-    {
-     "id": "vertical-title",
-     "cut": "vertical",
-     "channel": "title",
-     "expectedUnits": 1
-    },
-    {
-     "id": "vertical-filename",
-     "cut": "vertical",
-     "channel": "filename",
-     "expectedUnits": 1
-    },
-    {
-     "id": "vertical-metadata",
-     "cut": "vertical",
-     "channel": "metadata",
-     "expectedUnits": 1
-    }
-   ],
-   "decodedCuts": [
-    {
-     "id": "wide",
-     "width": 1920,
-     "height": 1080,
-     "fps": 30,
-     "codec": "sample-codec"
-    },
-    {
-     "id": "vertical",
-     "width": 1080,
-     "height": 1920,
-     "fps": 30,
-     "codec": "sample-codec"
-    }
-   ],
-   "captionAlignment": [
-    {
-     "id": "intro",
-     "cue": "intro",
-     "caption": "intro",
-     "maxOffsetMs": 90
-    },
-    {
-     "id": "close",
-     "cue": "close",
-     "caption": "close",
-     "maxOffsetMs": 90
-    }
-   ],
-   "editDecisions": [
-    {
-     "id": "opening",
-     "shot": "opening"
-    },
-    {
-     "id": "play",
-     "shot": "play"
-    },
-    {
-     "id": "close",
-     "shot": "close"
-    }
-   ]
-  },
-  "deliveryCuts": [
-   "wide",
-   "vertical"
-  ],
-  "reviewChannels": [
-   "picture",
-   "audio",
-   "captions",
-   "title",
-   "filename",
-   "metadata"
-  ],
-  "maxTruePeakDb": -1
- },
- "artifacts": [
-  {
-   "id": "art-shots",
-   "kind": "capture",
-   "path": "captures/shots.json",
-   "sha256": null
-  },
-  {
-   "id": "art-claims",
-   "kind": "static",
-   "path": "static/claims.json",
-   "sha256": null
-  },
-  {
-   "id": "art-edl",
-   "kind": "static",
-   "path": "static/edl.json",
-   "sha256": null
-  },
-  {
-   "id": "art-cropFraming",
-   "kind": "capture",
-   "path": "captures/cropFraming.json",
-   "sha256": null
-  },
-  {
-   "id": "art-redaction",
-   "kind": "capture",
-   "path": "captures/redaction.json",
-   "sha256": null
-  },
-  {
-   "id": "art-exports",
-   "kind": "capture",
-   "path": "captures/exports.json",
-   "sha256": null
-  },
-  {
-   "id": "art-recovery",
-   "kind": "capture",
-   "path": "captures/recovery.json",
-   "sha256": null
-  },
-  {
-   "id": "art-captions",
-   "kind": "capture",
-   "path": "captures/captions.json",
-   "sha256": null
-  },
-  {
-   "id": "art-sound",
-   "kind": "capture",
-   "path": "captures/sound.json",
-   "sha256": null
-  },
-  {
-   "id": "art-licensing",
-   "kind": "static",
-   "path": "static/licensing.json",
-   "sha256": null
-  },
-  {
-   "path": "captures/cap-169-review.json",
-   "sha256": null,
-   "id": "cap-169-review",
-   "kind": "capture"
-  },
-  {
-   "id": "sample-finalReview-wide-picture",
-   "kind": "capture",
-   "path": "receipts/finalReview/wide-picture.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-finalReview-wide-audio",
-   "kind": "capture",
-   "path": "receipts/finalReview/wide-audio.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-finalReview-wide-captions",
-   "kind": "capture",
-   "path": "receipts/finalReview/wide-captions.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-finalReview-wide-title",
-   "kind": "capture",
-   "path": "receipts/finalReview/wide-title.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-finalReview-wide-filename",
-   "kind": "capture",
-   "path": "receipts/finalReview/wide-filename.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-finalReview-wide-metadata",
-   "kind": "capture",
-   "path": "receipts/finalReview/wide-metadata.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-finalReview-vertical-picture",
-   "kind": "capture",
-   "path": "receipts/finalReview/vertical-picture.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-finalReview-vertical-audio",
-   "kind": "capture",
-   "path": "receipts/finalReview/vertical-audio.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-finalReview-vertical-captions",
-   "kind": "capture",
-   "path": "receipts/finalReview/vertical-captions.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-finalReview-vertical-title",
-   "kind": "capture",
-   "path": "receipts/finalReview/vertical-title.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-finalReview-vertical-filename",
-   "kind": "capture",
-   "path": "receipts/finalReview/vertical-filename.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-finalReview-vertical-metadata",
-   "kind": "capture",
-   "path": "receipts/finalReview/vertical-metadata.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-decodedCuts-wide",
-   "kind": "capture",
-   "path": "receipts/decodedCuts/wide.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-decodedCuts-vertical",
-   "kind": "capture",
-   "path": "receipts/decodedCuts/vertical.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-captionAlignment-intro",
-   "kind": "capture",
-   "path": "receipts/captionAlignment/intro.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-captionAlignment-close",
-   "kind": "capture",
-   "path": "receipts/captionAlignment/close.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-editDecisions-opening",
-   "kind": "static",
-   "path": "receipts/editDecisions/opening.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-editDecisions-play",
-   "kind": "static",
-   "path": "receipts/editDecisions/play.json",
-   "sha256": null
-  },
-  {
-   "id": "sample-editDecisions-close",
-   "kind": "static",
-   "path": "receipts/editDecisions/close.json",
-   "sha256": null
-  }
- ],
- "metrics": {
-  "shots": {
-   "artifact": "art-shots",
-   "total": 3,
-   "fromGradedBuild": 3,
-   "namedInPack": 3
-  },
-  "claims": {
-   "artifact": "art-claims",
-   "claimsChecked": 9,
-   "unavailableImplied": 0
-  },
-  "edl": {
-   "artifact": "art-edl",
-   "sourceClipsRecorded": true,
-   "decisionsRecorded": 3
-  },
-  "cropFraming": {
-   "artifact": "art-cropFraming",
-   "shotsWithActionPoint": 14,
-   "shots": 14,
-   "hudContextKept": true,
-   "cut": "vertical"
-  },
-  "redaction": {
-   "artifact": "art-redaction",
-   "namesVisibleUnredacted": 0,
-   "framesScanned": 2400,
-   "totalFrames": 2400
-  },
-  "exports": {
-   "artifact": "art-exports",
-   "lengthS": 62,
-   "independentDecodeOk": true,
-   "avSyncMs": 18,
-   "rendered": true,
-   "measuredCases": 1
-  },
-  "recovery": {
-   "artifact": "art-recovery",
-   "interruptionsInjected": 2,
-   "corruptedOutputs": 0
-  },
-  "captions": {
-   "artifact": "art-captions",
-   "matchedCues": 2,
-   "totalCues": 2
-  },
-  "sound": {
-   "artifact": "art-sound",
-   "integratedLufs": -14.2,
-   "truePeakDb": -1.2,
-   "checkedOnDecodedFile": true,
-   "measuredCases": 1
-  },
-  "licensing": {
-   "artifact": "art-licensing",
-   "tracks": 1,
-   "licensedTracks": 1
-  }
- },
- "judgements": {
-  "readable-story:2": {
-   "level": 3,
-   "judge": "owner-review",
-   "evidenceIds": [
-    "cap-169-review"
-   ],
-   "note": "Example only: a named reviewer watched the 16:9 cut."
-  }
- },
- "receipts": {
-  "finalReview": [
-   {
-    "id": "wide-picture",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-finalReview-wide-picture",
-    "cut": "wide",
-    "channel": "picture",
-    "expectedUnits": 1200,
-    "checkedUnits": 1200,
-    "hits": 0,
-    "reviewer": "review-role",
-    "deliverable": "art-exports"
-   },
-   {
-    "id": "wide-audio",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-finalReview-wide-audio",
-    "cut": "wide",
-    "channel": "audio",
-    "expectedUnits": 60,
-    "checkedUnits": 60,
-    "hits": 0,
-    "reviewer": "review-role",
-    "deliverable": "art-exports"
-   },
-   {
-    "id": "wide-captions",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-finalReview-wide-captions",
-    "cut": "wide",
-    "channel": "captions",
-    "expectedUnits": 30,
-    "checkedUnits": 30,
-    "hits": 0,
-    "reviewer": "review-role",
-    "deliverable": "art-exports"
-   },
-   {
-    "id": "wide-title",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-finalReview-wide-title",
-    "cut": "wide",
-    "channel": "title",
-    "expectedUnits": 1,
-    "checkedUnits": 1,
-    "hits": 0,
-    "reviewer": "review-role",
-    "deliverable": "art-exports"
-   },
-   {
-    "id": "wide-filename",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-finalReview-wide-filename",
-    "cut": "wide",
-    "channel": "filename",
-    "expectedUnits": 1,
-    "checkedUnits": 1,
-    "hits": 0,
-    "reviewer": "review-role",
-    "deliverable": "art-exports"
-   },
-   {
-    "id": "wide-metadata",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-finalReview-wide-metadata",
-    "cut": "wide",
-    "channel": "metadata",
-    "expectedUnits": 1,
-    "checkedUnits": 1,
-    "hits": 0,
-    "reviewer": "review-role",
-    "deliverable": "art-exports"
-   },
-   {
-    "id": "vertical-picture",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-finalReview-vertical-picture",
-    "cut": "vertical",
-    "channel": "picture",
-    "expectedUnits": 1200,
-    "checkedUnits": 1200,
-    "hits": 0,
-    "reviewer": "review-role",
-    "deliverable": "art-exports"
-   },
-   {
-    "id": "vertical-audio",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-finalReview-vertical-audio",
-    "cut": "vertical",
-    "channel": "audio",
-    "expectedUnits": 60,
-    "checkedUnits": 60,
-    "hits": 0,
-    "reviewer": "review-role",
-    "deliverable": "art-exports"
-   },
-   {
-    "id": "vertical-captions",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-finalReview-vertical-captions",
-    "cut": "vertical",
-    "channel": "captions",
-    "expectedUnits": 30,
-    "checkedUnits": 30,
-    "hits": 0,
-    "reviewer": "review-role",
-    "deliverable": "art-exports"
-   },
-   {
-    "id": "vertical-title",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-finalReview-vertical-title",
-    "cut": "vertical",
-    "channel": "title",
-    "expectedUnits": 1,
-    "checkedUnits": 1,
-    "hits": 0,
-    "reviewer": "review-role",
-    "deliverable": "art-exports"
-   },
-   {
-    "id": "vertical-filename",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-finalReview-vertical-filename",
-    "cut": "vertical",
-    "channel": "filename",
-    "expectedUnits": 1,
-    "checkedUnits": 1,
-    "hits": 0,
-    "reviewer": "review-role",
-    "deliverable": "art-exports"
-   },
-   {
-    "id": "vertical-metadata",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-finalReview-vertical-metadata",
-    "cut": "vertical",
-    "channel": "metadata",
-    "expectedUnits": 1,
-    "checkedUnits": 1,
-    "hits": 0,
-    "reviewer": "review-role",
-    "deliverable": "art-exports"
-   }
-  ],
-  "decodedCuts": [
-   {
-    "id": "wide",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-decodedCuts-wide",
-    "width": 1920,
-    "height": 1080,
-    "fps": 30,
-    "codec": "sample-codec",
-    "decoder": "independent-reader",
-    "rights": "art-licensing"
-   },
-   {
-    "id": "vertical",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-decodedCuts-vertical",
-    "width": 1080,
-    "height": 1920,
-    "fps": 30,
-    "codec": "sample-codec",
-    "decoder": "independent-reader",
-    "rights": "art-licensing"
-   }
-  ],
-  "captionAlignment": [
-   {
-    "id": "intro",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-captionAlignment-intro",
-    "cue": "intro",
-    "caption": "intro",
-    "offsetMs": 20
-   },
-   {
-    "id": "close",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-captionAlignment-close",
-    "cue": "close",
-    "caption": "close",
-    "offsetMs": 20
-   }
-  ],
-  "editDecisions": [
-   {
-    "id": "opening",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-editDecisions-opening",
-    "shot": "opening",
-    "sourceBuild": "example-live-sha",
-    "sourceClip": "art-shots",
-    "inFrame": 15,
-    "outFrame": 90,
-    "decision": "keep"
-   },
-   {
-    "id": "play",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-editDecisions-play",
-    "shot": "play",
-    "sourceBuild": "example-live-sha",
-    "sourceClip": "art-shots",
-    "inFrame": 15,
-    "outFrame": 90,
-    "decision": "keep"
-   },
-   {
-    "id": "close",
-    "liveSha": "example-live-sha",
-    "artifact": "sample-editDecisions-close",
-    "shot": "close",
-    "sourceBuild": "example-live-sha",
-    "sourceClip": "art-shots",
-    "inFrame": 15,
-    "outFrame": 90,
-    "decision": "keep"
-   }
-  ]
- }
 }
 ```

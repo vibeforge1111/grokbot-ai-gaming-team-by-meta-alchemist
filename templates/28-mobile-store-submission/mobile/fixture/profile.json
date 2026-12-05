@@ -1,0 +1,9 @@
+{
+ "synthetic": true,
+ "minTargetSdk": 35,
+ "minIosTarget": 15,
+ "allowedPermissions": [
+  "android.permission.INTERNET"
+ ],
+ "minRecordedRuns": 3
+}

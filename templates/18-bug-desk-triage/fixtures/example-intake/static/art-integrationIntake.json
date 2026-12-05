@@ -1,0 +1,13 @@
+{
+  "id": "art-integrationIntake",
+  "kind": "static",
+  "synthetic": true,
+  "note": "Synthetic external integration bug intake log (store hooks, deep links, platform SDKs). Not from a real game.",
+  "reports": [
+    { "reportId": "INT-1", "integration": "store-receipt-hook", "hasFailingSample": true, "routedTo": "integration-owner", "redactedSample": "receipt-token-redacted" },
+    { "reportId": "INT-2", "integration": "deep-link-launch", "hasFailingSample": true, "routedTo": "integration-owner", "redactedSample": "game://session/synthetic-02" },
+    { "reportId": "INT-3", "integration": "cloud-save-sync", "hasFailingSample": true, "routedTo": "integration-owner", "redactedSample": "sync-conflict-code-409" },
+    { "reportId": "INT-4", "integration": "store-receipt-hook", "hasFailingSample": true, "routedTo": "integration-owner", "redactedSample": "timeout-after-retry" },
+    { "reportId": "INT-5", "integration": "platform-overlay", "hasFailingSample": true, "routedTo": "integration-owner", "redactedSample": "focus-not-restored" }
+  ]
+}

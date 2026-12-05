@@ -1,0 +1,9 @@
+{
+  "synthetic": true,
+  "note": "Synthetic store sandbox payment failure-path summary (owner-run in sandbox).",
+  "buildLiveSha": "example-live-sha",
+  "failurePathTests": 3,
+  "failedPaymentGrants": 0,
+  "duplicatePaymentGrants": 0,
+  "lostItems": 0
+}

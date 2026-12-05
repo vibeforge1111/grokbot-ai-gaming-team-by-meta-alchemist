@@ -1,0 +1,20 @@
+{
+  "artifact": "receipt-goal",
+  "samples": [
+    {
+      "caseId": "goal-p1",
+      "expected": "connect exits",
+      "readback": "connect exits"
+    },
+    {
+      "caseId": "goal-p2",
+      "expected": "connect exits",
+      "readback": "connect exits"
+    },
+    {
+      "caseId": "goal-p3",
+      "expected": "connect exits",
+      "readback": "connect exits"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "artifact": "art-occlusion",
+  "routes": 6,
+  "captureFps": 60,
+  "occludedCueFrames": 1
+}
