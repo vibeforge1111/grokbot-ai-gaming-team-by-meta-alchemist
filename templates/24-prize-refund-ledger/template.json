@@ -4,7 +4,7 @@
   "slug": "24-prize-refund-ledger",
   "name": "Prize, Refund and Entitlement Ledger",
   "shortName": "Ledger",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "status": "shipping",
   "summary": "Reconcile local claim histories against owner decisions and fulfillment evidence, then draft a review digest.",
   "stage": "Player operations",

@@ -1,6 +1,6 @@
 ---
 name: game-vibes-lens-engine-part-3
-description: "Use before the first grade, together with game-vibes-lens-engine: part 3 of three of the Game Feel Director engine files, to write to disk byte for byte."
+description: "Use before the first grade, together with game-vibes-lens-engine: part 3 of three of the Game Feel Director engine files, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -8,7 +8,7 @@ description: "Use before the first grade, together with game-vibes-lens-engine: 
 
 # Game Feel Director: lens engine, part 3 of three
 
-This skill carries some of the files for `game-vibes-lens-engine`. Write each file below exactly as shown, at the path in its heading. The other parts are `game-vibes-lens-engine` and `game-vibes-lens-engine-part-2`. The steps, the stop rules and the first grade are in `game-vibes-lens-engine`.
+This skill carries some of the files for `game-vibes-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `game-vibes-lens-engine` and `game-vibes-lens-engine-part-2`. The steps, the stop rules and the first grade are in `game-vibes-lens-engine`.
 
 ## engine/build-pack.mjs
 

@@ -1,6 +1,6 @@
 ---
 name: economy-director-lens-engine-part-3
-description: "Use before the first grade, together with economy-director-lens-engine: part 3 of three of the Game Economy Director engine files, to write to disk byte for byte."
+description: "Use before the first grade, together with economy-director-lens-engine: part 3 of three of the Game Economy Director engine files, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -8,7 +8,7 @@ description: "Use before the first grade, together with economy-director-lens-en
 
 # Game Economy Director: lens engine, part 3 of three
 
-This skill carries some of the files for `economy-director-lens-engine`. Write each file below exactly as shown, at the path in its heading. The other parts are `economy-director-lens-engine` and `economy-director-lens-engine-part-2`. The steps, the stop rules and the first grade are in `economy-director-lens-engine`.
+This skill carries some of the files for `economy-director-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `economy-director-lens-engine` and `economy-director-lens-engine-part-2`. The steps, the stop rules and the first grade are in `economy-director-lens-engine`.
 
 ## engine/team-memory.mjs
 

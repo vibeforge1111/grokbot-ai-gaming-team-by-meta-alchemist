@@ -1,6 +1,6 @@
 ---
 name: store-submission-domain-engine-part-2
-description: "Use before the first grade, together with store-submission-domain-engine: part 2 of two of the files bundled with the Mobile App Store Submission domain engine, to write to disk byte for byte."
+description: "Use before the first grade, together with store-submission-domain-engine: part 2 of two of the files bundled with the Mobile App Store Submission domain engine, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -8,7 +8,7 @@ description: "Use before the first grade, together with store-submission-domain-
 
 # Mobile App Store Submission: domain engine, part 2 of two
 
-This skill carries some of the files bundled with `store-submission-domain-engine`. Write each file below exactly as shown, at the path in its heading. The other parts are `store-submission-domain-engine`. The steps and the stop rules are in `store-submission-domain-engine`.
+This skill carries some of the files bundled with `store-submission-domain-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `store-submission-domain-engine`. The steps and the stop rules are in `store-submission-domain-engine`.
 
 ## Bundled files
 

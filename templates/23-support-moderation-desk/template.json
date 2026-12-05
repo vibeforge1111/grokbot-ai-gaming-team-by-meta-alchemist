@@ -4,7 +4,7 @@
   "slug": "23-support-moderation-desk",
   "name": "Community Support and Moderation Desk",
   "shortName": "Support Desk",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "status": "shipping",
   "summary": "Prepare support replies, moderation reviews and case digests from redacted local intake.",
   "stage": "Community operations",

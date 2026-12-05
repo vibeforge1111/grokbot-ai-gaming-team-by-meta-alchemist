@@ -8,6 +8,8 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ### Added
 
+- A first-time user test of the starter path (a coding tool, a plain chat, and Grok Bot on paper) led to these changes. Every template's getting-started skill now opens with "The first session": how many questions there are, that "I'm not sure" is a fine answer, what the session ends with (the answers and a capture list, then the first real grade), and what to do in a chat that cannot run programs (give the answers as JSON, record NOT_RUN, never estimate).
+- GETTING-STARTED.md: how long a paste install takes, a check that the engine pastes were not cut off, and a short path for a chat that cannot run programs (leave out the `-lens-engine` skills). The FAQ answers the same question.
 - Engine skills bigger than 64 KB are now split into parts (`<engine>-part-2`, `<engine>-part-3`) by the template builders (`scripts/lib/skill-parts.mjs`), so every `SKILL.md` in the kit fits one paste into a chat. A part carries whole files and never cuts one in two. The first part lists the others and stops the bot from grading when one is missing.
 - Validator checks that every `SKILL.md` is at most 64,000 bytes, that engine parts follow their engine skill in order, and that no two templates ship a skill with the same name. Each check has a negative test.
 - One source for the kit's counts (`scripts/lib/counts.mjs`, read from each `template.json` status) and `tests/counts.test.mjs`, which reads every public doc and fails when a count of templates, shipping bots or previews disagrees with it, when a "(preview)" label sits on a shipping template, or when a retired count comes back.
@@ -27,6 +29,9 @@ Created by @meta_alchemist (https://x.com/meta_alchemist).
 
 ### Changed
 
+- The README's Game Feel prompt and the whole-team prompt read the getting-started skill first, say the engine is already in each template's `engine/` folder (so a coding tool does not write it again), and name the folder to run commands from. The README says what the first session ends with.
+- Engine skills, ENGINE memory facts and the TEAM fact no longer tell a full clone to rewrite engine files that are already on disk. The TEAM fact says the `.grokbot-team/` folders are absent on a first run and what to do until `GROKBOT_TEAM_SALT` is set. Every template took a patch version.
+- Game Feel's full name is "Game Feel Director" everywhere (the README and GETTING-STARTED said "Game Vibes Director"). Game Feel and HUD ask for the build ids in plain words, with a label when there is no git.
 - Renamed the skills that more than one template shipped under the same name, so saving one template's skills can no longer overwrite another's: `entry-scene-optional-interactions` (03 and 11) and `file-to-shared-ledger` (22 to 28) now start with each template's short name, for example `prop-rig-entry-scene-optional-interactions` and `support-desk-file-to-shared-ledger`. Those templates take a major version. The others take a minor version for their new engine parts.
 - The README, INSTALL, GETTING-STARTED, the FAQ, the skill format and every template's install order name the engine parts and say to save them right after the engine skill.
 - The README opens with one sentence on what the kit is, the counts (30 templates: 23 shipping, 7 previews), a quick start of three steps, and one plain line for each bot. A test keeps the counts and the bot list in step with the manifests.

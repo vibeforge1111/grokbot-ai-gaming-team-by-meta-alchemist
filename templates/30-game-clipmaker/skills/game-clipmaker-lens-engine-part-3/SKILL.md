@@ -1,6 +1,6 @@
 ---
 name: game-clipmaker-lens-engine-part-3
-description: "Use before the first grade, together with game-clipmaker-lens-engine: part 3 of three of the Game Clipmaker engine files, to write to disk byte for byte."
+description: "Use before the first grade, together with game-clipmaker-lens-engine: part 3 of three of the Game Clipmaker engine files, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -8,7 +8,7 @@ description: "Use before the first grade, together with game-clipmaker-lens-engi
 
 # Game Clipmaker: lens engine, part 3 of three
 
-This skill carries some of the files for `game-clipmaker-lens-engine`. Write each file below exactly as shown, at the path in its heading. The other parts are `game-clipmaker-lens-engine` and `game-clipmaker-lens-engine-part-2`. The steps, the stop rules and the first grade are in `game-clipmaker-lens-engine`.
+This skill carries some of the files for `game-clipmaker-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `game-clipmaker-lens-engine` and `game-clipmaker-lens-engine-part-2`. The steps, the stop rules and the first grade are in `game-clipmaker-lens-engine`.
 
 ## engine/build-pack.mjs
 

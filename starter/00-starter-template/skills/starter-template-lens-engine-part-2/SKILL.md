@@ -1,6 +1,6 @@
 ---
 name: starter-template-lens-engine-part-2
-description: "Use before the first grade, together with starter-template-lens-engine: part 2 of two of the First Session Director (starter) engine files, to write to disk byte for byte."
+description: "Use before the first grade, together with starter-template-lens-engine: part 2 of two of the First Session Director (starter) engine files, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -8,7 +8,7 @@ description: "Use before the first grade, together with starter-template-lens-en
 
 # First Session Director (starter): lens engine, part 2 of two
 
-This skill carries some of the files for `starter-template-lens-engine`. Write each file below exactly as shown, at the path in its heading. The other parts are `starter-template-lens-engine`. The steps, the stop rules and the first grade are in `starter-template-lens-engine`.
+This skill carries some of the files for `starter-template-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `starter-template-lens-engine`. The steps, the stop rules and the first grade are in `starter-template-lens-engine`.
 
 ## engine/lens-kit.mjs
 

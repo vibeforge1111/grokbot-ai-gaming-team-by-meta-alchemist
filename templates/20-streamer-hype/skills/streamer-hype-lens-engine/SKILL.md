@@ -1,6 +1,6 @@
 ---
 name: streamer-hype-lens-engine
-description: "Use before the first grade: write the Streamer Scout, Patch Notes & Update Hype Director engine files to disk byte for byte, then run them."
+description: "Use before the first grade: write the Streamer Scout, Patch Notes & Update Hype Director engine files to disk byte for byte if they are not there yet, then run them."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -8,7 +8,7 @@ description: "Use before the first grade: write the Streamer Scout, Patch Notes 
 
 # Streamer Scout, Patch Notes & Update Hype Director: lens engine
 
-Write these seven files exactly as shown (Node 18+, no dependencies), then run `node engine/lens.mjs fixtures/good-pack.json`. The files come in three skills, so each paste stays under 64 KB: this one, `streamer-hype-lens-engine-part-2` and `streamer-hype-lens-engine-part-3`. Save all three. Each file starts with a heading that gives its path. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
+A full copy of the kit already has these seven files in `engine/` and `fixtures/`. Check they are there and do not write them again. If they are not, write them exactly as shown (Node 18+, no dependencies). Run every command from the folder that holds `engine/`, starting with `node engine/lens.mjs fixtures/good-pack.json`. The files come in three skills, so each paste stays under 64 KB: this one, `streamer-hype-lens-engine-part-2` and `streamer-hype-lens-engine-part-3`. Save all three. Each file starts with a heading that gives its path. `engine/team-memory.mjs` is the shared team memory helper described in the getting-started skill; it is the same file in every template.
 
 Run `node engine/lens.mjs --meta` for weights, metric fields and required populations. Record skipped captures as NOT_RUN.
 

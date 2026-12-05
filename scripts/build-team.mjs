@@ -68,7 +68,7 @@ function block(t) {
   lines.push("Shared memory:", "");
   lines.push(`- Before acting, read ${m.reads.length ? m.reads.map((x) => `\`${x}\``).join(", ") : "no topics"} from \`${MEMORY_DIR}/<topic>.jsonl\`. Skip records that have expired or that a later record supersedes.`);
   lines.push(`- Write only ${m.writes.length ? m.writes.map((x) => `\`${x}\``).join(", ") : "nothing"}. Append one line per record with \`engine/team-memory.mjs\` (or the same JSON by hand): id, UTC time, writer (\`${t.id}\` and \`${t.version}\`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.`);
-  lines.push("- Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.");
+  lines.push("- Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.");
   lines.push("- Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.");
   lines.push("", END);
   return lines.join("\n");
@@ -78,7 +78,7 @@ function teamFact(t) {
   const m = t.memory || { reads: [], writes: [] };
   const ins = (t.consumes || []).map((u) => `${u.artifact}${u.required ? " (required)" : ""}`).join(", ") || "none";
   const outs = (t.produces || []).map((o) => o.artifact).join(", ") || "none";
-  return `${TEAM_FACT_PREFIX} this is ${t.id} version ${t.version}, team spec ${t.teamSpec}. Before acting, read inputs from ${ARTIFACT_DIR}/<artifact>/ (${ins}) and memory topics ${m.reads.join(", ") || "none"} from ${MEMORY_DIR}/. A missing optional input is never invented: continue, write "ASSUMPTION: no <artifact> available" in the report and leave dependent lines unmeasured. Save outputs (${outs}) as local files for human review. Write memory only to ${m.writes.join(", ") || "no topics"}, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT.`;
+  return `${TEAM_FACT_PREFIX} this is ${t.id} version ${t.version}, team spec ${t.teamSpec}. Before acting, read inputs from ${ARTIFACT_DIR}/<artifact>/ (${ins}) and memory topics ${m.reads.join(", ") || "none"} from ${MEMORY_DIR}/. On a first run these folders do not exist yet, which is normal. A missing optional input is never invented: continue, write "ASSUMPTION: no <artifact> available" in the report and leave dependent lines unmeasured. Save outputs (${outs}) as local files for human review. Write memory only to ${m.writes.join(", ") || "no topics"}, with no personal data or secrets; hash subject ids with GROKBOT_TEAM_SALT (an environment variable the owner sets once; until it is set, write no subject ids).`;
 }
 
 function upsertBlock(text, b, anchor) {

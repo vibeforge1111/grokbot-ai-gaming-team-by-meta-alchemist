@@ -1,6 +1,6 @@
 ---
 name: access-input-localization-lens-engine-part-2
-description: "Use before the first grade, together with access-input-localization-lens-engine: part 2 of three of the Access, Input and Localization QA engine files, to write to disk byte for byte."
+description: "Use before the first grade, together with access-input-localization-lens-engine: part 2 of three of the Access, Input and Localization QA engine files, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -8,7 +8,7 @@ description: "Use before the first grade, together with access-input-localizatio
 
 # Access, Input and Localization QA: lens engine, part 2 of three
 
-This skill carries some of the files for `access-input-localization-lens-engine`. Write each file below exactly as shown, at the path in its heading. The other parts are `access-input-localization-lens-engine` and `access-input-localization-lens-engine-part-3`. The steps, the stop rules and the first grade are in `access-input-localization-lens-engine`.
+This skill carries some of the files for `access-input-localization-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `access-input-localization-lens-engine` and `access-input-localization-lens-engine-part-3`. The steps, the stop rules and the first grade are in `access-input-localization-lens-engine`.
 
 ## engine/lens-kit.mjs
 
