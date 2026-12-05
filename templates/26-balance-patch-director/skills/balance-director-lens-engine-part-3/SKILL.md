@@ -1,6 +1,6 @@
 ---
 name: balance-director-lens-engine-part-3
-description: "Use before the first grade, together with balance-director-lens-engine: part 3 of three of the files bundled with the Live-Ops Balance Patch Director lens engine, to write to disk byte for byte."
+description: "Use before the first grade, together with balance-director-lens-engine: part 3 of three of the files bundled with the Live-Ops Balance Patch Director lens engine, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -8,7 +8,7 @@ description: "Use before the first grade, together with balance-director-lens-en
 
 # Live-Ops Balance Patch Director: lens engine, part 3 of three
 
-This skill carries some of the files bundled with `balance-director-lens-engine`. Write each file below exactly as shown, at the path in its heading. The other parts are `balance-director-lens-engine` and `balance-director-lens-engine-part-2`. The steps and the stop rules are in `balance-director-lens-engine`.
+This skill carries some of the files bundled with `balance-director-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `balance-director-lens-engine` and `balance-director-lens-engine-part-2`. The steps and the stop rules are in `balance-director-lens-engine`.
 
 ## Bundled files
 

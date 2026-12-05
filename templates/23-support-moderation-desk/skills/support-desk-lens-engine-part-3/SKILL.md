@@ -1,6 +1,6 @@
 ---
 name: support-desk-lens-engine-part-3
-description: "Use before the first grade, together with support-desk-lens-engine: part 3 of three of the files bundled with the Community Support and Moderation Desk lens engine, to write to disk byte for byte."
+description: "Use before the first grade, together with support-desk-lens-engine: part 3 of three of the files bundled with the Community Support and Moderation Desk lens engine, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -8,7 +8,7 @@ description: "Use before the first grade, together with support-desk-lens-engine
 
 # Community Support and Moderation Desk: lens engine, part 3 of three
 
-This skill carries some of the files bundled with `support-desk-lens-engine`. Write each file below exactly as shown, at the path in its heading. The other parts are `support-desk-lens-engine` and `support-desk-lens-engine-part-2`. The steps and the stop rules are in `support-desk-lens-engine`.
+This skill carries some of the files bundled with `support-desk-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `support-desk-lens-engine` and `support-desk-lens-engine-part-2`. The steps and the stop rules are in `support-desk-lens-engine`.
 
 ## Bundled files
 

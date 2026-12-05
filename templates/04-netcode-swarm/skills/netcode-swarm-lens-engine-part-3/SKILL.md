@@ -1,6 +1,6 @@
 ---
 name: netcode-swarm-lens-engine-part-3
-description: "Use before the first grade, together with netcode-swarm-lens-engine: part 3 of four of the files bundled with the Multiplayer Netcode and Bot-Swarm Director lens engine, to write to disk byte for byte."
+description: "Use before the first grade, together with netcode-swarm-lens-engine: part 3 of four of the files bundled with the Multiplayer Netcode and Bot-Swarm Director lens engine, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -8,7 +8,7 @@ description: "Use before the first grade, together with netcode-swarm-lens-engin
 
 # Multiplayer Netcode and Bot-Swarm Director: lens engine, part 3 of four
 
-This skill carries some of the files bundled with `netcode-swarm-lens-engine`. Write each file below exactly as shown, at the path in its heading. The other parts are `netcode-swarm-lens-engine`, `netcode-swarm-lens-engine-part-2` and `netcode-swarm-lens-engine-part-4`. The steps and the stop rules are in `netcode-swarm-lens-engine`.
+This skill carries some of the files bundled with `netcode-swarm-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `netcode-swarm-lens-engine`, `netcode-swarm-lens-engine-part-2` and `netcode-swarm-lens-engine-part-4`. The steps and the stop rules are in `netcode-swarm-lens-engine`.
 
 ## Bundled files
 

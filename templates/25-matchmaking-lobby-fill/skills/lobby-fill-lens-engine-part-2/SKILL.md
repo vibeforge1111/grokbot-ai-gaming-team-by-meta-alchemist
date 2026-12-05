@@ -1,6 +1,6 @@
 ---
 name: lobby-fill-lens-engine-part-2
-description: "Use before the first grade, together with lobby-fill-lens-engine: part 2 of three of the files bundled with the Matchmaking and Region Lobby Fill lens engine, to write to disk byte for byte."
+description: "Use before the first grade, together with lobby-fill-lens-engine: part 2 of three of the files bundled with the Matchmaking and Region Lobby Fill lens engine, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -8,7 +8,7 @@ description: "Use before the first grade, together with lobby-fill-lens-engine: 
 
 # Matchmaking and Region Lobby Fill: lens engine, part 2 of three
 
-This skill carries some of the files bundled with `lobby-fill-lens-engine`. Write each file below exactly as shown, at the path in its heading. The other parts are `lobby-fill-lens-engine` and `lobby-fill-lens-engine-part-3`. The steps and the stop rules are in `lobby-fill-lens-engine`.
+This skill carries some of the files bundled with `lobby-fill-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `lobby-fill-lens-engine` and `lobby-fill-lens-engine-part-3`. The steps and the stop rules are in `lobby-fill-lens-engine`.
 
 ## Bundled files
 

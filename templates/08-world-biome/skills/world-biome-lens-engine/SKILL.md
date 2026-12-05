@@ -11,7 +11,7 @@ description: "Use when you need to grade a World and Biome pack: write the engin
 
 # World and Biome lens engine
 
-Each file under "Bundled files" below has its path in the heading. Write every one to that path, byte for byte (Node 18 or newer, no dependencies). Then run:
+A full copy of the kit already has these files; check they are there and do not write them again. Each file under "Bundled files" below has its path in the heading. Write any that are missing to that path, byte for byte (Node 18 or newer, no dependencies). Then run:
 
 ```
 node engine/lens.mjs fixtures/good-pack.json                     # synthetic worked example

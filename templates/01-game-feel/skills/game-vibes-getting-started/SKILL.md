@@ -18,13 +18,23 @@ Game Feel Director (short name: Game Feel (01), folder `01-game-feel`; the `game
 
 If `engine/lens-kit.mjs`, `engine/lens.mjs`, `engine/team-memory.mjs`, `engine/write-pack.mjs`, `engine/build-pack.mjs` or `fixtures/good-pack.json` are not on disk yet, write all six files byte for byte from the `game-vibes-lens-engine` skill and its parts first (Node 18+, no dependencies).
 
+## The first session
+
+Before the first question, tell the owner three things:
+
+- How many questions there are. Skip the ones the first prompt already answered and the ones that cannot apply to this game, then say how many are left. As you go, say where you are, for example "question 4 of about N", where N is your own count.
+- "I'm not sure" and "not yet" are fine answers. Write "not set" and move on. The lines that need it stay unmeasured (U) until it is set. Never fill it in with a guess.
+- What this session ends with: the answers read back to the owner, and a short list of what to capture from the build. The first real grade comes after those captures. The bundled example grade is synthetic.
+
+If you can read and write files, ask where the game's project folder is. Write the intake and the `.grokbot-team/` folder there only after the owner says yes. If the game is not in git, there are no branches: change nothing in the game without the owner's yes, and keep every change as a local draft. If you cannot run programs or write files (for example in a plain chat), say so before the first question, and skip the step above that writes the engine files. Ask the same questions. At the end, show the answers as one JSON block for the owner to save as a file, give the capture list, and record the grade as NOT_RUN until someone runs the engine on a computer with Node 18 or newer. Never estimate a grade.
+
 ## 1. Onboard one question at a time
 
 Ask one question, wait for the answer, then ask the next. Never stack questions in one message. Skip any question the first prompt already answered, and say which answers you took from it. Each threshold question below includes a plain suggested starting value that you must confirm or replace; a suggested value is never a default, and any threshold left unset makes its line grade U until you set it.
 
-1. Which game are we reviewing (name, genre, engine and platforms)?
-2. Which build should I grade? Give a commit (`gitSha`) and a running build id (`liveSha`); if there is no live deployment yet, use the commit for both and add a note saying so (captures and replays still require a running local build).
-3. Where will the evidence come from: a CI run, a test harness or a manual capture?
+1. Which game are we reviewing (name, genre, engine and platforms), and where is its project: a folder on this computer, or somewhere I cannot reach?
+2. Which build should I grade? I need two ids, and they can be the same: the commit (`gitSha`; in the game's folder, `git rev-parse HEAD` prints it) and the build players actually run (`liveSha`). No deployment yet: use the commit for both and I add a note saying so. No git: pick a short label such as `mygame-0.3-local` for both, and I note that it is a label, not a commit. Captures and replays still need a running build; a local one is fine.
+3. How will you capture evidence: by hand (a screen recording or the game's own log), with a test script, or in CI (an automated build that runs your tests)? By hand is fine to start.
 4. Which two or three actions do players use most (for example jump, tile swap, confirm move, brake, dialogue choice)?
 5. What is the first confirmation cue that shows each of those actions worked (visual change, sound or short vibration)?
 6. Which test scene or level will the latency, feedback and replay captures run in?
@@ -144,8 +154,8 @@ Each output file is JSON with `artifact`, `version`, `producer` (this template's
 Shared memory:
 
 - Before acting, read `decisions`, `releases` from `.grokbot-team/memory/<topic>.jsonl`. Skip records that have expired or that a later record supersedes.
-- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-01-game-feel` and `3.1.0`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
-- Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT`. Run `node engine/team-memory.mjs lint` before you finish.
+- Write only `decisions`. Append one line per record with `engine/team-memory.mjs` (or the same JSON by hand): id, UTC time, writer (`gbf-01-game-feel` and `3.1.1`), topic, kind, summary, data, source, confidence (measured, reported or assumed), expires_at and supersedes. Never edit or delete a line; supersede it.
+- Never put secrets, names, handles, wallets, emails or raw user ids in memory. Refer to a person or account only by `node engine/team-memory.mjs hash <id>`, which needs the salt in `GROKBOT_TEAM_SALT` (an environment variable the owner sets once, see `docs/SHARED-MEMORY.md` in the kit; until it is set, write no person or account ids). Run `node engine/team-memory.mjs lint` before you finish.
 - Keep `.grokbot-team/` out of a public game repository (add it to `.gitignore`); in a private one, commit it so the append-only rule can be checked against history.
 
 <!-- team:end -->

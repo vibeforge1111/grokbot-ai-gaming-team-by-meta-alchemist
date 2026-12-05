@@ -73,6 +73,10 @@ Yes. The skills are plain markdown. [INSTALL.md](INSTALL.md) Option C lists wher
 
 Routines (a weekly prompt on a schedule) are described as a Grok Bot feature. Elsewhere, run the same prompt when you want a grade, or from your own scheduled job.
 
+## My chat cannot run programs. Can I still use a bot?
+
+Yes, for the first session. The bot asks its questions and gives you your answers and a list of what to capture. You can leave out the `-lens-engine` skills and their parts in that chat: they are the grader's source code. The grade itself needs Node 18 or newer on a computer, so until you run it the bot records NOT_RUN and never estimates a grade. See [If your chat cannot run programs](GETTING-STARTED.md#if-your-chat-cannot-run-programs).
+
 ## `node` is not found, or the sample command fails
 
 Install Node 18 or newer, then run the command from the bot's folder, or pass paths from the repo root the way the [README](README.md) quickstart does.

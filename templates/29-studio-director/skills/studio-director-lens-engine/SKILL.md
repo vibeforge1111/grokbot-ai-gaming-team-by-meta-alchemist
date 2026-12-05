@@ -11,7 +11,7 @@ description: "Use when you need to grade a Studio Director pack: write the engin
 
 # Studio Director lens engine
 
-Write every file under "Bundled files" below to the path in its heading, byte for byte (Node 18 or newer, no dependencies), then grade a pack:
+A full copy of the kit already has these files; check they are there and do not write them again. Otherwise write every file under "Bundled files" below to the path in its heading, byte for byte (Node 18 or newer, no dependencies), then grade a pack:
 
 ```
 node engine/lens.mjs fixtures/good-pack.json                     # synthetic worked example

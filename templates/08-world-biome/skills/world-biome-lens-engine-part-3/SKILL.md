@@ -1,6 +1,6 @@
 ---
 name: world-biome-lens-engine-part-3
-description: "Use before the first grade, together with world-biome-lens-engine: part 3 of three of the files bundled with the Procedural World and Biome Architect lens engine, to write to disk byte for byte."
+description: "Use before the first grade, together with world-biome-lens-engine: part 3 of three of the files bundled with the Procedural World and Biome Architect lens engine, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -8,7 +8,7 @@ description: "Use before the first grade, together with world-biome-lens-engine:
 
 # Procedural World and Biome Architect: lens engine, part 3 of three
 
-This skill carries some of the files bundled with `world-biome-lens-engine`. Write each file below exactly as shown, at the path in its heading. The other parts are `world-biome-lens-engine` and `world-biome-lens-engine-part-2`. The steps and the stop rules are in `world-biome-lens-engine`.
+This skill carries some of the files bundled with `world-biome-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `world-biome-lens-engine` and `world-biome-lens-engine-part-2`. The steps and the stop rules are in `world-biome-lens-engine`.
 
 ## Bundled files
 

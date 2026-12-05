@@ -5,7 +5,7 @@
   "slug": "16-gaussian-splat-cleaner",
   "name": "Gaussian Splat Cleaner",
   "shortName": "Splat Cleaner",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "status": "preview",
   "summary": "Grade splat cleanup, continuity, and navigation proxies from owner-supplied captures, then write a local evidence pack and ticket drafts.",
   "stage": "Production",

@@ -1,6 +1,6 @@
 ---
 name: shader-alchemist-lens-engine-part-2
-description: "Use before the first grade, together with shader-alchemist-lens-engine: part 2 of three of the TSL and WebGPU Shader Alchemist engine files, to write to disk byte for byte."
+description: "Use before the first grade, together with shader-alchemist-lens-engine: part 2 of three of the TSL and WebGPU Shader Alchemist engine files, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -8,7 +8,7 @@ description: "Use before the first grade, together with shader-alchemist-lens-en
 
 # TSL and WebGPU Shader Alchemist: lens engine, part 2 of three
 
-This skill carries some of the files for `shader-alchemist-lens-engine`. Write each file below exactly as shown, at the path in its heading. The other parts are `shader-alchemist-lens-engine` and `shader-alchemist-lens-engine-part-3`. The steps, the stop rules and the first grade are in `shader-alchemist-lens-engine`.
+This skill carries some of the files for `shader-alchemist-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `shader-alchemist-lens-engine` and `shader-alchemist-lens-engine-part-3`. The steps, the stop rules and the first grade are in `shader-alchemist-lens-engine`.
 
 ## engine/lens-kit.mjs
 

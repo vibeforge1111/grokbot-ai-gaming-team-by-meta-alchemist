@@ -1,6 +1,6 @@
 ---
 name: bug-desk-triage-lens-engine-part-2
-description: "Use before the first grade, together with bug-desk-triage-lens-engine: part 2 of three of the Playtest Bug Desk and Repro Triage Director engine files, to write to disk byte for byte."
+description: "Use before the first grade, together with bug-desk-triage-lens-engine: part 2 of three of the Playtest Bug Desk and Repro Triage Director engine files, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -8,7 +8,7 @@ description: "Use before the first grade, together with bug-desk-triage-lens-eng
 
 # Playtest Bug Desk and Repro Triage Director: lens engine, part 2 of three
 
-This skill carries some of the files for `bug-desk-triage-lens-engine`. Write each file below exactly as shown, at the path in its heading. The other parts are `bug-desk-triage-lens-engine` and `bug-desk-triage-lens-engine-part-3`. The steps, the stop rules and the first grade are in `bug-desk-triage-lens-engine`.
+This skill carries some of the files for `bug-desk-triage-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `bug-desk-triage-lens-engine` and `bug-desk-triage-lens-engine-part-3`. The steps, the stop rules and the first grade are in `bug-desk-triage-lens-engine`.
 
 ## engine/lens-kit.mjs
 

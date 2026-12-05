@@ -1,6 +1,6 @@
 ---
 name: prize-ledger-lens-engine-part-2
-description: "Use before the first grade, together with prize-ledger-lens-engine: part 2 of three of the files bundled with the Prize, Refund and Entitlement Ledger lens engine, to write to disk byte for byte."
+description: "Use before the first grade, together with prize-ledger-lens-engine: part 2 of three of the files bundled with the Prize, Refund and Entitlement Ledger lens engine, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -8,7 +8,7 @@ description: "Use before the first grade, together with prize-ledger-lens-engine
 
 # Prize, Refund and Entitlement Ledger: lens engine, part 2 of three
 
-This skill carries some of the files bundled with `prize-ledger-lens-engine`. Write each file below exactly as shown, at the path in its heading. The other parts are `prize-ledger-lens-engine` and `prize-ledger-lens-engine-part-3`. The steps and the stop rules are in `prize-ledger-lens-engine`.
+This skill carries some of the files bundled with `prize-ledger-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `prize-ledger-lens-engine` and `prize-ledger-lens-engine-part-3`. The steps and the stop rules are in `prize-ledger-lens-engine`.
 
 ## Bundled files
 

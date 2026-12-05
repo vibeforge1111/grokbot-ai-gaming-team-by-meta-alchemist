@@ -10,7 +10,7 @@ Add five shipping bots, in order. Each one is a folder of skill files. Shipping 
 
 | Order | Short name | Full name | Add it when | Folder |
 |---|---|---|---|---|
-| 1 | Game Feel | Game Vibes Director | The game responds to a button, a key, or a tap | [01-game-feel](templates/01-game-feel/) |
+| 1 | Game Feel | Game Feel Director | The game responds to a button, a key, or a tap | [01-game-feel](templates/01-game-feel/) |
 | 2 | Game Loop | Game Loop Alchemist | The open question is why a player takes another turn | [05-game-loop-alchemist](templates/05-game-loop-alchemist/) |
 | 3 | HUD | HUD and Game UI Designer | Players have to read a score, a timer, a button, or a line of dialogue | [09-hud-designer](templates/09-hud-designer/) |
 | 4 | Bug Desk | Playtest Bug Desk & Repro Triage Director | You have notes from a play session, or something broke | [18-bug-desk-triage](templates/18-bug-desk-triage/) |
@@ -45,7 +45,17 @@ Wait on Server Fairness, store pages, trailers, matchmaking, retention, and app 
 - One game, even a rough one. A title, a genre, and one action the player repeats are enough.
 - Node 18 or newer, only if you want to print a sample grade yourself. The bots do not require it for the first conversation.
 
-Share links are coming soon. A finished bot would install from a link shaped like `grokbot://app/v1/bot-template?id=...`. Every bot in this release still says **Share link coming soon**. There is no link to open. Use the paste steps, or import `recipe.json` if you see that action.
+Share links are coming soon. A finished bot would install from a link shaped like `grokbot://app/v1/bot-template?id=...`. Every bot in this release still says **Share link coming soon**. There is no link to open. Use the paste steps.
+
+How long it takes: in a chat app, one starter bot is 8 or 9 skill files and 6 to 9 memory facts, then the first prompt. That is 15 to 19 messages and about 190 to 220 KB of text, most of it the engine skills. Do the pasting on a computer, not a phone. In a coding tool it is one prompt.
+
+### If your chat cannot run programs
+
+The grade comes from a small program, `engine/lens.mjs`, that needs Node 18 or newer. Some chats can run it (they can write files and run commands). A plain chat app cannot. In a chat that cannot run programs:
+
+1. You can leave out the skills whose names end in `-lens-engine`, `-lens-engine-part-2` and `-lens-engine-part-3`. They carry the program's source code, which such a chat cannot use. Paste the getting-started skill and the others (5 or 6 files for a starter bot), and the memory facts.
+2. The bot asks its questions, then gives you your answers as one block of text to save, and a list of what to capture from your build.
+3. The grade waits until you run the engine on a computer: download this repo, put your captures in an intake folder, and run the commands in the template's README. The bot records the grade as NOT_RUN until then and never estimates one.
 
 ## 1. Game Feel
 
@@ -63,7 +73,7 @@ If you are using Grok Bot, open `templates/01-game-feel/skills/`. For each skill
 
 Save them in this order:
 
-1. `game-vibes-lens-engine` (this one and its parts carry the grader)
+1. `game-vibes-lens-engine` (this one and its parts carry the grader; leave all three out if your chat cannot run programs)
 2. `game-vibes-lens-engine-part-2`
 3. `game-vibes-lens-engine-part-3`
 4. `game-vibes-getting-started`
@@ -71,6 +81,8 @@ Save them in this order:
 6. `ship-juice-module`
 7. `before-after-feel-proof`
 8. `assist-and-forgiveness-check` (only matters if your game has aim help, snap, or similar forgiveness)
+
+After the three engine skills, ask: "List the files the game-vibes-lens-engine skills carry, with their sizes, and tell me if any looks cut off." A paste that was cut short shows up here, not at the first grade.
 
 ### Remember the project
 
@@ -251,7 +263,7 @@ A worked example of HUD and Bug Desk on a fictional cooking game is [examples/pi
 | Template, bot | The same thing: one folder of skills and prompts you add to your chat. |
 | Skill | One `SKILL.md` file. You paste it and ask the bot to save it. |
 | Short name | What the rest of the kit calls the bot (Game Feel, Game Loop, HUD, Bug Desk, Producer). |
-| Full name | The title at the top of the folder (for example Game Vibes Director). |
+| Full name | The title at the top of the folder (for example Game Feel Director). |
 | Evidence pack | One JSON file of measurements for one build. |
 | Grade | A score out of 100. |
 | Verdict | PASS, CONDITIONAL, BLOCKED, or INVALID. See the [FAQ](FAQ.md). |

@@ -1,6 +1,6 @@
 ---
 name: store-submission-lens-engine-part-3
-description: "Use before the first grade, together with store-submission-lens-engine: part 3 of three of the files bundled with the Mobile App Store Submission lens engine, to write to disk byte for byte."
+description: "Use before the first grade, together with store-submission-lens-engine: part 3 of three of the files bundled with the Mobile App Store Submission lens engine, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -8,7 +8,7 @@ description: "Use before the first grade, together with store-submission-lens-en
 
 # Mobile App Store Submission: lens engine, part 3 of three
 
-This skill carries some of the files bundled with `store-submission-lens-engine`. Write each file below exactly as shown, at the path in its heading. The other parts are `store-submission-lens-engine` and `store-submission-lens-engine-part-2`. The steps and the stop rules are in `store-submission-lens-engine`.
+This skill carries some of the files bundled with `store-submission-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `store-submission-lens-engine` and `store-submission-lens-engine-part-2`. The steps and the stop rules are in `store-submission-lens-engine`.
 
 ## Bundled files
 

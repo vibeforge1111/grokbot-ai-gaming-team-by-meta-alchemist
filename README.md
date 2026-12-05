@@ -24,10 +24,10 @@ A team of 30 AI game-dev bots. Each one checks one part of your game, grades it 
 3. Start your first bot, Game Feel. Open an AI coding tool in this folder (Claude Code, Cursor, Codex, or Gemini CLI) and paste this:
 
    ```
-   Set up the Game Feel bot from this folder. Read every SKILL.md under templates/01-game-feel/skills (game-vibes-lens-engine and its parts first, then game-vibes-getting-started, then the rest) and the facts in templates/01-game-feel/MEMORY.md. Then run the game-vibes-getting-started skill and ask me one question at a time about my game. Do not post, file, email or send anything.
+   Set up the Game Feel bot from this folder. Read templates/01-game-feel/skills/game-vibes-getting-started/SKILL.md first, then the other skills in templates/01-game-feel/skills and the facts in templates/01-game-feel/MEMORY.md. The engine is already in templates/01-game-feel/engine, so do not write it again: the game-vibes-lens-engine skills are its source, and you only need their first lines. Run engine commands from templates/01-game-feel. Then run the game-vibes-getting-started skill and ask me one question at a time about my game. Do not post, file, email or send anything.
    ```
 
-   The bot answers with its first question about your game. In a chat app that cannot read a folder (Grok Bot, ChatGPT, Claude, or Gemini on the web), paste the skill files yourself. The exact steps are in [Get started with your AI gaming team](GETTING-STARTED.md#1-game-feel).
+   The bot answers with its first question about your game. The first session is questions: it ends with your answers and a list of what to capture from your build, and the first real grade comes after you capture them. In a chat app that cannot read a folder (Grok Bot, ChatGPT, Claude, or Gemini on the web), paste the skill files yourself. The exact steps are in [Get started with your AI gaming team](GETTING-STARTED.md#1-game-feel).
 
 Stuck? Read the [FAQ](FAQ.md). When Game Feel is grading, add the next four starter bots with [GETTING-STARTED.md](GETTING-STARTED.md), or paste the block under [Set up the whole starter team](#set-up-the-whole-starter-team).
 
@@ -74,7 +74,7 @@ The 7 previews. They work and their tests pass, but they are not held to the rel
 - [Studio](templates/29-studio-director/) (29) plans a cinematic or a stills shoot, and checks continuity and coverage.
 - [Clipmaker](templates/30-game-clipmaker/) (30) finds peak moments in gameplay recordings and drafts a clip list.
 
-Each bot also has a longer official name inside its folder. Game Feel is "Game Vibes Director". Use the short name when you talk about it. The [catalog](TEMPLATES.md) lists both names, when to use each bot, and the links. Honest status for every bot is in [READINESS.md](READINESS.md).
+Each bot also has a longer official name inside its folder. Game Feel is "Game Feel Director". Use the short name when you talk about it. The [catalog](TEMPLATES.md) lists both names, when to use each bot, and the links. Honest status for every bot is in [READINESS.md](READINESS.md).
 
 ## How the starter five hand work to each other
 
@@ -105,7 +105,7 @@ I have the Grok Bot AI Gaming Team repo on my computer. Help me set up my AI gam
 
 Start with five templates, in this order: Game Feel (templates/01-game-feel), Game Loop (templates/05-game-loop-alchemist), HUD (templates/09-hud-designer), Bug Desk (templates/18-bug-desk-triage), and Producer (templates/12-parallel-game-producer). Ask me one question at a time about my game.
 
-For each template, load every SKILL.md in its skills/ folder (the skill whose name ends in -lens-engine and its -lens-engine-part- skills first, then the one that ends in -getting-started, then the rest) and the facts in MEMORY.md. Then run the getting-started skill named in that template's README. Use the first prompt in the README after the skills are loaded.
+For each template, read the skill whose name ends in -getting-started first, then the other skills in its skills/ folder and the facts in MEMORY.md. Each template's engine is already in its engine/ folder, so do not write it again: the -lens-engine skills are its source. Run each template's engine commands from that template's folder. Then run the getting-started skill named in that template's README, using the first prompt in the README.
 
 Do not post, file, email, or send anything until I say so.
 ```

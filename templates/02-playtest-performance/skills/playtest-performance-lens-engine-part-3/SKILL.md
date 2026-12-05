@@ -1,6 +1,6 @@
 ---
 name: playtest-performance-lens-engine-part-3
-description: "Use before the first grade, together with playtest-performance-lens-engine: part 3 of four of the Playtest and Performance Director engine files, to write to disk byte for byte."
+description: "Use before the first grade, together with playtest-performance-lens-engine: part 3 of four of the Playtest and Performance Director engine files, to write to disk byte for byte if they are not there yet."
 ---
 
 > Created by @meta_alchemist (https://x.com/meta_alchemist).
@@ -8,7 +8,7 @@ description: "Use before the first grade, together with playtest-performance-len
 
 # Playtest and Performance Director: lens engine, part 3 of four
 
-This skill carries some of the files for `playtest-performance-lens-engine`. Write each file below exactly as shown, at the path in its heading. The other parts are `playtest-performance-lens-engine`, `playtest-performance-lens-engine-part-2` and `playtest-performance-lens-engine-part-4`. The steps, the stop rules and the first grade are in `playtest-performance-lens-engine`.
+This skill carries some of the files for `playtest-performance-lens-engine`. If a file below is not on disk yet, write it exactly as shown, at the path in its heading. The other parts are `playtest-performance-lens-engine`, `playtest-performance-lens-engine-part-2` and `playtest-performance-lens-engine-part-4`. The steps, the stop rules and the first grade are in `playtest-performance-lens-engine`.
 
 ## engine/lens-kit.mjs
 
